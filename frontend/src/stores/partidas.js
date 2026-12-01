@@ -3,17 +3,40 @@ import { ref } from 'vue'
 import { socket } from '@/socket' // el mismo socket que ya usáis
 
 export const usePartidasStore = defineStore('partidas', () => {
-  const partidas = ref([])
+  const partidas = ref([])      // lista pública para /salas
+  const salaActual = ref(null)  // la partida en la que estoy
 
-  // el servidor manda la lista completa cada vez que cambia
-  socket.on('partidas:lista', (lista) => {
-  console.log('lista recibida', lista)
-  partidas.value = lista
-})
+  socket.on('partidas:lista', (lista) => (partidas.value = lista))
+  socket.on('sala:actualizada', (sala) => {
+    if (salaActual.value?.id === sala.id) salaActual.value = sala
+  })
 
-  function agregar(partida) {
-    socket.emit('partidas:crear', partida)
+  function crear(datos, nom) {
+    return new Promise((resolve) =>
+      socket.emit('partidas:crear', datos, nom, (sala) => {
+        salaActual.value = sala
+        resolve(sala)
+      })
+    )
   }
 
-  return { partidas, agregar }
+  function unirse(datos, nom) {
+    return new Promise((resolve) =>
+      socket.emit('partidas:unirse', datos, nom, (res) => {
+        if (res.sala) salaActual.value = res.sala
+        resolve(res)
+      })
+    )
+  }
+
+  function comenzar() {
+    socket.emit('partidas:comenzar')
+  }
+
+  function abandonar() {
+    socket.emit('partidas:abandonar')
+    salaActual.value = null
+  }
+
+  return { partidas, salaActual, crear, unirse, comenzar, abandonar }
 })

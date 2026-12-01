@@ -2,18 +2,26 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { usePartidasStore } from '@/stores/partidas'
+import { useUserStore } from '@/stores/user'
 
 const codigo = ref('')
 const router = useRouter()
 const store = usePartidasStore()
+const user = useUserStore()
 
-function unirse() {
-  router.push('/partida')
+async function entrar(id) {
+  const res = await store.unirse({ id }, user.nom)
+  if (res.error) return alert(res.error)
+  router.push('/lobby')
 }
 
-function crear() {
-  router.push('/crear')
+async function unirse() {
+  const res = await store.unirse({ codigo: codigo.value.trim() }, user.nom)
+  if (res.error) return alert(res.error)
+  router.push('/lobby')
 }
+
+const crear = () => router.push('/crear')
 </script>
 
 <template>
@@ -25,8 +33,10 @@ function crear() {
 
     <h2>Partidas públicas</h2>
     <ul>
-      <li v-for="p in store.partidas.filter((p) => p.tipo === 'publica')" :key="p.id">
-        <button @click="router.push('/partida')">{{ p.titulo }}</button>
+      <li v-for="p in store.partidas" :key="p.id">
+        <button :disabled="p.jugadores >= p.max" @click="entrar(p.id)">
+          {{ p.titulo }} ({{ p.jugadores }}/{{ p.max }})
+        </button>
       </li>
     </ul>
 
