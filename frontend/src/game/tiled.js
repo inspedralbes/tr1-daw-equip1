@@ -21,3 +21,16 @@ export function nombreDeImagen(ruta) {
 }
 
 // Devuelve true si el punto (x, y) está dentro de la zona (rectángulo o elipse)
+export function  estaDentroDeLaZona(x, y, zona) {
+    if (zona.ellipse) {
+        // Fórmula de la elipse: dentro si dx * dx + dy * dy es 1 o menos
+        const radioX = zona.width / 2;
+        const radioY = zona.height / 2;
+        const dx = (x - (zona.x + radioX)) / radioX;
+        const dy = (y - (zona.y + radioY)) / radioY;
+        return dx * dx + dy * dy <= 1;
+    }
+    const dentroEnHorizontal = x >= zona.x && x <= zona.x + zona.width;
+    const dentroEnVertical = y >= zona.y && y <= zona.y + zona.height;
+    return dentroEnHorizontal && dentroEnVertical;
+}
