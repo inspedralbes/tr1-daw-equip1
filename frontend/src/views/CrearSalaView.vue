@@ -2,28 +2,27 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { usePartidasStore } from '@/stores/partidas'
+import { useUserStore } from '@/stores/user'
 
 const router = useRouter()
 const store = usePartidasStore()
+const user = useUserStore()
 
-const maxPersonas = ref(6)
+const maxPersonas = ref(8)
 const tipo = ref('publica')
-const codigo = Math.random().toString(36).substring(2, 7).toUpperCase()
+const codigo = String(Math.floor(1000 + Math.random() * 9000))
 const titulo = ref('')
 
-function crearPartida() {
+async function crearPartida() {
   if (!titulo.value.trim()) return alert('Pon un título a la partida')
 
-  store.agregar({
-    titulo: titulo.value.trim(),
-    max: maxPersonas.value,
-    tipo: tipo.value,
-    codigo
-  })
+  await store.crear(
+    { titulo: titulo.value.trim(), max: maxPersonas.value, tipo: tipo.value, codigo },
+    user.nom
+  )
 
-  router.push('/salas')
+  router.push('/lobby')
 }
-
 </script>
 
 <template>
