@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import CameraPreview from '@/components/CameraPreview.vue'
 
 const store = useUserStore()
 const router = useRouter()
@@ -30,6 +31,8 @@ function entrar() {
     <input v-model="nom" placeholder="Introdueix el teu nom" />
 
     <p v-if="error">{{ error }}</p>
+
+    <CameraPreview />
 
     <button @click="entrar">Entrar</button>
   </div>
