@@ -101,9 +101,7 @@ io.on("connection", (socket) => {
   });
 });
 
-// La sala del pueblo: casas, posiciones de los jugadores, lobos...
 registrarPueblo(io);
-
 httpServer.listen(port, () => {
-  console.log("Servidor escoltant a http://localhost:" + port);
+  console.log(`Servidor escoltant a http://localhost:${port}`);
 });
