@@ -1,13 +1,12 @@
-// textos.js — Lo que dicen el tablón y el pozo.
-// Cada página del tablón es { subtitulo, texto }. "\n" = salto de línea.
+// Textos del tablón y del pozo.
+// Cada página es { subtitulo, texto }. "\n" es un salto de línea.
 
-// Es una función para poder meter cuántos jugadores y cuántos lobos hay
+// Páginas del tablón con el número de jugadores y de lobos de la partida
 export function comoJugar(numeroDeJugadores, numeroDeLobos) {
-  // Para varios lobos: "se esconden 2 LOBOS"
-  let lobos = numeroDeLobos + ' LOBOS';
+  // Plural: "se esconden 2 LOBOS"  let lobos = numeroDeLobos + ' LOBOS';
   let verbo = 'se esconden';
 
-  // Para un solo lobo: "se esconde 1 LOBO"
+  // Singular: "se esconde 1 LOBO"
   if (numeroDeLobos === 1) {
     lobos = '1 LOBO';
     verbo = 'se esconde';
@@ -37,9 +36,8 @@ export function comoJugar(numeroDeJugadores, numeroDeLobos) {
   ];
 }
 
-// Pista del día 1, día 2, día 3…
-// Más adelante, el servidor debería mandar las pistas reales de cada partida
-// (si están aquí, cualquiera podría verlas mirando el código).
+// Una pista por día. Más adelante las tendría que mandar el servidor,
+// porque aquí cualquiera las puede ver mirando el código.
 export const PISTAS = [
   'Uno de los lobos vive en la fila de casas de arriba.',
   'Un lobo viste de un color frío.',
@@ -47,3 +45,31 @@ export const PISTAS = [
   'El nombre de uno de los lobos empieza por «N».',
   'El otro lobo vive al lado de una casa con chimenea.',
 ];
+// Ventana del tablón: { titulo, icono, paginas }
+export function dialogoDelTablon(numeroDeJugadores, numeroDeLobos) {
+  return {
+    titulo: 'Tablón de anuncios',
+    icono: 'icono_tablon',
+    paginas: comoJugar(numeroDeJugadores, numeroDeLobos),
+  };
+}
+
+// Ventana del pozo con la pista del día. Si no quedan pistas, repite la última.
+export function dialogoDelPozo(dia) {
+  let numeroDePista = dia - 1;   // el día 1 usa la pista 0
+  if (numeroDePista >= PISTAS.length) {
+    numeroDePista = PISTAS.length - 1;
+  }
+  const pista = PISTAS[numeroDePista];
+
+  return {
+    titulo: 'El pozo',
+    icono: 'icono_pozo',
+    paginas: [
+      {
+        subtitulo: 'Pista del día ' + dia,
+        texto: 'Te asomas al pozo y el eco te susurra:\n\n«' + pista + '»',
+      },
+    ],
+  };
+}

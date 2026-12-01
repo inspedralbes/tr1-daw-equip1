@@ -16,7 +16,7 @@
 //   El lobo (personajes/lobo/) tiene lo mismo menos Sleep.
 import * as Phaser from 'phaser';
 import { io } from 'socket.io-client';
-import { comoJugar, PISTAS } from './textos.js';
+import { comoJugar, PISTAS } from '../game/textos.js';
 import { useUserStore } from '@/stores/user';
 
 const RUTA = 'assets/pueblo/';
