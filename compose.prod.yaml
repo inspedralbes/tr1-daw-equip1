@@ -1,0 +1,34 @@
+services:
+  frontend-build:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+      pull: true
+    image: thevillage-frontend-build:24.23.0
+    pull_policy: build
+    volumes:
+      - ./frontend/dist:/output
+    network_mode: none
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: "no"
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+      pull: true
+    image: thevillage-backend:24.23.0
+    pull_policy: build
+    environment:
+      NODE_ENV: production
+      PORT: ${BACKEND_PORT:-3000}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-3000}:${BACKEND_PORT:-3000}"
+    depends_on:
+      frontend-build:
+        condition: service_completed_successfully
+    restart: unless-stopped
