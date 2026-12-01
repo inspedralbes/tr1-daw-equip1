@@ -7,7 +7,7 @@ export function obtenerPropiedades(objetoDeTiled) {
     if (objetoDeTiled.properties === undefined) {
         return resultado;
     }
-    for (const propiedad of objetosDeTiled.properties) {
+    for (const propiedad of objetoDeTiled.properties) {
         resultado[propiedad.name] = propiedad.value;
     }
     return resultado;

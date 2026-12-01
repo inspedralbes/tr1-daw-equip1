@@ -100,7 +100,7 @@ export class Multijugador {
         // Más abajo en el mapa = se dibuja delante. Dormido va por encima de la cama.
         let profundidad = remoto.grupo.y;
         if (datos.y !== null) {
-            profunddad = datos.y;
+            profundidad = datos.y;
         }
         if (datos.durmiendo) {
             profundidad = profundidad + 20;   // encima de la cama
@@ -120,7 +120,7 @@ export class Multijugador {
         };
 
         // Se pasa a texto para compararlo con el estado anterior
-        const estadoEnTecto = JSON.stringify(estado);
+        const estadoEnTexto = JSON.stringify(estado);
         if (estadoEnTexto !== this.ultimoEstadoEnviado) {
             this.ultimoEstadoEnviado = estadoEnTexto;
             this.escena.game.events.emit(EVENTOS.MOVIMIENTO_LOCAL, estado);
