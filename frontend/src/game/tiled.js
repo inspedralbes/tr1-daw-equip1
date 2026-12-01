@@ -13,7 +13,7 @@ export function obtenerPropiedades(objetoDeTiled) {
     return resultado;
 }
 
-// Saca el nombre de la imagen sin carpeta ni extención: "objetos/pozo.png" da "pozo"
+// Saca el nombre de la imagen sin carpeta ni extensión: "objetos/pozo.png" da "pozo"
 export function nombreDeImagen(ruta) {
     const partes = ruta.split('/');
     const archivo = partes[partes.length - 1]
