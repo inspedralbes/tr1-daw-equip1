@@ -7,8 +7,8 @@ export const RUTA_ASSETS = '/assets/pueblo/';
 export const ZOOM = 2;
 
 // Las 8 casas. La posición en la lista es el número de casa (de 0 a 7).
-// Con el nombre se busca el spawn ("inicio_marta"), la cama ("cama_marta") y el personaje.
-export const CASAS = ['tu', 'marta', 'pol', 'laia', 'iker', 'nora', 'alex', 'julia'];
+// Con el nombre se busca el spawn ("inicio_personaje2"), la cama ("cama_personaje2") y el personaje.
+export const CASAS = ['personaje1', 'personaje2', 'personaje3', 'personaje4', 'personaje5', 'personaje6', 'personaje7', 'personaje8'];
 
 // Casas que se convierten en lobo de noche. De momento todas, para poder probarlo.
 export const CASAS_DE_LOS_LOBOS = CASAS;

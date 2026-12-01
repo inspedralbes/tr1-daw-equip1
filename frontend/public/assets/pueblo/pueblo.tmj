@@ -376,7 +376,7 @@
                  "gid":3442,
                  "height":34,
                  "id":45,
-                 "name":"cama_tu",
+                 "name":"cama_personaje1",
                  "opacity":1,
                  "properties":[
                         {
@@ -395,7 +395,7 @@
                  "gid":3439,
                  "height":34,
                  "id":46,
-                 "name":"cama_marta",
+                 "name":"cama_personaje2",
                  "opacity":1,
                  "properties":[
                         {
@@ -414,7 +414,7 @@
                  "gid":3441,
                  "height":34,
                  "id":47,
-                 "name":"cama_pol",
+                 "name":"cama_personaje3",
                  "opacity":1,
                  "properties":[
                         {
@@ -433,7 +433,7 @@
                  "gid":3438,
                  "height":34,
                  "id":48,
-                 "name":"cama_laia",
+                 "name":"cama_personaje4",
                  "opacity":1,
                  "properties":[
                         {
@@ -1288,7 +1288,7 @@
                  "gid":3436,
                  "height":34,
                  "id":305,
-                 "name":"cama_iker",
+                 "name":"cama_personaje5",
                  "opacity":1,
                  "properties":[
                         {
@@ -1307,7 +1307,7 @@
                  "gid":3440,
                  "height":34,
                  "id":306,
-                 "name":"cama_nora",
+                 "name":"cama_personaje6",
                  "opacity":1,
                  "properties":[
                         {
@@ -1326,7 +1326,7 @@
                  "gid":3435,
                  "height":34,
                  "id":307,
-                 "name":"cama_alex",
+                 "name":"cama_personaje7",
                  "opacity":1,
                  "properties":[
                         {
@@ -1345,7 +1345,7 @@
                  "gid":3437,
                  "height":34,
                  "id":308,
-                 "name":"cama_julia",
+                 "name":"cama_personaje8",
                  "opacity":1,
                  "properties":[
                         {
@@ -7318,7 +7318,7 @@
                 {
                  "height":8,
                  "id":378,
-                 "name":"pared_trasera_tu",
+                 "name":"pared_trasera_personaje1",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7354,7 +7354,7 @@
                 {
                  "height":118,
                  "id":381,
-                 "name":"pared_izq_tu",
+                 "name":"pared_izq_personaje1",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7366,7 +7366,7 @@
                 {
                  "height":118,
                  "id":382,
-                 "name":"pared_der_tu",
+                 "name":"pared_der_personaje1",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7378,7 +7378,7 @@
                 {
                  "height":8,
                  "id":383,
-                 "name":"pared_trasera_marta",
+                 "name":"pared_trasera_personaje2",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7414,7 +7414,7 @@
                 {
                  "height":118,
                  "id":386,
-                 "name":"pared_izq_marta",
+                 "name":"pared_izq_personaje2",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7426,7 +7426,7 @@
                 {
                  "height":118,
                  "id":387,
-                 "name":"pared_der_marta",
+                 "name":"pared_der_personaje2",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7438,7 +7438,7 @@
                 {
                  "height":8,
                  "id":388,
-                 "name":"pared_trasera_pol",
+                 "name":"pared_trasera_personaje3",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7474,7 +7474,7 @@
                 {
                  "height":118,
                  "id":391,
-                 "name":"pared_izq_pol",
+                 "name":"pared_izq_personaje3",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7486,7 +7486,7 @@
                 {
                  "height":118,
                  "id":392,
-                 "name":"pared_der_pol",
+                 "name":"pared_der_personaje3",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7498,7 +7498,7 @@
                 {
                  "height":8,
                  "id":393,
-                 "name":"pared_trasera_laia",
+                 "name":"pared_trasera_personaje4",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7534,7 +7534,7 @@
                 {
                  "height":118,
                  "id":396,
-                 "name":"pared_izq_laia",
+                 "name":"pared_izq_personaje4",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7546,7 +7546,7 @@
                 {
                  "height":118,
                  "id":397,
-                 "name":"pared_der_laia",
+                 "name":"pared_der_personaje4",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7582,7 +7582,7 @@
                 {
                  "height":8,
                  "id":400,
-                 "name":"pared_frontal_iker",
+                 "name":"pared_frontal_personaje5",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7594,7 +7594,7 @@
                 {
                  "height":118,
                  "id":401,
-                 "name":"pared_izq_iker",
+                 "name":"pared_izq_personaje5",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7606,7 +7606,7 @@
                 {
                  "height":118,
                  "id":402,
-                 "name":"pared_der_iker",
+                 "name":"pared_der_personaje5",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7642,7 +7642,7 @@
                 {
                  "height":8,
                  "id":405,
-                 "name":"pared_frontal_nora",
+                 "name":"pared_frontal_personaje6",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7654,7 +7654,7 @@
                 {
                  "height":118,
                  "id":406,
-                 "name":"pared_izq_nora",
+                 "name":"pared_izq_personaje6",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7666,7 +7666,7 @@
                 {
                  "height":118,
                  "id":407,
-                 "name":"pared_der_nora",
+                 "name":"pared_der_personaje6",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7702,7 +7702,7 @@
                 {
                  "height":8,
                  "id":410,
-                 "name":"pared_frontal_alex",
+                 "name":"pared_frontal_personaje7",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7714,7 +7714,7 @@
                 {
                  "height":118,
                  "id":411,
-                 "name":"pared_izq_alex",
+                 "name":"pared_izq_personaje7",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7726,7 +7726,7 @@
                 {
                  "height":118,
                  "id":412,
-                 "name":"pared_der_alex",
+                 "name":"pared_der_personaje7",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7762,7 +7762,7 @@
                 {
                  "height":8,
                  "id":415,
-                 "name":"pared_frontal_julia",
+                 "name":"pared_frontal_personaje8",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7774,7 +7774,7 @@
                 {
                  "height":118,
                  "id":416,
-                 "name":"pared_izq_julia",
+                 "name":"pared_izq_personaje8",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -7786,7 +7786,7 @@
                 {
                  "height":118,
                  "id":417,
-                 "name":"pared_der_julia",
+                 "name":"pared_der_personaje8",
                  "opacity":1,
                  "rotation":0,
                  "type":"solido",
@@ -9817,14 +9817,14 @@
                 {
                  "height":0,
                  "id":585,
-                 "name":"inicio_tu",
+                 "name":"inicio_personaje1",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"tu"
+                         "value":"personaje1"
                         }, 
                         {
                          "name":"jugador",
@@ -9846,14 +9846,14 @@
                 {
                  "height":0,
                  "id":586,
-                 "name":"cama_tu",
+                 "name":"cama_personaje1",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"tu"
+                         "value":"personaje1"
                         }, 
                         {
                          "name":"momento",
@@ -9870,14 +9870,14 @@
                 {
                  "height":0,
                  "id":588,
-                 "name":"puerta_fuera_tu",
+                 "name":"puerta_fuera_personaje1",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"tu"
+                         "value":"personaje1"
                         }],
                  "rotation":0,
                  "type":"camino",
@@ -9889,14 +9889,14 @@
                 {
                  "height":0,
                  "id":589,
-                 "name":"inicio_marta",
+                 "name":"inicio_personaje2",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"marta"
+                         "value":"personaje2"
                         }, 
                         {
                          "name":"jugador",
@@ -9918,14 +9918,14 @@
                 {
                  "height":0,
                  "id":590,
-                 "name":"cama_marta",
+                 "name":"cama_personaje2",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"marta"
+                         "value":"personaje2"
                         }, 
                         {
                          "name":"momento",
@@ -9942,14 +9942,14 @@
                 {
                  "height":0,
                  "id":592,
-                 "name":"puerta_fuera_marta",
+                 "name":"puerta_fuera_personaje2",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"marta"
+                         "value":"personaje2"
                         }],
                  "rotation":0,
                  "type":"camino",
@@ -9961,14 +9961,14 @@
                 {
                  "height":0,
                  "id":593,
-                 "name":"inicio_pol",
+                 "name":"inicio_personaje3",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"pol"
+                         "value":"personaje3"
                         }, 
                         {
                          "name":"jugador",
@@ -9990,14 +9990,14 @@
                 {
                  "height":0,
                  "id":594,
-                 "name":"cama_pol",
+                 "name":"cama_personaje3",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"pol"
+                         "value":"personaje3"
                         }, 
                         {
                          "name":"momento",
@@ -10014,14 +10014,14 @@
                 {
                  "height":0,
                  "id":596,
-                 "name":"puerta_fuera_pol",
+                 "name":"puerta_fuera_personaje3",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"pol"
+                         "value":"personaje3"
                         }],
                  "rotation":0,
                  "type":"camino",
@@ -10033,14 +10033,14 @@
                 {
                  "height":0,
                  "id":597,
-                 "name":"inicio_laia",
+                 "name":"inicio_personaje4",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"laia"
+                         "value":"personaje4"
                         }, 
                         {
                          "name":"jugador",
@@ -10062,14 +10062,14 @@
                 {
                  "height":0,
                  "id":598,
-                 "name":"cama_laia",
+                 "name":"cama_personaje4",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"laia"
+                         "value":"personaje4"
                         }, 
                         {
                          "name":"momento",
@@ -10086,14 +10086,14 @@
                 {
                  "height":0,
                  "id":600,
-                 "name":"puerta_fuera_laia",
+                 "name":"puerta_fuera_personaje4",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"laia"
+                         "value":"personaje4"
                         }],
                  "rotation":0,
                  "type":"camino",
@@ -10105,14 +10105,14 @@
                 {
                  "height":0,
                  "id":601,
-                 "name":"inicio_iker",
+                 "name":"inicio_personaje5",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"iker"
+                         "value":"personaje5"
                         }, 
                         {
                          "name":"jugador",
@@ -10134,14 +10134,14 @@
                 {
                  "height":0,
                  "id":602,
-                 "name":"cama_iker",
+                 "name":"cama_personaje5",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"iker"
+                         "value":"personaje5"
                         }, 
                         {
                          "name":"momento",
@@ -10158,14 +10158,14 @@
                 {
                  "height":0,
                  "id":604,
-                 "name":"puerta_fuera_iker",
+                 "name":"puerta_fuera_personaje5",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"iker"
+                         "value":"personaje5"
                         }],
                  "rotation":0,
                  "type":"camino",
@@ -10177,14 +10177,14 @@
                 {
                  "height":0,
                  "id":605,
-                 "name":"inicio_nora",
+                 "name":"inicio_personaje6",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"nora"
+                         "value":"personaje6"
                         }, 
                         {
                          "name":"jugador",
@@ -10206,14 +10206,14 @@
                 {
                  "height":0,
                  "id":606,
-                 "name":"cama_nora",
+                 "name":"cama_personaje6",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"nora"
+                         "value":"personaje6"
                         }, 
                         {
                          "name":"momento",
@@ -10230,14 +10230,14 @@
                 {
                  "height":0,
                  "id":608,
-                 "name":"puerta_fuera_nora",
+                 "name":"puerta_fuera_personaje6",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"nora"
+                         "value":"personaje6"
                         }],
                  "rotation":0,
                  "type":"camino",
@@ -10249,14 +10249,14 @@
                 {
                  "height":0,
                  "id":609,
-                 "name":"inicio_alex",
+                 "name":"inicio_personaje7",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"alex"
+                         "value":"personaje7"
                         }, 
                         {
                          "name":"jugador",
@@ -10278,14 +10278,14 @@
                 {
                  "height":0,
                  "id":610,
-                 "name":"cama_alex",
+                 "name":"cama_personaje7",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"alex"
+                         "value":"personaje7"
                         }, 
                         {
                          "name":"momento",
@@ -10302,14 +10302,14 @@
                 {
                  "height":0,
                  "id":612,
-                 "name":"puerta_fuera_alex",
+                 "name":"puerta_fuera_personaje7",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"alex"
+                         "value":"personaje7"
                         }],
                  "rotation":0,
                  "type":"camino",
@@ -10321,14 +10321,14 @@
                 {
                  "height":0,
                  "id":613,
-                 "name":"inicio_julia",
+                 "name":"inicio_personaje8",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"julia"
+                         "value":"personaje8"
                         }, 
                         {
                          "name":"jugador",
@@ -10350,14 +10350,14 @@
                 {
                  "height":0,
                  "id":614,
-                 "name":"cama_julia",
+                 "name":"cama_personaje8",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"julia"
+                         "value":"personaje8"
                         }, 
                         {
                          "name":"momento",
@@ -10374,14 +10374,14 @@
                 {
                  "height":0,
                  "id":616,
-                 "name":"puerta_fuera_julia",
+                 "name":"puerta_fuera_personaje8",
                  "opacity":1,
                  "point":true,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"julia"
+                         "value":"personaje8"
                         }],
                  "rotation":0,
                  "type":"camino",
@@ -10645,13 +10645,13 @@
                 {
                  "height":104,
                  "id":627,
-                 "name":"casa_tu",
+                 "name":"casa_personaje1",
                  "opacity":1,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"tu"
+                         "value":"personaje1"
                         }],
                  "rotation":0,
                  "type":"casa",
@@ -10663,13 +10663,13 @@
                 {
                  "height":104,
                  "id":628,
-                 "name":"casa_marta",
+                 "name":"casa_personaje2",
                  "opacity":1,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"marta"
+                         "value":"personaje2"
                         }],
                  "rotation":0,
                  "type":"casa",
@@ -10681,13 +10681,13 @@
                 {
                  "height":104,
                  "id":629,
-                 "name":"casa_pol",
+                 "name":"casa_personaje3",
                  "opacity":1,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"pol"
+                         "value":"personaje3"
                         }],
                  "rotation":0,
                  "type":"casa",
@@ -10699,13 +10699,13 @@
                 {
                  "height":104,
                  "id":630,
-                 "name":"casa_laia",
+                 "name":"casa_personaje4",
                  "opacity":1,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"laia"
+                         "value":"personaje4"
                         }],
                  "rotation":0,
                  "type":"casa",
@@ -10717,13 +10717,13 @@
                 {
                  "height":104,
                  "id":631,
-                 "name":"casa_iker",
+                 "name":"casa_personaje5",
                  "opacity":1,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"iker"
+                         "value":"personaje5"
                         }],
                  "rotation":0,
                  "type":"casa",
@@ -10735,13 +10735,13 @@
                 {
                  "height":104,
                  "id":632,
-                 "name":"casa_nora",
+                 "name":"casa_personaje6",
                  "opacity":1,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"nora"
+                         "value":"personaje6"
                         }],
                  "rotation":0,
                  "type":"casa",
@@ -10753,13 +10753,13 @@
                 {
                  "height":104,
                  "id":633,
-                 "name":"casa_alex",
+                 "name":"casa_personaje7",
                  "opacity":1,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"alex"
+                         "value":"personaje7"
                         }],
                  "rotation":0,
                  "type":"casa",
@@ -10771,13 +10771,13 @@
                 {
                  "height":104,
                  "id":634,
-                 "name":"casa_julia",
+                 "name":"casa_personaje8",
                  "opacity":1,
                  "properties":[
                         {
                          "name":"casa",
                          "type":"string",
-                         "value":"julia"
+                         "value":"personaje8"
                         }],
                  "rotation":0,
                  "type":"casa",

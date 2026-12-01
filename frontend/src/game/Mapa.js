@@ -130,7 +130,7 @@ export class Mapa {
         return null;
     }
 
-    // Punto de la cama de una casa: "cama_tu", "cama_marta"...
+    // Punto de la cama de una casa: "cama_personaje1", "cama_personaje2"...
     camaDeCasa(numeroDeCasa) {
         const nombreBuscado = 'cama_' + CASAS[numeroDeCasa];
         for (const punto of this.spawns) {
