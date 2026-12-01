@@ -10,9 +10,6 @@ export const ZOOM = 2;
 // Con el nombre se busca el spawn ("inicio_personaje2"), la cama ("cama_personaje2") y el personaje.
 export const CASAS = ['personaje1', 'personaje2', 'personaje3', 'personaje4', 'personaje5', 'personaje6', 'personaje7', 'personaje8'];
 
-// Casas que se convierten en lobo de noche. De momento todas, para poder probarlo.
-export const CASAS_DE_LOS_LOBOS = CASAS;
-
 // Velocidad en píxeles por segundo
 export const VELOCIDAD_ALDEANO = 70;
 export const VELOCIDAD_LOBO = 95;

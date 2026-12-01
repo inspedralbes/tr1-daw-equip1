@@ -6,13 +6,14 @@ export const EVENTOS = {
     ESCENA_LISTA: 'escena-lista',               // el mapa ya está cargado
     MOVIMIENTO_LOCAL: 'movimiento-local',       // mi jugador ha cambiado de posición o de estado
     CAMBIO_ZONA: 'cambio-zona',                 // he entrado o salido de una casa o de la plaza
-    CAMBIO_NOCHE: 'cambio-noche',               // ha cambiado de día a noche o al revés
-    CAMBIO_FORMA: 'cambio-forma',               // he pasado a lobo o a aldeano
+    PEDIR_CAMBIO_NOCHE: 'pedir-cambio-noche',   // se ha pulsado N: hay que pedírselo al servidor    CAMBIO_FORMA: 'cambio-forma',               // he pasado a lobo o a aldeano
     AVISO_CERCANO: 'aviso-cercano',             // tengo cerca algo que se usa con E
     ABRIR_DIALOGO: 'abrir-dialogo',             // hay que abrir la ventana del tablón o del pozo
-    
+
     //De Vue a Phaser
     MI_CASA: 'red:mi-casa',                     // el servidor me ha dado casa
     JUGADORES_REMOTOS: 'red:jugadores',         // lista actualizada de los demás jugadores
+      MI_ROL: 'red:mi-rol',                     // el servidor me ha dicho si soy lobo o aldeano
+  MOMENTO: 'red:momento',                       // el servidor dice si es de día o de noche
     DIALOGO_CERRADO: 'dialogo-cerrado',         // se ha cerrado la ventana
 };

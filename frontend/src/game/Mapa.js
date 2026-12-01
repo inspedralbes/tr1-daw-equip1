@@ -140,4 +140,18 @@ export class Mapa {
         }
         return null;
     }
+    // Punto de la plaza donde aparece un lobo de noche: Class "spawn" con la propiedad rol = lobo.
+    // numeroDeLobo (0, 1...) elige el punto, para que cada lobo salga en uno distinto.
+    puntoDeLobo(numeroDeLobo) {
+        const puntos = [];
+        for (const punto of this.spawns) {
+            const propiedades = obtenerPropiedades(punto);
+            if (punto.type === 'spawn' && propiedades.rol === 'lobo') {
+                puntos.push(punto);
+            }
+        }
+        // Si hay más lobos que puntos, se vuelve a empezar por el primero
+        const posicion = numeroDeLobo % puntos.length;
+        return puntos[posicion];
+    }
 }
