@@ -47,6 +47,7 @@ export class Multijugador {
     // Crea un container con el personaje y su nombre, para moverlos juntos
 
     crear(datos) {
+        // 'personaje2' + '-Idle-D' --> da 'personaje2-Idle-D'
         const sprite = this.escena.add.sprite(0, 0, CASAS[datos.casa] + '-Idle-D');
         sprite.personaje = CASAS[datos.casa];
 
