@@ -1,19 +1,40 @@
 <script setup>
 import { ref } from 'vue'
+import { useMediaStore } from '@/stores/media'
 
+const media = useMediaStore()
 const video = ref(null)
+let stream = null
 
 async function activar() {
-  // El navegador mostra el missatge de permís de càmera i micròfon
-  const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-  video.value.srcObject = stream
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+    video.value.srcObject = stream
+    media.guardarEstat('concedit')
+  } catch (error) {
+    // Permís denegat, no hi ha càmera o la pàgina no és segura (HTTPS)
+    media.guardarEstat('denegat')
+  }
 }
 </script>
 
 <template>
   <div>
     <h2>Càmera i micròfon</h2>
-    <video ref="video" autoplay muted playsinline width="240"></video>
+
+    <video
+      v-show="media.estat === 'concedit'"
+      ref="video"
+      autoplay
+      muted
+      playsinline
+      width="240"
+    ></video>
+
+    <p v-if="media.estat === 'denegat'" role="alert">
+      No s'ha pogut accedir a la càmera ni al micròfon. Podràs entrar igualment sense vídeo.
+    </p>
+
     <button type="button" @click="activar">Activar càmera i micròfon</button>
   </div>
 </template>
