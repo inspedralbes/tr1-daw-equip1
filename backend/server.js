@@ -95,21 +95,6 @@ io.on("connection", (socket) => {
 
   socket.on("partidas:abandonar", () => quitar(socket));
 
-  // Al conectarse, recibe las partidas que ya existen
-  socket.emit("partidas:lista", partidas);
-
-  // Alguien crea una partida: se guarda y se avisa a todos
-  socket.on("partidas:crear", (partida) => {
-    partidas.push({
-      id: Date.now(),
-      titulo: String(partida.titulo).slice(0, 30),
-      max: Number(partida.max),
-      tipo: partida.tipo,
-      codigo: partida.codigo,
-    });
-    io.emit("partidas:lista", partidas);
-  });
-
   socket.on("disconnect", () => {
     console.log("Client desconnectat: " + socket.id);
     quitar(socket);
