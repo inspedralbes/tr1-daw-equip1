@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onBeforeUnmount } from 'vue'
 import { useMediaStore } from '@/stores/media'
 
 const media = useMediaStore()
@@ -16,6 +16,17 @@ async function activar() {
     media.guardarEstat('denegat')
   }
 }
+
+function aturar() {
+  if (stream) {
+    stream.getTracks().forEach((pista) => pista.stop())
+    stream = null
+  }
+}
+
+// En sortir de la vista, apaguem la càmera i el micròfon
+onBeforeUnmount(aturar)
+
 </script>
 
 <template>
