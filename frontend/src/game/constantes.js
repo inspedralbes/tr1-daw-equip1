@@ -7,7 +7,7 @@ export const RUTA_ASSETS = '/assets/pueblo/';
 export const ZOOM = 2.5;
 
 // Zoom cuando estoy en la cama (más cerca)
-export const ZOOM_EN_CAMA = 4;
+export const ZOOM_EN_CAMA = 7;
 
 // Milisegundos que tarda la cámara en acercarse o alejarse
 export const DURACION_DEL_ZOOM = 800;

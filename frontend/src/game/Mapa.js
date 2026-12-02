@@ -5,46 +5,46 @@ import { obtenerPropiedades, nombreDeImagen } from './tiled.js';
 export class Mapa {
     // Se llama desde preload()
     static cargar(escena) {
-        escena.load.tilemapTiledJSON('pueblo', 'pueblo.tmj');
-        escena.load.image('suelo_base', 'tilesets/suelo_base.png');
-        escena.load.image('suelo_pintable', 'tilesets/suelo_pintable.png');
+            escena.load.tilemapTiledJSON('pueblo', 'pueblo.tmj');
+            escena.load.image('suelo_base', 'tilesets/suelo_base.png');
+            escena.load.image('suelo_pintable', 'tilesets/suelo_pintable.png');
 
-        // Las imágenes de los objetos están dentro del mapa.
-        // Cuando el mapa se ha descargado, se cargan todas.
-        escena.load.on('filecomplete-tilemapJSON-pueblo', (clave, tipo, datosDelMapa) => {
-            for (const tileset of datosDelMapa.tilesets) {
-                // Solo las colecciones de imágenes tienen la lista "tiles"
-                if (tileset.tiles === undefined) {
-                    continue;
-                }
-                for (const tile of tileset.tiles) {
-                    if (tile.image) {
-                        escena.load.image(nombreDeImagen(tile.image), tile.image);
+            // Las imágenes de los objetos están dentro del mapa.
+            // Cuando el mapa se ha descargado, se cargan todas.
+            escena.load.on('filecomplete-tilemapJSON-pueblo', (clave, tipo, datosDelMapa) => {
+                for (const tileset of datosDelMapa.tilesets) {
+                    // Solo las colecciones de imágenes tienen la lista "tiles"
+                    if (tileset.tiles === undefined) {
+                        continue;
+                    }
+                    for (const tile of tileset.tiles) {
+                        if (tile.image) {
+                            escena.load.image(nombreDeImagen(tile.image), tile.image);
+                        }
                     }
                 }
-            }
-        });
-    }
-    // Se llama desde create()
+            });
+        }
+        // Se llama desde create()
     constructor(escena) {
-        this.escena = escena;
-        this.tilemap = escena.make.tilemap({ key: 'pueblo' });
-        this.imagenesPorNombre = {};   // nombre del objeto en Tiled y su imagen
+            this.escena = escena;
+            this.tilemap = escena.make.tilemap({ key: 'pueblo' });
+            this.imagenesPorNombre = {}; // nombre del objeto en Tiled y su imagen
 
-        this.crearSuelo();
-        this.crearImagenes();
-        this.crearParedes();
+            this.crearSuelo();
+            this.crearImagenes();
+            this.crearParedes();
 
-        // Capas de puntos y zonas que usan otros archivos
-        this.spawns = this.tilemap.getObjectLayer('spawns').objects;
-        this.zonas = this.tilemap.getObjectLayer('zonas').objects;
-        this.puntosDeLuz = this.tilemap.getObjectLayer('luces').objects;
-        this.puntosInteractuables = this.tilemap.getObjectLayer('interactuables').objects;
+            // Capas de puntos y zonas que usan otros archivos
+            this.spawns = this.tilemap.getObjectLayer('spawns').objects;
+            this.zonas = this.tilemap.getObjectLayer('zonas').objects;
+            this.puntosDeLuz = this.tilemap.getObjectLayer('luces').objects;
+            this.puntosInteractuables = this.tilemap.getObjectLayer('interactuables').objects;
 
-        this.ancho = this.tilemap.widthInPixels;
-        this.alto = this.tilemap.heightInPixels;
-    }
-    // Capas de tiles: suelo y detalles del suelo
+            this.ancho = this.tilemap.widthInPixels;
+            this.alto = this.tilemap.heightInPixels;
+        }
+        // Capas de tiles: suelo y detalles del suelo
     crearSuelo() {
         // Primer nombre: el del tileset en Tiled. Segundo: la clave usada en load.image()
         const tilesetBase = this.tilemap.addTilesetImage('suelo_base', 'suelo_base');
@@ -68,7 +68,7 @@ export class Mapa {
             }
         }
 
-        for (const nombreDeCapa of ['interior', 'objetos']) {
+        for (const nombreDeCapa of['interior', 'objetos']) {
             const capa = this.tilemap.getObjectLayer(nombreDeCapa);
             for (const objeto of capa.objects) {
                 const nombre = nombrePorGid[objeto.gid];
@@ -113,7 +113,7 @@ export class Mapa {
 
             // Tiled da la esquina de arriba a la izquierda y Phaser pide el centro
             const pared = this.escena.add.zone(x + ancho / 2, y + alto / 2, ancho, alto);
-            this.escena.physics.add.existing(pared, true);   // true: no se mueve
+            this.escena.physics.add.existing(pared, true); // true: no se mueve
             this.paredes.add(pared);
         }
     }
@@ -130,18 +130,28 @@ export class Mapa {
         return null;
     }
 
-    // Punto de la cama de una casa: "cama_personaje1", "cama_personaje2"...
-    camaDeCasa(numeroDeCasa) {
-        const nombreBuscado = 'cama_' + CASAS[numeroDeCasa];
-        for (const punto of this.spawns) {
-            if (punto.name === nombreBuscado) {
-                return punto;
+    zonaDeCasa(numeroDeCasa) {
+        const nombreBuscado = 'casa_' + CASAS[numeroDeCasa];
+        for (const zona of this.zonas) {
+            if (zona.name === nombreBuscado) {
+                return zona;
             }
         }
         return null;
     }
-    // Punto de la plaza donde aparece un lobo de noche: Class "spawn" con la propiedad rol = lobo.
-    // numeroDeLobo (0, 1...) elige el punto, para que cada lobo salga en uno distinto.
+
+    // Punto de la cama de una casa: "cama_personaje1", "cama_personaje2"...
+    camaDeCasa(numeroDeCasa) {
+            const nombreBuscado = 'cama_' + CASAS[numeroDeCasa];
+            for (const punto of this.spawns) {
+                if (punto.name === nombreBuscado) {
+                    return punto;
+                }
+            }
+            return null;
+        }
+        // Punto de la plaza donde aparece un lobo de noche: Class "spawn" con la propiedad rol = lobo.
+        // numeroDeLobo (0, 1...) elige el punto, para que cada lobo salga en uno distinto.
     puntoDeLobo(numeroDeLobo) {
         const puntos = [];
         for (const punto of this.spawns) {

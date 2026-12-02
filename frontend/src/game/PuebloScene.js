@@ -109,6 +109,18 @@ export class PuebloScene extends Phaser.Scene {
         this.cameras.main.zoomTo(this.calcularZoom(), DURACION_DEL_ZOOM);
     }
 
+    // La cámara deja de seguirme y se coloca en el centro de mi casa
+    enfocarMiCasa() {
+        const casa = this.mapa.zonaDeCasa(this.miCasa);
+        const centroX = casa.x + casa.width / 2;
+        const centroY = casa.y + casa.height / 2;
+
+        const camara = this.cameras.main;
+        camara.stopFollow();
+        camara.setZoom(this.calcularZoom()); // primero el zoom
+        camara.centerOn(centroX, centroY); // después el centro
+    }
+
     // Pone el zoom de golpe (al empezar y al cambiar el tamaño de la ventana)
     ajustarZoom() {
         this.cameras.main.setZoom(this.calcularZoom());
@@ -393,6 +405,7 @@ export class PuebloScene extends Phaser.Scene {
         this.jugador.body.reset(punto.x, punto.y);
         ponerAspecto(this.jugador, { forma: 'lobo', direccion: 'abajo', andando: false, durmiendo: false });
         this.etiqueta.setVisible(false);
+        this.cameras.main.startFollow(this.jugador, true, 1, 1); // la cámara vuelve a seguirme
         this.cambiarZoomPocoAPoco();
         this.game.events.emit(EVENTOS.CAMBIO_FORMA, 'lobo');
     }
@@ -408,7 +421,7 @@ export class PuebloScene extends Phaser.Scene {
         this.jugador.body.enable = false;
         ponerAspecto(this.jugador, { forma: 'aldeano', direccion: 'abajo', andando: false, durmiendo: true });
         this.etiqueta.setVisible(false);
-        this.cambiarZoomPocoAPoco();
+        this.enfocarMiCasa(); // la cámara se queda en mi casa
         this.game.events.emit(EVENTOS.CAMBIO_FORMA, 'aldeano');
     }
 
@@ -422,6 +435,7 @@ export class PuebloScene extends Phaser.Scene {
         this.jugador.body.reset(puerta.x, puerta.y);
         ponerAspecto(this.jugador, { forma: 'aldeano', direccion: 'abajo', andando: false, durmiendo: false });
         this.etiqueta.setVisible(true);
+        this.cameras.main.startFollow(this.jugador, true, 1, 1); // la cámara vuelve a seguirme
         this.cambiarZoomPocoAPoco();
         this.game.events.emit(EVENTOS.CAMBIO_FORMA, 'aldeano');
     }
