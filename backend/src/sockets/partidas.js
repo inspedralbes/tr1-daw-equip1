@@ -1,5 +1,15 @@
 
 const partidas = []
+const SKINS_DISPONIBLES = Object.freeze([
+    "tu",
+    "marta",
+    "pol",
+    "laia",
+    "iker",
+    "nora",
+    "alex",
+    "julia"
+])
 
 function listaPublica() {
     return partidas
@@ -56,7 +66,8 @@ function registrarPartidas(socket, io) {
             codigo: datos.codigo,
             admin: socket.id,
             empezada: false,
-            jugadores: [{ id: socket.id, nom }]
+            skinsDisponibles: [...SKINS_DISPONIBLES],
+            jugadores: [{ id: socket.id, nom, skin: null }]
         }
 
         partidas.push(partida)
@@ -84,7 +95,7 @@ function registrarPartidas(socket, io) {
 
         quitar(socket, io)
 
-        partida.jugadores.push({ id: socket.id, nom })
+        partida.jugadores.push({ id: socket.id, nom, skin: null })
 
         socket.data.partidaId = partida.id
         socket.join(String(partida.id))
@@ -93,6 +104,31 @@ function registrarPartidas(socket, io) {
         io.emit("partidas:lista", listaPublica())
 
         cb({ sala: partida })
+    })
+
+    socket.on("partidas:elegirSkin", (skin, cb) => {
+        const partida = partidas.find(p => p.id === socket.data.partidaId)
+        const responder = respuesta => {
+            if (typeof cb === "function") cb(respuesta)
+        }
+
+        if (!partida) return responder({ error: "No estás en una sala" })
+        if (partida.empezada) return responder({ error: "La partida ya ha comenzado" })
+        if (!SKINS_DISPONIBLES.includes(skin)) {
+            return responder({ error: "La skin seleccionada no existe" })
+        }
+
+        const jugador = partida.jugadores.find(j => j.id === socket.id)
+        if (!jugador) return responder({ error: "No formas parte de esta sala" })
+
+        const ocupada = partida.jugadores.some(
+            otro => otro.id !== socket.id && otro.skin === skin
+        )
+        if (ocupada) return responder({ error: "La skin ya está elegida por otro jugador" })
+
+        jugador.skin = skin
+        io.to(String(partida.id)).emit("sala:actualizada", partida)
+        responder({ sala: partida })
     })
 
     socket.on("partidas:comenzar", () => {
