@@ -4,7 +4,7 @@
 export const RUTA_ASSETS = '/assets/pueblo/';
 
 // Zoom mínimo de la cámara. Si la pantalla es muy grande, se usa más para no ver fuera del mapa.
-export const ZOOM = 2;
+export const ZOOM = 2.5;
 
 // Las 8 casas. La posición en la lista es el número de casa (de 0 a 7).
 // Con el nombre se busca el spawn ("inicio_personaje2"), la cama ("cama_personaje2") y el personaje.

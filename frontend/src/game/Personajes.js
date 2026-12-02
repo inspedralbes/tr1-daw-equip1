@@ -3,8 +3,14 @@
 // Walk (andando) y Sleep (dormido, solo los aldeanos).
 
 import {
-    CASAS, TAMANO_FRAME, PIES_ALDEANO, PIES_LOBO,
-    LADO_DEL_DIBUJO_ALDEANO, LADO_DEL_DIBUJO_LOBO, ANCHO_CAJA_CHOQUE, ALTO_CAJA_CHOQUE,
+    CASAS,
+    TAMANO_FRAME,
+    PIES_ALDEANO,
+    PIES_LOBO,
+    LADO_DEL_DIBUJO_ALDEANO,
+    LADO_DEL_DIBUJO_LOBO,
+    ANCHO_CAJA_CHOQUE,
+    ALTO_CAJA_CHOQUE,
 } from './constantes.js';
 
 
@@ -46,7 +52,7 @@ export function crearAnimaciones(escena) {
                     key: clave,
                     frames: escena.anims.generateFrameNumbers(clave),
                     frameRate: DIBUJOS_POR_SEGUNDO[accion],
-                    repeat: -1,   // se repite siempre
+                    repeat: -1, // se repite siempre
                 });
             }
         }
@@ -78,41 +84,41 @@ function vistaDe(direccion) {
 // sprite.personaje tiene el nombre de su casa: 'personaje1', 'personaje2'...
 // estado: { forma, direccion, andando, durmiendo }
 export function ponerAspecto(sprite, estado) {
-  // Dormido: dibujo de la cama, centrado
-  if (estado.durmiendo) {
-    sprite.setOrigin(0.5, 0.5);
-    sprite.setFlipX(false);
-    sprite.anims.play(sprite.personaje + '-Sleep', true);
-    return;
-  }
+    // Dormido: dibujo de la cama, centrado
+    if (estado.durmiendo) {
+        sprite.setOrigin(0.5, 0.5);
+        sprite.setFlipX(false);
+        sprite.anims.play(sprite.personaje + '-Sleep', true);
+        return;
+    }
 
-  let aspecto = sprite.personaje;
-  let pies = PIES_ALDEANO;
-  let ladoDelDibujo = LADO_DEL_DIBUJO_ALDEANO;
-  if (estado.forma === 'lobo') {
-    aspecto = 'lobo';
-    pies = PIES_LOBO;
-    ladoDelDibujo = LADO_DEL_DIBUJO_LOBO;
-  }
+    let aspecto = sprite.personaje;
+    let pies = PIES_ALDEANO;
+    let ladoDelDibujo = LADO_DEL_DIBUJO_ALDEANO;
+    if (estado.forma === 'lobo') {
+        aspecto = 'lobo';
+        pies = PIES_LOBO;
+        ladoDelDibujo = LADO_DEL_DIBUJO_LOBO;
+    }
 
-  // La posición (x, y) del sprite es la de sus pies
-  sprite.setOrigin(0.5, pies / TAMANO_FRAME);
+    // La posición (x, y) del sprite es la de sus pies
+    sprite.setOrigin(0.5, pies / TAMANO_FRAME);
 
-  // Si va hacia el lado contrario al del dibujo, se voltea
-  const vaDeLado = estado.direccion === 'izquierda' || estado.direccion === 'derecha';
-  const hayQueVoltear = vaDeLado && estado.direccion !== ladoDelDibujo;
-  sprite.setFlipX(hayQueVoltear);
+    // Si va hacia el lado contrario al del dibujo, se voltea
+    const vaDeLado = estado.direccion === 'izquierda' || estado.direccion === 'derecha';
+    const hayQueVoltear = vaDeLado && estado.direccion !== ladoDelDibujo;
+    sprite.setFlipX(hayQueVoltear);
 
-  let accion = 'Idle';
-  if (estado.andando) {
-    accion = 'Walk';
-  }
-  // true: si la animación ya se está reproduciendo, no vuelve a empezar
-  sprite.anims.play(aspecto + '-' + accion + '-' + vistaDe(estado.direccion), true);
+    let accion = 'Idle';
+    if (estado.andando) {
+        accion = 'Walk';
+    }
+    // true: si la animación ya se está reproduciendo, no vuelve a empezar
+    sprite.anims.play(aspecto + '-' + accion + '-' + vistaDe(estado.direccion), true);
 
-  // Solo mi jugador tiene física. Su caja de choque va en los pies.
-  if (sprite.body) {
-    sprite.body.setSize(ANCHO_CAJA_CHOQUE, ALTO_CAJA_CHOQUE, false);
-    sprite.body.setOffset((TAMANO_FRAME - ANCHO_CAJA_CHOQUE) / 2, pies - ALTO_CAJA_CHOQUE);
-  }
+    // Solo mi jugador tiene física. Su caja de choque va en los pies.
+    if (sprite.body) {
+        sprite.body.setSize(ANCHO_CAJA_CHOQUE, ALTO_CAJA_CHOQUE, false);
+        sprite.body.setOffset((TAMANO_FRAME - ANCHO_CAJA_CHOQUE) / 2, pies - ALTO_CAJA_CHOQUE);
+    }
 }

@@ -3,17 +3,17 @@ import * as Phaser from 'phaser';
 import { PROFUNDIDAD_NOCHE, PROFUNDIDAD_LUCES } from './constantes.js';
 import { obtenerPropiedades } from './tiled.js';
 
-const COLOR_NOCHE = 0x0e1230;        // azul muy oscuro
-const OSCURIDAD = 0.72;              // de 0 (transparente) a 1 (opaco)
+const COLOR_NOCHE = 0x0e1230; // azul muy oscuro
+const OSCURIDAD = 0.72; // de 0 (transparente) a 1 (opaco)
 const BRILLO_DE_LAS_LUCES = 0.45;
 const RADIO_POR_DEFECTO = 48;
 
 export class Noche {
     // Se llama desde preload()
     static cargar(escena) {
-        escena.load.image('luz', 'objetos/luz_farola.png');
-    }
-    // Se llama desde create(). Empieza de día, con todo escondido.
+            escena.load.image('luz', 'objetos/luz_farola.png');
+        }
+        // Se llama desde create(). Empieza de día, con todo escondido.
     constructor(escena, mapa) {
         this.capaOscura = escena.add.rectangle(0, 0, mapa.ancho, mapa.alto, COLOR_NOCHE, OSCURIDAD);
         this.capaOscura.setOrigin(0, 0);

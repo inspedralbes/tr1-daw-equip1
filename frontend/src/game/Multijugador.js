@@ -1,16 +1,16 @@
 // Los personajes de los demás jugadores.
 // Aquí no se usa Socket.IO: los datos llegan desde Vue con game.events.
-import { CASAS, MILISEGUNDOS_ENTRE_ENVIOS } from './constantes.js';
+import { CASAS, ZOOM, MILISEGUNDOS_ENTRE_ENVIOS } from './constantes.js';
 import { EVENTOS } from './eventos.js';
 import { ponerAspecto } from './Personajes.js';
 
-const ALTURA_DEL_NOMBRE = -34;   // píxeles por encima de los pies
+const ALTURA_DEL_NOMBRE = -34; // píxeles por encima de los pies
 
 export class Multijugador {
     constructor(escena, mapa) {
         this.escena = escena;
         this.mapa = mapa;
-        this.remotos = new Map();     // id del jugador y su { grupo, sprite, nombre }
+        this.remotos = new Map(); // id del jugador y su { grupo, sprite, nombre }
         this.ultimoEstadoEnviado = '';
 
         // Se guarda la función para poder quitarla después con off()
@@ -47,68 +47,68 @@ export class Multijugador {
     // Crea un container con el personaje y su nombre, para moverlos juntos
 
     crear(datos) {
-        // 'personaje2' + '-Idle-D' --> da 'personaje2-Idle-D'
-        const sprite = this.escena.add.sprite(0, 0, CASAS[datos.casa] + '-Idle-D');
-        sprite.personaje = CASAS[datos.casa];
+            // 'personaje2' + '-Idle-D' --> da 'personaje2-Idle-D'
+            const sprite = this.escena.add.sprite(0, 0, CASAS[datos.casa] + '-Idle-D');
+            sprite.personaje = CASAS[datos.casa];
 
-        const nombre = this.escena.add.text(0, ALTURA_DEL_NOMBRE, datos.nom, {
-            fontFamily: 'sans-serif',
-            fontSize: '14px',
-            color: '#ffffff',
-            backgroundColor: '#1e2547',
-            padding: { x: 4, y: 1 },
-        });
-        nombre.setOrigin(0.5, 1);
-        nombre.setScale(0.5);   // texto grande reducido a la mitad para que con el zoom se vea nítido.
-
-        // Si todavía no se ha movido (x es null), aparece en la puerta de su casa
-        let posicion = datos;
-        if (datos.x === null) {
-            posicion = this.mapa.spawnDeCasa(datos.casa);
-        }
-        const grupo = this.escena.add.container(posicion.x, posicion.y, [sprite, nombre]);
-
-        const remoto = { grupo: grupo, sprite: sprite, nombre: nombre };
-        this.remotos.set(datos.id, remoto);
-        return remoto;
-    }
-    // Pone el nombre, la posición, la animación y la profundidad de un jugador remoto
-    actualizar(remoto, datos) {
-        remoto.nombre.setText(datos.nom);
-
-        // Si ha cambiado de sitio, se mueve poco a poco con un tween en lugar de saltar
-        const haCambiadoDeSitio = datos.x !== null && (datos.x !== remoto.grupo.x || datos.y !== remoto.grupo.y);
-        if (haCambiadoDeSitio) {
-            this.escena.tweens.killTweensOf(remoto.grupo);   // para el tween anterior
-            this.escena.tweens.add({
-                targets: remoto.grupo,
-                x: datos.x,
-                y: datos.y,
-                duration: MILISEGUNDOS_ENTRE_ENVIOS,   // el tiempo que tarda en llegar el siguiente mensaje
-                ease: 'Linear',
+            const nombre = this.escena.add.text(0, ALTURA_DEL_NOMBRE, datos.nom, {
+                fontFamily: 'sans-serif',
+                fontSize: '7px',
+                color: '#ffffff',
+                backgroundColor: '#1e2547',
+                padding: { x: 2, y: 1 },
             });
-        }
+            nombre.setOrigin(0.5, 1);
+            nombre.setResolution(ZOOM); // se dibuja con más detalle para que con el zoom se vea nítido
 
-        ponerAspecto(remoto.sprite, {
-            forma: datos.forma,
-            direccion: datos.dir,
-            andando: datos.andando,
-            durmiendo: datos.durmiendo,
-        });
-        remoto.nombre.setVisible(!datos.durmiendo);
+            // Si todavía no se ha movido (x es null), aparece en la puerta de su casa
+            let posicion = datos;
+            if (datos.x === null) {
+                posicion = this.mapa.spawnDeCasa(datos.casa);
+            }
+            const grupo = this.escena.add.container(posicion.x, posicion.y, [sprite, nombre]);
 
-        // Más abajo en el mapa = se dibuja delante. Dormido va por encima de la cama.
-        let profundidad = remoto.grupo.y;
-        if (datos.y !== null) {
-            profundidad = datos.y;
+            const remoto = { grupo: grupo, sprite: sprite, nombre: nombre };
+            this.remotos.set(datos.id, remoto);
+            return remoto;
         }
-        if (datos.durmiendo) {
-            profundidad = profundidad + 20;   // encima de la cama
+        // Pone el nombre, la posición, la animación y la profundidad de un jugador remoto
+    actualizar(remoto, datos) {
+            remoto.nombre.setText(datos.nom);
+
+            // Si ha cambiado de sitio, se mueve poco a poco con un tween en lugar de saltar
+            const haCambiadoDeSitio = datos.x !== null && (datos.x !== remoto.grupo.x || datos.y !== remoto.grupo.y);
+            if (haCambiadoDeSitio) {
+                this.escena.tweens.killTweensOf(remoto.grupo); // para el tween anterior
+                this.escena.tweens.add({
+                    targets: remoto.grupo,
+                    x: datos.x,
+                    y: datos.y,
+                    duration: MILISEGUNDOS_ENTRE_ENVIOS, // el tiempo que tarda en llegar el siguiente mensaje
+                    ease: 'Linear',
+                });
+            }
+
+            ponerAspecto(remoto.sprite, {
+                forma: datos.forma,
+                direccion: datos.dir,
+                andando: datos.andando,
+                durmiendo: datos.durmiendo,
+            });
+            remoto.nombre.setVisible(!datos.durmiendo);
+
+            // Más abajo en el mapa = se dibuja delante. Dormido va por encima de la cama.
+            let profundidad = remoto.grupo.y;
+            if (datos.y !== null) {
+                profundidad = datos.y;
+            }
+            if (datos.durmiendo) {
+                profundidad = profundidad + 20; // encima de la cama
+            }
+            // Así que se lee: «al grupo de este jugador, ponle esta profundidad».
+            remoto.grupo.setDepth(profundidad);
         }
-        // Así que se lee: «al grupo de este jugador, ponle esta profundidad».
-        remoto.grupo.setDepth(profundidad);
-    }
-    // Se llama en cada frame con mi jugador. Solo avisa a Vue si mi estado ha cambiado.
+        // Se llama en cada frame con mi jugador. Solo avisa a Vue si mi estado ha cambiado.
     detectarCambioLocal(jugador, durmiendo) {
         const estado = {
             x: Math.round(jugador.x),
