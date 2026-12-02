@@ -460,6 +460,7 @@ export default class PuebloScene extends Phaser.Scene {
     this.jugador.direccion = 'abajo';
     this.jugador.forma = this.formaQueMeToca();
     this.ponerAspecto(this.jugador, { forma: this.jugador.forma, direccion: 'abajo', andando: false, durmiendo: false });
+    this.ponerEtiqueta(this.jugador, useUserStore().nom, useUserStore().avatar);
     this.jugador.setCollideWorldBounds(true);
     this.physics.add.collider(this.jugador, this.muros);
     this.cameras.main.startFollow(this.jugador, true, 0.15, 0.15);
@@ -474,7 +475,25 @@ export default class PuebloScene extends Phaser.Scene {
     s.personaje = personaje;
     this.ponerAspecto(s, { forma: j.forma, direccion: j.dir, andando: j.andando, durmiendo: j.durmiendo });
     s.setDepth(j.durmiendo ? p.y + 20 : p.y);
+    this.ponerEtiqueta(s, j.nom, j.avatar);
     this.otros.set(j.id, s);
+  }
+
+    // Text amb el nom del jugador, amb el color del seu avatar de fons
+  ponerEtiqueta(sprite, nom, avatar) {
+    const z = this.cameras.main.zoom;
+    sprite.etiqueta = this.add.text(0, 0, nom, {
+      fontFamily: 'monospace',
+      fontSize: '16px',
+      color: '#ffffff',
+      backgroundColor: avatar || '#1E2547',
+      padding: { x: 4, y: 2 },
+    }).setOrigin(0.5, 1).setScale(1 / z).setDepth(10002);
+  }
+
+  // Col·loca el text sobre el cap del jugador
+  moverEtiqueta(sprite) {
+    sprite.etiqueta.setPosition(sprite.x, sprite.y - sprite.displayHeight * sprite.originY);
   }
 
   enviarPosicion(forzar = false) {
@@ -523,6 +542,9 @@ export default class PuebloScene extends Phaser.Scene {
       this.ponerAspecto(j, { forma: j.forma, direccion: j.direccion, andando, durmiendo: false });
       j.setDepth(j.y);
     }
+
+    this.moverEtiqueta(j);
+    this.otros.forEach((otro) => this.moverEtiqueta(otro));
 
     if (andando || this.estabaAndando) this.enviarPosicion(!andando);
     this.estabaAndando = andando;
