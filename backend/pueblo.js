@@ -3,14 +3,35 @@ const estado = require('./jugadores');
 
 function registrarPueblo(io) {
   io.on('connection', (socket) => {
-    // 1. Leer el nombre que manda el juego. Si no manda ninguno, "Anónimo".
+        // 1. Leer el nombre que manda el juego. Si no manda ninguno, "Anónimo".
     let nom = socket.handshake.query.nom;
     if (nom === undefined || nom === '') {
       nom = 'Anónimo';
     }
 
+    // Validar el nombre (de 2 a 15 caracteres)
+    nom = String(nom).trim();
+    if (nom.length < 2 || nom.length > 15) {
+      socket.emit('entradaRechazada', { motivo: 'nom-invalid' });
+      socket.disconnect();
+      return;
+    }
+
+    // El color del avatar. Si no viene, un gris por defecto.
+    let avatar = socket.handshake.query.avatar;
+    if (avatar === undefined || avatar === '') {
+      avatar = '#888888';
+    }
+
+    // Validar el avatar (un color hexadecimal, p. ej. #c0392b)
+    if (!/^#[0-9a-fA-F]{6}$/.test(avatar)) {
+      socket.emit('entradaRechazada', { motivo: 'avatar-invalid' });
+      socket.disconnect();
+      return;
+    }
+
     // 2. Apuntarlo en la lista
-    const jugador = estado.agregarJugador(socket.id, nom);
+    const jugador = estado.agregarJugador(socket.id, nom, avatar);
 
     // Si no cabe, avisarle y desconectarlo
     if (jugador === null) {
