@@ -37,7 +37,7 @@ function registrarPueblo(io) {
 
     // 2. Apuntarlo en la lista con el personaje elegido en el lobby
     const personaje = socket.handshake.query.personaje;
-    const jugador = estado.agregarJugador(socket.id, nom, avatar, personaje);
+    const jugador = estado.agregarJugador(socket.id, nom, personaje);
 
     // Si no cabe, avisarle y desconectarlo
     if (jugador === null) {
