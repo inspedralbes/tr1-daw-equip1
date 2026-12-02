@@ -416,7 +416,7 @@ export default class PuebloScene extends Phaser.Scene {
     }
 
     // Conectarse al servidor mandando el nombre
-    this.socket = io(SERVIDOR, { query: { nom: nom } });
+    this.socket = io(SERVIDOR, { query: { nom: nom, avatar: usuario.avatar } });
 
     this.socket.on('bienvenida', ({ miId, miCasa, jugadores }) => {
       this.miId = miId;
