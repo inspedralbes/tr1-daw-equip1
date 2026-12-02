@@ -439,7 +439,10 @@ export default class PuebloScene extends Phaser.Scene {
 
     this.socket.on('jugadorSale', (id) => {
       const s = this.otros.get(id);
-      if (s) s.destroy();
+            if (s) {
+        s.etiqueta.destroy();
+        s.destroy();
+      }
       this.otros.delete(id);
     });
 
