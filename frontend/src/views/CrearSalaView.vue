@@ -15,6 +15,9 @@ const titulo = ref('')
 
 async function crearPartida() {
   if (!titulo.value.trim()) return alert('Pon un título a la partida')
+  if (maxPersonas.value < 6 || maxPersonas.value > 8) {
+    return alert('El número de personas debe estar entre 6 y 8')
+  }
 
   await store.crear(
     { titulo: titulo.value.trim(), max: maxPersonas.value, tipo: tipo.value, codigo },
@@ -29,7 +32,7 @@ async function crearPartida() {
   <div>
     <h1>Crear partida</h1>
 
-     <div>
+    <div>
       <label>Título de la partida</label>
       <input v-model="titulo" type="text" placeholder="Partida de Juan" />
     </div>

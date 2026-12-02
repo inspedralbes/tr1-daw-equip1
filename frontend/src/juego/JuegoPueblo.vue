@@ -28,8 +28,13 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { useRouter } from 'vue-router';
+import { usePartidasStore } from '@/stores/partidas';
+import { socket } from '@/socket';
 import { crearJuego } from './crearJuego.js';
 
+const router = useRouter();
+const partidas = usePartidasStore();
 const contenedor = ref(null);
 const dialogo = ref(null);   // { titulo, icono, paginas: [{ subtitulo, texto }] }
 const pagina = ref(0);
@@ -80,12 +85,19 @@ function teclado(e) {
 }
 
 onMounted(() => {
-  juego = crearJuego(contenedor.value);
+  const personaje = partidas.salaActual?.jugadores.find(j => j.id === socket.id)?.skin;
+  if (!personaje) {
+    router.replace('/lobby');
+    return;
+  }
+
+  juego = crearJuego(contenedor.value, personaje);
   if (import.meta.env.DEV) window.juego = juego;   // para depurar desde la consola
 
   juego.events.once('ready', () => {
     escena = juego.scene.getScene('Pueblo');
     escena.events.on('dialogo', abrir);
+    escena.events.once('personaje-no-disponible', () => router.replace('/lobby'));
   });
   window.addEventListener('keydown', teclado);
 });

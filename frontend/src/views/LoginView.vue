@@ -47,7 +47,8 @@ function entrar() {
   <div>
     <h1>Benvingut al poble</h1>
 
-    <input v-model="nom" placeholder="Introdueix el teu nom" />
+    <form @submit.prevent="entrar">
+      <input v-model="nom" placeholder="Introdueix el teu nom" />
 
     <p v-if="error">{{ error }}</p>
 
@@ -55,6 +56,7 @@ function entrar() {
       No s'ha pogut accedir a la càmera ni al micròfon. Podràs entrar igualment sense vídeo.
     </p>
 
-    <button @click="entrar">Entrar</button>
+      <button type="submit">Entrar</button>
+    </form>
   </div>
 </template>

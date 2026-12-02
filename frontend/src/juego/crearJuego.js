@@ -2,7 +2,10 @@
 import * as Phaser from 'phaser';
 import PuebloScene from './PuebloScene.js';
 
-export function crearJuego(contenedor) {
+export function crearJuego(contenedor, personaje) {
+  const escena = new PuebloScene();
+  escena.personajeElegido = personaje;
+
   return new Phaser.Game({
     type: Phaser.AUTO,
     parent: contenedor,          // elemento HTML donde va el canvas
@@ -14,6 +17,6 @@ export function crearJuego(contenedor) {
       default: 'arcade',
       arcade: { debug: false },  // ponlo a true para ver las cajas de colisión
     },
-    scene: [PuebloScene],
+    scene: [escena],
   });
 }

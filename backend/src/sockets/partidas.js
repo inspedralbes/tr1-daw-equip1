@@ -1,5 +1,6 @@
 
 const partidas = []
+const SKINS_DISPONIBLES = require('../state/skins')
 
 function listaPublica() {
     return partidas
@@ -7,8 +8,9 @@ function listaPublica() {
         .map(p => ({
             id: p.id,
             titulo: p.titulo,
+            tipo: p.tipo,
             max: p.max,
-            jugadores: p.jugadores.length
+            jugadores: p.jugadores.map(jugador => jugador.nom)
         }))
 }
 
@@ -40,6 +42,10 @@ function quitar(socket, io) {
 function registrarPartidas(socket, io) {
     socket.emit("partidas:lista", listaPublica())
 
+    socket.on("partidas:solicitarLista", () => {
+        socket.emit("partidas:lista", listaPublica())
+    })
+
     socket.on("partidas:crear", (datos, nom, cb) => {
         quitar(socket, io)
 
@@ -51,7 +57,8 @@ function registrarPartidas(socket, io) {
             codigo: datos.codigo,
             admin: socket.id,
             empezada: false,
-            jugadores: [{ id: socket.id, nom }]
+            skinsDisponibles: [...SKINS_DISPONIBLES],
+            jugadores: [{ id: socket.id, nom, skin: null, listo: false }]
         }
 
         partidas.push(partida)
@@ -79,7 +86,7 @@ function registrarPartidas(socket, io) {
 
         quitar(socket, io)
 
-        partida.jugadores.push({ id: socket.id, nom })
+        partida.jugadores.push({ id: socket.id, nom, skin: null, listo: false })
 
         socket.data.partidaId = partida.id
         socket.join(String(partida.id))
@@ -90,10 +97,55 @@ function registrarPartidas(socket, io) {
         cb({ sala: partida })
     })
 
+    socket.on("partidas:elegirSkin", (skin, cb) => {
+        const partida = partidas.find(p => p.id === socket.data.partidaId)
+        const responder = respuesta => {
+            if (typeof cb === "function") cb(respuesta)
+        }
+
+        if (!partida) return responder({ error: "No estás en una sala" })
+        if (partida.empezada) return responder({ error: "La partida ya ha comenzado" })
+        if (!SKINS_DISPONIBLES.includes(skin)) {
+            return responder({ error: "La skin seleccionada no existe" })
+        }
+
+        const jugador = partida.jugadores.find(j => j.id === socket.id)
+        if (!jugador) return responder({ error: "No formas parte de esta sala" })
+
+        const ocupada = partida.jugadores.some(
+            otro => otro.id !== socket.id && otro.skin === skin
+        )
+        if (ocupada) return responder({ error: "La skin ya está elegida por otro jugador" })
+
+        if (jugador.skin !== skin) jugador.listo = false
+        jugador.skin = skin
+        io.to(String(partida.id)).emit("sala:actualizada", partida)
+        responder({ sala: partida })
+    })
+
+    socket.on("partidas:estadoListo", (listo) => {
+        if (typeof listo !== "boolean") return
+
+        const partida = partidas.find(p => p.id === socket.data.partidaId)
+        if (!partida || partida.empezada) return
+
+        const jugador = partida.jugadores.find(j => j.id === socket.id)
+        if (!jugador) return
+        if (listo && !jugador.skin) return
+
+        jugador.listo = listo
+        io.to(String(partida.id)).emit("sala:actualizada", partida)
+    })
+
     socket.on("partidas:comenzar", () => {
         const partida = partidas.find(p => p.admin === socket.id)
 
-        if (!partida || partida.empezada) return
+        if (
+            !partida ||
+            partida.empezada ||
+            partida.jugadores.length === 0 ||
+            !partida.jugadores.every(jugador => jugador.skin && jugador.listo)
+        ) return
 
         partida.empezada = true
 

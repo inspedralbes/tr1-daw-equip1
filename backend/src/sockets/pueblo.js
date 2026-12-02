@@ -1,5 +1,5 @@
 // pueblo.js — La sala del pueblo: da una casa a cada jugador y reenvía las posiciones.
-const estado = require('./jugadores');
+const estado = require('../state/jugadores');
 
 function registrarPueblo(io) {
   io.on('connection', (socket) => {
@@ -35,12 +35,18 @@ function registrarPueblo(io) {
       return;
     }
 
-    // 2. Apuntarlo en la lista
-    const jugador = estado.agregarJugador(socket.id, nom, avatar);
+    // 2. Apuntarlo en la lista con el personaje elegido en el lobby
+    const personaje = socket.handshake.query.personaje;
+    const jugador = estado.agregarJugador(socket.id, nom, avatar, personaje);
 
     // Si no cabe, avisarle y desconectarlo
     if (jugador === null) {
       socket.emit('salaLlena');
+      socket.disconnect();
+      return;
+    }
+    if (jugador === false) {
+      socket.emit('personajeNoDisponible');
       socket.disconnect();
       return;
     }

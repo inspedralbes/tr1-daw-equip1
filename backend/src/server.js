@@ -8,8 +8,8 @@ const io = new Server(server, {
     cors: { origin: "*" }
 })
 
-const { registrarPartidas } = require("./partidas")
-const { registrarPueblo } = require("./pueblo")
+const { registrarPartidas } = require("./sockets/partidas")
+const { registrarPueblo } = require("./sockets/pueblo")
 const port = process.env.PORT || 3000
 
 // Lobby: crear, listar y unirse a partidas
