@@ -1,15 +1,28 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
-import CameraPreview from '@/components/CameraPreview.vue'
+import { useMediaStore } from '@/stores/media'
 
 const store = useUserStore()
+const media = useMediaStore()
 const router = useRouter()
 
 const nom = ref('')
 const avatarTriat = ref('')
 const error = ref('')
+
+async function activarDispositius() {
+  try {
+    const nouStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+    nouStream.getTracks().forEach((pista) => pista.stop())
+    media.guardarEstat('concedit')
+  } catch (error) {
+    media.guardarEstat('denegat')
+  }
+}
+
+onMounted(activarDispositius)
 
 function entrar() {
   const nomNet = nom.value.trim()
@@ -32,7 +45,9 @@ function entrar() {
 
     <p v-if="error">{{ error }}</p>
 
-    <CameraPreview />
+    <p v-if="media.estat === 'denegat'" role="alert">
+      No s'ha pogut accedir a la càmera ni al micròfon. Podràs entrar igualment sense vídeo.
+    </p>
 
     <button @click="entrar">Entrar</button>
   </div>
