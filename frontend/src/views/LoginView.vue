@@ -8,9 +8,8 @@ const store = useUserStore()
 const router = useRouter()
 
 const nom = ref('')
-const avatarTriat = ref('')
 
-const avatars = [
+const colorsAvatar = [
   '#c0392b', '#d35400', '#b7791f', '#1e8449',
   '#117a8b', '#1f618d', '#6c3483', '#a93f76'
 ]
@@ -24,13 +23,9 @@ function entrar() {
     return
   }
 
-  if (!avatarTriat.value) {
-    error.value = 'Tria un avatar'
-    return
-  }
-
   error.value = ''
-  store.guardarUsuari(nomNet, avatarTriat.value)
+  const avatarAleatori = colorsAvatar[Math.floor(Math.random() * colorsAvatar.length)]
+  store.guardarUsuari(nomNet, avatarAleatori)
   router.push('/salas')
 }
 </script>
@@ -40,24 +35,6 @@ function entrar() {
     <h1>Benvingut al poble</h1>
 
     <input v-model="nom" placeholder="Introdueix el teu nom" />
-
-    <div>
-    
-  <button
-    v-for="color in avatars"
-    :key="color"
-    type="button"
-    :aria-label="'Avatar ' + color"
-    :style="{
-      background: color,
-      border: color === avatarTriat ? '3px solid black' : '1px solid gray',
-      width: '40px',
-      height: '40px'
-    }"
-    @click="avatarTriat = color"
-  ></button>
-
-</div>
 
     <p v-if="error">{{ error }}</p>
 
