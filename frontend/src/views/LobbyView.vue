@@ -11,11 +11,12 @@ const esAdmin = computed(() => store.salaActual?.admin === socket.id)
 const miJugador = computed(() =>
   store.salaActual?.jugadores.find(j => j.id === socket.id)
 )
-const todosEligieron = computed(() =>
-  store.salaActual?.jugadores.every(j => j.skin)
-)
 const errorSkin = ref('')
 const seleccionando = ref(false)
+const totsListos = computed(() =>
+  Boolean(store.salaActual?.jugadores.length) &&
+  store.salaActual.jugadores.every((j) => j.skin && j.listo)
+)
 const irAPlaza = () => router.push('/plaza')
 
 function jugadorConSkin(skin) {
@@ -79,11 +80,21 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
         {{ j.nom }}
         <span v-if="j.skin">— {{ j.skin }}</span>
         <span v-if="j.id === store.salaActual.admin">(anfitrión)</span>
+        <span> — {{ j.listo ? 'Listo' : 'No listo' }}</span>
       </li>
     </ul>
 
-    <p v-if="esAdmin && !todosEligieron">Todos los jugadores deben elegir un personaje para comenzar.</p>
-    <button v-if="esAdmin" :disabled="!todosEligieron" @click="store.comenzar()">Comenzar</button>
+    <button
+      :disabled="!miJugador?.skin"
+      @click="store.cambiarEstadoListo(!miJugador.listo)"
+    >
+      {{ miJugador?.listo ? 'Marcar como no listo' : 'Marcar como listo' }}
+    </button>
+    <p v-if="!miJugador?.skin">Elige un personaje antes de marcarte como listo.</p>
+
+    <button v-if="esAdmin" :disabled="!totsListos" @click="store.comenzar()">
+      Comenzar
+    </button>
     <button @click="abandonar">Abandonar</button>
   </div>
 </template>

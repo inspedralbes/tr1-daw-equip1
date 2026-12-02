@@ -58,7 +58,7 @@ function registrarPartidas(socket, io) {
             admin: socket.id,
             empezada: false,
             skinsDisponibles: [...SKINS_DISPONIBLES],
-            jugadores: [{ id: socket.id, nom, skin: null }]
+            jugadores: [{ id: socket.id, nom, skin: null, listo: false }]
         }
 
         partidas.push(partida)
@@ -86,7 +86,7 @@ function registrarPartidas(socket, io) {
 
         quitar(socket, io)
 
-        partida.jugadores.push({ id: socket.id, nom, skin: null })
+        partida.jugadores.push({ id: socket.id, nom, skin: null, listo: false })
 
         socket.data.partidaId = partida.id
         socket.join(String(partida.id))
@@ -117,15 +117,35 @@ function registrarPartidas(socket, io) {
         )
         if (ocupada) return responder({ error: "La skin ya está elegida por otro jugador" })
 
+        if (jugador.skin !== skin) jugador.listo = false
         jugador.skin = skin
         io.to(String(partida.id)).emit("sala:actualizada", partida)
         responder({ sala: partida })
     })
 
+    socket.on("partidas:estadoListo", (listo) => {
+        if (typeof listo !== "boolean") return
+
+        const partida = partidas.find(p => p.id === socket.data.partidaId)
+        if (!partida || partida.empezada) return
+
+        const jugador = partida.jugadores.find(j => j.id === socket.id)
+        if (!jugador) return
+        if (listo && !jugador.skin) return
+
+        jugador.listo = listo
+        io.to(String(partida.id)).emit("sala:actualizada", partida)
+    })
+
     socket.on("partidas:comenzar", () => {
         const partida = partidas.find(p => p.admin === socket.id)
 
-        if (!partida || partida.empezada) return
+        if (
+            !partida ||
+            partida.empezada ||
+            partida.jugadores.length === 0 ||
+            !partida.jugadores.every(jugador => jugador.skin && jugador.listo)
+        ) return
 
         partida.empezada = true
 
