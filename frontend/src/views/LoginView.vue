@@ -27,10 +27,12 @@ function entrar() {
   <div>
     <h1>Benvingut al poble</h1>
 
-    <input v-model="nom" placeholder="Introdueix el teu nom" />
+    <form @submit.prevent="entrar">
+      <input v-model="nom" placeholder="Introdueix el teu nom" />
 
-    <p v-if="error">{{ error }}</p>
+      <p v-if="error">{{ error }}</p>
 
-    <button @click="entrar">Entrar</button>
+      <button type="submit">Entrar</button>
+    </form>
   </div>
 </template>

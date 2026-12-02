@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { usePartidasStore } from '@/stores/partidas'
 import { useUserStore } from '@/stores/user'
@@ -9,15 +9,27 @@ const router = useRouter()
 const store = usePartidasStore()
 const user = useUserStore()
 
+onMounted(() => {
+})
+  
+const partidasPublicas = computed(() =>
+  store.partidas.filter((p) => p.tipo === 'publica')
+)
+
+function contarJugadores(p) {
+  return Array.isArray(p.jugadores) ? p.jugadores.length : (p.jugadores ?? 0)
+}
+
 async function entrar(id) {
   const res = await store.unirse({ id }, user.nom)
-  if (res.error) return alert(res.error)
+  if (res?.error) return alert(res.error)
   router.push('/lobby')
 }
 
 async function unirse() {
+  if (!codigo.value.trim()) return
   const res = await store.unirse({ codigo: codigo.value.trim() }, user.nom)
-  if (res.error) return alert(res.error)
+  if (res?.error) return alert(res.error)
   router.push('/lobby')
 }
 
@@ -26,21 +38,27 @@ const crear = () => router.push('/crear')
 
 <template>
   <div>
-    <div>
+    <form @submit.prevent="unirse">
       <input v-model="codigo" placeholder="Código" />
-      <button @click="unirse">Unirse</button>
-    </div>
+      <button type="submit">Unirse</button>
+    </form>
 
     <h2>Partidas públicas</h2>
-    <ul>
-      <li v-for="p in store.partidas" :key="p.id">
-        <button :disabled="p.jugadores >= p.max" @click="entrar(p.id)">
-          {{ p.titulo }} ({{ p.jugadores }}/{{ p.max }})
+
+    <p v-if="partidasPublicas.length === 0">No hay partidas públicas disponibles</p>
+
+    <ul v-else>
+      <li v-for="p in partidasPublicas" :key="p.id">
+        <button
+          :disabled="contarJugadores(p) >= p.max"
+          @click="entrar(p.id)"
+        >
+          {{ p.titulo }} ({{ contarJugadores(p) }}/{{ p.max }})
         </button>
       </li>
     </ul>
 
-    <div style="text-align: right">
+    <div>
       <button @click="crear">Crear</button>
     </div>
   </div>
