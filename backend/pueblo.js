@@ -3,9 +3,14 @@ const estado = require('./jugadores');
 
 function registrarPueblo(io) {
   io.on('connection', (socket) => {
-        // 1. Leer el nombre que manda el juego. Si no manda ninguno, "Anónimo".
+    // 1. Leer el nombre que manda el juego.
+    // El lobby (socket.js) también se conecta a este servidor pero no manda nombre:
+    // ese socket no es un jugador del pueblo, así que lo ignoramos.
     let nom = socket.handshake.query.nom;
-    if (nom === undefined || nom === '') {
+    if (nom === undefined) {
+      return;
+    }
+    if (nom === '') {
       nom = 'Anónimo';
     }
 

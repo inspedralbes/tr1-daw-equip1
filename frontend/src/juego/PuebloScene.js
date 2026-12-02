@@ -20,7 +20,9 @@ import { COMO_JUGAR, PISTAS } from './textos.js';
 import { useUserStore } from '@/stores/user';
 
 const RUTA = 'assets/pueblo/';
-const SERVIDOR = `http://${window.location.hostname}:3000`; // mismo ordenador que la web, puerto 3000
+const SERVIDOR = import.meta.env.PROD
+  ? window.location.origin
+  : `http://${window.location.hostname}:3000`;
 
 // Casa número 0..7 → nombre que tiene en Tiled (spawns "inicio_X", "cama_X")
 // y personaje que se usa para el que vive ahí.

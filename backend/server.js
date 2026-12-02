@@ -1,39 +1,27 @@
-const { createServer } = require("node:http");
-const express = require("express");
-const { Server } = require("socket.io");
-const { registrarPueblo } = require("./pueblo");
-const estado = require("./jugadores");
+const express = require("express")
+const http = require("http")
+const { Server } = require("socket.io")
 
-const app = express();
-const httpServer = createServer(app);
-// cors: el frontend (puerto 5173) se conecta desde otro origen que el backend (puerto 3000)
-const io = new Server(httpServer, { cors: { origin: "*" } });
-const port = Number(process.env.PORT ?? 3000);
+const app = express()
+const server = http.createServer(app)
+const io = new Server(server, {
+    cors: { origin: "*" }
+})
 
-app.get("/", (_request, response) => {
-  response.send("Servidor en funcionament");
-});
+const { registrarPartidas } = require("./partidas")
+const { registrarPueblo } = require("./pueblo")
+const port = process.env.PORT || 3000
 
-// Ver los jugadores conectados: http://localhost:3000/api/jugadores
-app.get("/api/jugadores", (_request, response) => {
-  response.json({
-    total: estado.contarJugadores(),
-    jugadores: estado.listarJugadores(),
-  });
-});
-
+// Lobby: crear, listar y unirse a partidas
 io.on("connection", (socket) => {
-  console.log("Client connectat: " + socket.id);
-  socket.emit("welcome", "Connexió establerta amb el servidor");
+    console.log("Jugador conectado:", socket.id)
 
-  socket.on("disconnect", () => {
-    console.log("Client desconnectat: " + socket.id);
-  });
-});
+    registrarPartidas(socket, io)
+})
 
-// La sala del pueblo: casas, posiciones de los jugadores, lobos...
-registrarPueblo(io);
+// Pueblo: el juego de Phaser (casas, posiciones de los jugadores...)
+registrarPueblo(io)
 
-httpServer.listen(port, () => {
-  console.log("Servidor escoltant a http://localhost:" + port);
+server.listen(port, () => {
+  console.log(`Servidor escoltant a http://localhost:${port}`)
 });
