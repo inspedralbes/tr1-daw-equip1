@@ -1,6 +1,6 @@
 # Backend
 
-Servidor bàsic amb Node.js, Express i Socket.IO.
+Servidor amb Node.js i Socket.IO.
 
 ## Execució
 
@@ -9,7 +9,10 @@ npm install
 npm start
 ```
 
-El servidor escolta al port `3000` per defecte.
+En desenvolupament, executa `npm run dev`. El servidor escolta al port `3000` per defecte; es pot canviar amb la variable d'entorn `PORT`.
 
-- `GET /` respon `Servidor en funcionament`.
-- Socket.IO emet `welcome` quan es connecta un client i registra els esdeveniments `connection` i `disconnect`.
+## Estructura
+
+- `src/server.js`: crea el servidor i registra els mòduls de Socket.IO.
+- `src/sockets/`: gestiona els esdeveniments de les partides i del poble.
+- `src/state/`: manté en memòria l'estat dels jugadors connectats.

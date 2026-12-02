@@ -11,6 +11,10 @@ export const usePartidasStore = defineStore('partidas', () => {
     if (salaActual.value?.id === sala.id) salaActual.value = sala
   })
 
+  function cargarLista() {
+    socket.emit('partidas:solicitarLista')
+  }
+
   function crear(datos, nom) {
     return new Promise((resolve) =>
       socket.emit('partidas:crear', datos, nom, (sala) => {
@@ -38,5 +42,5 @@ export const usePartidasStore = defineStore('partidas', () => {
     salaActual.value = null
   }
 
-  return { partidas, salaActual, crear, unirse, comenzar, abandonar }
+  return { partidas, salaActual, cargarLista, crear, unirse, comenzar, abandonar }
 })
