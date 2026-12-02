@@ -1,15 +1,6 @@
 
 const partidas = []
-const SKINS_DISPONIBLES = Object.freeze([
-    "tu",
-    "marta",
-    "pol",
-    "laia",
-    "iker",
-    "nora",
-    "alex",
-    "julia"
-])
+const SKINS_DISPONIBLES = require('../state/skins')
 
 function listaPublica() {
     return partidas

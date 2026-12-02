@@ -26,6 +26,17 @@ mostrar cuáles están ocupadas.
 - Al abandonar o desconectarse un jugador, se elimina de la sala y su skin queda
   libre en la actualización siguiente.
 
+## Personaje en el juego
+
+Al conectar el socket del pueblo, el cliente debe enviar el personaje elegido
+como parámetro de conexión `personaje`, junto con `nom`. El servidor valida que
+sea una skin existente y que no esté ocupada en el juego. El personaje queda
+incluido en `bienvenida`, `jugadorNuevo` y `jugadorMovido`; `casa` sigue indicando
+dónde aparece el jugador y `forma` sigue indicando si se ve como aldeano o lobo.
+Si el personaje no es válido o ya está ocupado, el servidor emite
+`personajeNoDisponible` y desconecta al cliente. Los clientes antiguos que no
+envían `personaje` siguen usando el personaje asignado a su casa.
+
 ## Estructura
 
 - `src/server.js`: crea el servidor i registra els mòduls de Socket.IO.
