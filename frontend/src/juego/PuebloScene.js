@@ -24,8 +24,7 @@ const SERVIDOR = import.meta.env.PROD
   ? window.location.origin
   : `http://${window.location.hostname}:3000`;
 
-// Casa número 0..7 → nombre que tiene en Tiled (spawns "inicio_X", "cama_X")
-// y personaje que se usa para el que vive ahí.
+// Casa número 0..7 → nombre que tiene en Tiled (spawns "inicio_X", "cama_X").
 const CASAS = ['tu', 'marta', 'pol', 'laia', 'iker', 'nora', 'alex', 'julia'];
 const VELOCIDAD = 70;
 const VELOCIDAD_LOBO = 95;
@@ -41,7 +40,7 @@ const ACCIONES = {
   Idle: { dibujosPorSegundo: 6 },            // quieto (4 dibujos)
   Walk: { dibujosPorSegundo: 10 },           // andando (6 dibujos)
 };
-// Dónde están los pies dentro del dibujo de 48x48 (de arriba abajo).
+// Dónde están los pies dentro del dibujo de 48x48 (de arriba abajo).xº
 // El lobo es más alto, por eso tiene los pies más abajo.
 const PIES_ALDEANO = 32;
 const PIES_LOBO = 43;
@@ -418,7 +417,9 @@ export default class PuebloScene extends Phaser.Scene {
     }
 
     // Conectarse al servidor mandando el nombre
-    this.socket = io(SERVIDOR, { query: { nom: nom } });
+    this.socket = io(SERVIDOR, {
+      query: { nom, personaje: this.personajeElegido },
+    });
 
     this.socket.on('bienvenida', ({ miId, miCasa, jugadores }) => {
       this.miId = miId;
@@ -449,6 +450,11 @@ export default class PuebloScene extends Phaser.Scene {
       this.ayuda.setText('La sala está llena (8/8)');
     });
 
+    this.socket.on('personajeNoDisponible', () => {
+      this.ayuda.setText('El personaje ya no está disponible. Vuelve al lobby.');
+      this.events.emit('personaje-no-disponible');
+    });
+
     const desconectar = () => this.socket && this.socket.disconnect();
     this.events.once('shutdown', desconectar);
     this.events.once('destroy', desconectar);
@@ -456,7 +462,7 @@ export default class PuebloScene extends Phaser.Scene {
 
   crearMiJugador(casa) {
     const inicio = this.spawnDeCasa(casa);
-    const personaje = CASAS[casa];
+    const personaje = this.personajeElegido;
     this.jugador = this.physics.add.sprite(inicio.x, inicio.y, `${personaje}-Idle-D`, 0);
     this.jugador.personaje = personaje;
     this.jugador.direccion = 'abajo';
@@ -470,7 +476,7 @@ export default class PuebloScene extends Phaser.Scene {
 
   crearOtro(j) {
     if (this.otros.has(j.id)) return;
-    const personaje = CASAS[j.casa];
+    const personaje = j.personaje || CASAS[j.casa];
     const p = j.x === null ? this.spawnDeCasa(j.casa) : j;
     const s = this.add.sprite(p.x, p.y, `${personaje}-Idle-D`, 0);
     s.personaje = personaje;

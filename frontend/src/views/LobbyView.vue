@@ -11,6 +11,9 @@ const esAdmin = computed(() => store.salaActual?.admin === socket.id)
 const miJugador = computed(() =>
   store.salaActual?.jugadores.find(j => j.id === socket.id)
 )
+const todosEligieron = computed(() =>
+  store.salaActual?.jugadores.every(j => j.skin)
+)
 const errorSkin = ref('')
 const seleccionando = ref(false)
 const irAPlaza = () => router.push('/plaza')
@@ -79,7 +82,8 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
       </li>
     </ul>
 
-    <button v-if="esAdmin" @click="store.comenzar()">Comenzar</button>
+    <p v-if="esAdmin && !todosEligieron">Todos los jugadores deben elegir un personaje para comenzar.</p>
+    <button v-if="esAdmin" :disabled="!todosEligieron" @click="store.comenzar()">Comenzar</button>
     <button @click="abandonar">Abandonar</button>
   </div>
 </template>
