@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { socket } from '@/socket'
+import { socket } from '@/socket' // el mismo socket que ya usáis
 
 export const usePartidasStore = defineStore('partidas', () => {
   const partidas = ref([])      // lista pública para /salas

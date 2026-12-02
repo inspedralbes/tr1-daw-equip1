@@ -21,8 +21,7 @@ io.on("connection", (socket) => {
 // Pueblo: el juego de Phaser (casas, posiciones de los jugadores...)
 registrarPueblo(io)
 
-const port = Number(process.env.PORT || 3000)
-
-server.listen(port, () => {
-    console.log("Servidor escuchando en el puerto " + port)
-})
+registrarPueblo(io);
+httpServer.listen(port, () => {
+  console.log(`Servidor escoltant a http://localhost:${port}`);
+});
