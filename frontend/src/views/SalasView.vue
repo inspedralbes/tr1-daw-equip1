@@ -9,15 +9,22 @@ const router = useRouter()
 const store = usePartidasStore()
 const user = useUserStore()
 
-onMounted(() => {
-})
-  
+onMounted(() => store.cargarLista())
+
 const partidasPublicas = computed(() =>
   store.partidas.filter((p) => p.tipo === 'publica')
 )
 
 function contarJugadores(p) {
   return Array.isArray(p.jugadores) ? p.jugadores.length : (p.jugadores ?? 0)
+}
+
+function nombresJugadores(p) {
+  if (!Array.isArray(p.jugadores)) return ''
+  return p.jugadores
+    .map((jugador) => typeof jugador === 'string' ? jugador : jugador.nom)
+    .filter(Boolean)
+    .join(', ')
 }
 
 async function entrar(id) {
@@ -54,6 +61,7 @@ const crear = () => router.push('/crear')
           @click="entrar(p.id)"
         >
           {{ p.titulo }} ({{ contarJugadores(p) }}/{{ p.max }})
+          <span v-if="nombresJugadores(p)"> · {{ nombresJugadores(p) }}</span>
         </button>
       </li>
     </ul>
