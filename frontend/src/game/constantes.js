@@ -3,8 +3,14 @@
 // Carpeta del mapa y las imágenes, dentro de frontend/public/
 export const RUTA_ASSETS = '/assets/pueblo/';
 
-// Zoom mínimo de la cámara. Si la pantalla es muy grande, se usa más para no ver fuera del mapa.
+// Zoom de la cámara. Si la pantalla es muy grande, se usa más para no ver fuera del mapa.
 export const ZOOM = 2.5;
+
+// Zoom cuando estoy en la cama (más cerca)
+export const ZOOM_EN_CAMA = 3.5;
+
+// Milisegundos que tarda la cámara en acercarse o alejarse
+export const DURACION_DEL_ZOOM = 800;
 
 // Las 8 casas. La posición en la lista es el número de casa (de 0 a 7).
 // Con el nombre se busca el spawn ("inicio_personaje2"), la cama ("cama_personaje2") y el personaje.

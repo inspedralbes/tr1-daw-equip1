@@ -5,6 +5,8 @@ import {
     RUTA_ASSETS,
     CASAS,
     ZOOM,
+    ZOOM_EN_CAMA,
+    DURACION_DEL_ZOOM,
     VELOCIDAD_ALDEANO,
     VELOCIDAD_LOBO,
 } from './constantes.js';
@@ -78,20 +80,43 @@ export class PuebloScene extends Phaser.Scene {
         });
     }
 
-    // Usa el zoom de constantes.js. Si con ese zoom el mapa no llena la pantalla, usa uno mayor.
-
-    ajustarZoom() {
+    // Zoom que toca: el de constantes.js, o el de la cama si estoy en ella.
+    // Si con ese zoom el mapa no llena la pantalla, usa uno mayor.
+    calcularZoom() {
         const zoomParaElAncho = this.scale.width / this.mapa.ancho;
         const zoomParaElAlto = this.scale.height / this.mapa.alto;
 
         let zoom = ZOOM;
+        if (this.enCama) {
+            zoom = ZOOM_EN_CAMA;
+        }
         if (zoomParaElAncho > zoom) {
             zoom = zoomParaElAncho;
         }
         if (zoomParaElAlto > zoom) {
             zoom = zoomParaElAlto;
         }
-        this.cameras.main.setZoom(zoom);
+        return zoom;
+    }
+
+    // Pone el zoom de golpe (al empezar y al cambiar el tamaño de la ventana)
+    ajustarZoom() {
+        this.cameras.main.setZoom(this.calcularZoom());
+    }
+
+    // Acerca o aleja la cámara poco a poco (al ir a la cama o al salir de ella)
+    cambiarZoomPocoAPoco() {
+        this.cameras.main.zoomTo(this.calcularZoom(), DURACION_DEL_ZOOM);
+    }
+
+    // Pone el zoom de golpe (al empezar y al cambiar el tamaño de la ventana)
+    ajustarZoom() {
+        this.cameras.main.setZoom(this.calcularZoom());
+    }
+
+    // Acerca o aleja la cámara poco a poco (al ir a la cama o al salir de ella)
+    cambiarZoomPocoAPoco() {
+        this.cameras.main.zoomTo(this.calcularZoom(), DURACION_DEL_ZOOM);
     }
 
     prepararTeclado() {
@@ -366,6 +391,7 @@ export class PuebloScene extends Phaser.Scene {
         this.jugador.body.reset(punto.x, punto.y);
         ponerAspecto(this.jugador, { forma: 'lobo', direccion: 'abajo', andando: false, durmiendo: false });
         this.etiqueta.setVisible(true);
+        this.cambiarZoomPocoAPoco();
         this.game.events.emit(EVENTOS.CAMBIO_FORMA, 'lobo');
     }
 
@@ -380,6 +406,7 @@ export class PuebloScene extends Phaser.Scene {
         this.jugador.body.enable = false;
         ponerAspecto(this.jugador, { forma: 'aldeano', direccion: 'abajo', andando: false, durmiendo: true });
         this.etiqueta.setVisible(false);
+        this.cambiarZoomPocoAPoco();
         this.game.events.emit(EVENTOS.CAMBIO_FORMA, 'aldeano');
     }
 
@@ -393,6 +420,7 @@ export class PuebloScene extends Phaser.Scene {
         this.jugador.body.reset(puerta.x, puerta.y);
         ponerAspecto(this.jugador, { forma: 'aldeano', direccion: 'abajo', andando: false, durmiendo: false });
         this.etiqueta.setVisible(true);
+        this.cambiarZoomPocoAPoco();
         this.game.events.emit(EVENTOS.CAMBIO_FORMA, 'aldeano');
     }
 }

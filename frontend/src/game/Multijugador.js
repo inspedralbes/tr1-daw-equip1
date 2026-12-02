@@ -59,8 +59,7 @@ export class Multijugador {
                 padding: { x: 2, y: 1 },
             });
             nombre.setOrigin(0.5, 1);
-            nombre.setResolution(ZOOM); // se dibuja con más detalle para que con el zoom se vea nítido
-
+            nombre.setResolution(ZOOM_EN_CAMA); // se dibuja con más detalle para que con el zoom se vea nítido
             // Si todavía no se ha movido (x es null), aparece en la puerta de su casa
             let posicion = datos;
             if (datos.x === null) {
