@@ -9,7 +9,12 @@ const media = useMediaStore()
 const router = useRouter()
 
 const nom = ref('')
-const avatarTriat = ref('')
+
+const colorsAvatar = [
+  '#c0392b', '#d35400', '#b7791f', '#1e8449',
+  '#117a8b', '#1f618d', '#6c3483', '#a93f76'
+]
+
 const error = ref('')
 
 async function activarDispositius() {
@@ -32,7 +37,8 @@ function entrar() {
   }
 
   error.value = ''
-  store.guardarUsuari(nomNet, avatarTriat.value)
+  const avatarAleatori = colorsAvatar[Math.floor(Math.random() * colorsAvatar.length)]
+  store.guardarUsuari(nomNet, avatarAleatori)
   router.push('/salas')
 }
 </script>
