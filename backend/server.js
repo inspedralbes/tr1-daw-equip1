@@ -10,6 +10,7 @@ const io = new Server(server, {
 
 const { registrarPartidas } = require("./partidas")
 const { registrarPueblo } = require("./pueblo")
+const port = process.env.PORT || 3000
 
 // Lobby: crear, listar y unirse a partidas
 io.on("connection", (socket) => {
@@ -21,7 +22,6 @@ io.on("connection", (socket) => {
 // Pueblo: el juego de Phaser (casas, posiciones de los jugadores...)
 registrarPueblo(io)
 
-registrarPueblo(io);
-httpServer.listen(port, () => {
-  console.log(`Servidor escoltant a http://localhost:${port}`);
+server.listen(port, () => {
+  console.log(`Servidor escoltant a http://localhost:${port}`)
 });
