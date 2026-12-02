@@ -8,6 +8,11 @@ const router = useRouter()
 const store = usePartidasStore()
 
 const esAdmin = computed(() => store.salaActual?.admin === socket.id)
+const miJugador = computed(() => store.salaActual?.jugadores.find((j) => j.id === socket.id))
+const totsListos = computed(() =>
+  Boolean(store.salaActual?.jugadores.length) &&
+  store.salaActual.jugadores.every((j) => j.listo)
+)
 const irAPlaza = () => router.push('/plaza')
 
 function abandonar() {
@@ -33,10 +38,20 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
     <ul>
       <li v-for="j in store.salaActual.jugadores" :key="j.id">
         {{ j.nom }} <span v-if="j.id === store.salaActual.admin">(anfitrión)</span>
+        <span> — {{ j.listo ? 'Listo' : 'No listo' }}</span>
       </li>
     </ul>
 
-    <button v-if="esAdmin" @click="store.comenzar()">Comenzar</button>
+    <button
+      :disabled="!miJugador"
+      @click="store.cambiarEstadoListo(!miJugador.listo)"
+    >
+      {{ miJugador?.listo ? 'Marcar como no listo' : 'Marcar como listo' }}
+    </button>
+
+    <button v-if="esAdmin" :disabled="!totsListos" @click="store.comenzar()">
+      Comenzar
+    </button>
     <button v-if="!esAdmin" @click="abandonar">Abandonar</button>
   </div>
 </template>

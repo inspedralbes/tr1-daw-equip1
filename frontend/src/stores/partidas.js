@@ -37,10 +37,14 @@ export const usePartidasStore = defineStore('partidas', () => {
     socket.emit('partidas:comenzar')
   }
 
+  function cambiarEstadoListo(listo) {
+    socket.emit('partidas:estadoListo', listo)
+  }
+
   function abandonar() {
     socket.emit('partidas:abandonar')
     salaActual.value = null
   }
 
-  return { partidas, salaActual, cargarLista, crear, unirse, comenzar, abandonar }
+  return { partidas, salaActual, cargarLista, crear, unirse, comenzar, cambiarEstadoListo, abandonar }
 })

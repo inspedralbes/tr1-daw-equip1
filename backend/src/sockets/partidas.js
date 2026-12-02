@@ -56,7 +56,7 @@ function registrarPartidas(socket, io) {
             codigo: datos.codigo,
             admin: socket.id,
             empezada: false,
-            jugadores: [{ id: socket.id, nom }]
+            jugadores: [{ id: socket.id, nom, listo: false }]
         }
 
         partidas.push(partida)
@@ -84,7 +84,7 @@ function registrarPartidas(socket, io) {
 
         quitar(socket, io)
 
-        partida.jugadores.push({ id: socket.id, nom })
+        partida.jugadores.push({ id: socket.id, nom, listo: false })
 
         socket.data.partidaId = partida.id
         socket.join(String(partida.id))
@@ -95,10 +95,28 @@ function registrarPartidas(socket, io) {
         cb({ sala: partida })
     })
 
+    socket.on("partidas:estadoListo", (listo) => {
+        if (typeof listo !== "boolean") return
+
+        const partida = partidas.find(p => p.id === socket.data.partidaId)
+        if (!partida || partida.empezada) return
+
+        const jugador = partida.jugadores.find(j => j.id === socket.id)
+        if (!jugador) return
+
+        jugador.listo = listo
+        io.to(String(partida.id)).emit("sala:actualizada", partida)
+    })
+
     socket.on("partidas:comenzar", () => {
         const partida = partidas.find(p => p.admin === socket.id)
 
-        if (!partida || partida.empezada) return
+        if (
+            !partida ||
+            partida.empezada ||
+            partida.jugadores.length === 0 ||
+            !partida.jugadores.every(jugador => jugador.listo)
+        ) return
 
         partida.empezada = true
 
