@@ -8,7 +8,9 @@ const casas = [null, null, null, null, null, null, null, null];
 // Los jugadores conectados. Clave: id del jugador. Valor: sus datos.
 const jugadores = new Map();
 
-function agregarJugador(id, nom) {
+function agregarJugador(id, nom, avatar) {
+
+
   // Buscar la primera casa libre
   const casa = casas.indexOf(null);
 
@@ -25,6 +27,7 @@ function agregarJugador(id, nom) {
     id: id,
     nom: nom,
     casa: casa,
+    avatar: avatar,
     x: null,
     y: null,
     dir: 'abajo',
