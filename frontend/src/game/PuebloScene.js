@@ -363,6 +363,8 @@ export class PuebloScene extends Phaser.Scene {
         // de noche, el lobo va a la plaza y el aldeano a la cama; de día, todos a su puerta.
     aplicarMomento() {
         this.noche.ponerNoche(this.esDeNoche);
+        // De noche no se ven los nombres de los demás
+        this.multijugador.mostrarNombres(!this.esDeNoche);
 
         // Si todavía no tengo jugador, se hará al crearlo
         if (this.jugador === null) {
@@ -390,7 +392,7 @@ export class PuebloScene extends Phaser.Scene {
         // reset mueve a la vez el sprite y su caja de choque, y para la velocidad
         this.jugador.body.reset(punto.x, punto.y);
         ponerAspecto(this.jugador, { forma: 'lobo', direccion: 'abajo', andando: false, durmiendo: false });
-        this.etiqueta.setVisible(true);
+        this.etiqueta.setVisible(false);
         this.cambiarZoomPocoAPoco();
         this.game.events.emit(EVENTOS.CAMBIO_FORMA, 'lobo');
     }

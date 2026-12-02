@@ -1,6 +1,6 @@
 // Los personajes de los demás jugadores.
 // Aquí no se usa Socket.IO: los datos llegan desde Vue con game.events.
-import { CASAS, ZOOM, MILISEGUNDOS_ENTRE_ENVIOS } from './constantes.js';
+import { CASAS, ZOOM_EN_CAMA, MILISEGUNDOS_ENTRE_ENVIOS } from './constantes.js';
 import { EVENTOS } from './eventos.js';
 import { ponerAspecto } from './Personajes.js';
 
@@ -73,41 +73,52 @@ export class Multijugador {
         }
         // Pone el nombre, la posición, la animación y la profundidad de un jugador remoto
     actualizar(remoto, datos) {
-            remoto.nombre.setText(datos.nom);
+        remoto.nombre.setText(datos.nom);
 
-            // Si ha cambiado de sitio, se mueve poco a poco con un tween en lugar de saltar
-            const haCambiadoDeSitio = datos.x !== null && (datos.x !== remoto.grupo.x || datos.y !== remoto.grupo.y);
-            if (haCambiadoDeSitio) {
-                this.escena.tweens.killTweensOf(remoto.grupo); // para el tween anterior
-                this.escena.tweens.add({
-                    targets: remoto.grupo,
-                    x: datos.x,
-                    y: datos.y,
-                    duration: MILISEGUNDOS_ENTRE_ENVIOS, // el tiempo que tarda en llegar el siguiente mensaje
-                    ease: 'Linear',
-                });
-            }
-
-            ponerAspecto(remoto.sprite, {
-                forma: datos.forma,
-                direccion: datos.dir,
-                andando: datos.andando,
-                durmiendo: datos.durmiendo,
+        // Si ha cambiado de sitio, se mueve poco a poco con un tween en lugar de saltar
+        const haCambiadoDeSitio = datos.x !== null && (datos.x !== remoto.grupo.x || datos.y !== remoto.grupo.y);
+        if (haCambiadoDeSitio) {
+            this.escena.tweens.killTweensOf(remoto.grupo); // para el tween anterior
+            this.escena.tweens.add({
+                targets: remoto.grupo,
+                x: datos.x,
+                y: datos.y,
+                duration: MILISEGUNDOS_ENTRE_ENVIOS, // el tiempo que tarda en llegar el siguiente mensaje
+                ease: 'Linear',
             });
-            remoto.nombre.setVisible(!datos.durmiendo);
-
-            // Más abajo en el mapa = se dibuja delante. Dormido va por encima de la cama.
-            let profundidad = remoto.grupo.y;
-            if (datos.y !== null) {
-                profundidad = datos.y;
-            }
-            if (datos.durmiendo) {
-                profundidad = profundidad + 20; // encima de la cama
-            }
-            // Así que se lee: «al grupo de este jugador, ponle esta profundidad».
-            remoto.grupo.setDepth(profundidad);
         }
-        // Se llama en cada frame con mi jugador. Solo avisa a Vue si mi estado ha cambiado.
+
+        ponerAspecto(remoto.sprite, {
+            forma: datos.forma,
+            direccion: datos.dir,
+            andando: datos.andando,
+            durmiendo: datos.durmiendo,
+        });
+
+        // El nombre no se ve si duerme ni si es de noche
+        const nombreVisible = !datos.durmiendo && !this.escena.esDeNoche;
+        remoto.nombre.setVisible(nombreVisible);
+
+        // Más abajo en el mapa = se dibuja delante. Dormido va por encima de la cama.
+        let profundidad = remoto.grupo.y;
+        if (datos.y !== null) {
+            profundidad = datos.y;
+        }
+        if (datos.durmiendo) {
+            profundidad = profundidad + 20; // encima de la cama
+        }
+        // Así que se lee: «al grupo de este jugador, ponle esta profundidad».
+        remoto.grupo.setDepth(profundidad);
+    }
+
+    // Enseña u oculta los nombres de todos los demás. De noche no se ven.
+    mostrarNombres(visibles) {
+        for (const remoto of this.remotos.values()) {
+            remoto.nombre.setVisible(visibles);
+        }
+    }
+
+    // Se llama en cada frame con mi jugador. Solo avisa a Vue si mi estado ha cambiado.
     detectarCambioLocal(jugador, durmiendo) {
         const estado = {
             x: Math.round(jugador.x),
