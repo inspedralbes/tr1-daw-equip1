@@ -59,10 +59,9 @@ function registrarPartidas(socket, io) {
         socket.data.partidaId = partida.id
         socket.join(String(partida.id))
 
-        io.to(String(partida.id)).emit("sala:actualizada", partida)
         io.emit("partidas:lista", listaPublica())
 
-        if (cb) cb(partida)
+        cb(partida)
     })
 
     socket.on("partidas:unirse", ({ id, codigo }, nom, cb) => {
