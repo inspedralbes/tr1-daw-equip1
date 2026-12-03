@@ -120,6 +120,15 @@ function registrarPueblo(io) {
       io.to(partidaId).emit('momento', { esDeNoche });
     });
 
+        socket.on('chat:enviar', (text) => {
+      if (!jugador || typeof text !== 'string') return;
+
+      const missatge = text.trim().slice(0, 200);
+      if (!missatge) return;
+
+      io.to(partidaId).emit('chat:mensaje', { nom: jugador.nom, text: missatge });
+    });
+
     socket.on('player:leave', quitarJugador);
     socket.on('disconnect', quitarJugador);
   });
