@@ -1,7 +1,6 @@
 
 const partidas = []
 const SKINS_DISPONIBLES = require('../state/skins')
-const rolesPorPartida = new Map()
 const TAMANOS_PARTIDA = [6, 8]
 
 function repartirRoles(partida, io) {
@@ -22,15 +21,19 @@ function repartirRoles(partida, io) {
         roles[indice] = rol
     }
 
-    const rolesJugadores = new Map(
-        partida.jugadores.map((jugador, indice) => [jugador.id, roles[indice]])
-    )
-    rolesPorPartida.set(partida.id, rolesJugadores)
+    let numeroDeLobo = 0
+    for (let indice = 0; indice < partida.jugadores.length; indice++) {
+        const jugador = partida.jugadores[indice]
+        const rol = roles[indice]
+        const miembro = io.sockets.sockets.get(jugador.id)
+        if (miembro) {
+            miembro.data.rolPartida = rol === "lobo" ? "lobo" : "aldeano"
+            miembro.data.numeroDeLobo = rol === "lobo" ? numeroDeLobo++ : -1
+        }
 
-    for (const jugador of partida.jugadores) {
         io.to(jugador.id).emit("partida:rolAsignado", {
             partidaId: partida.id,
-            rol: rolesJugadores.get(jugador.id)
+            rol
         })
     }
 }
@@ -58,10 +61,12 @@ function quitar(socket, io) {
 
     socket.leave(String(partida.id))
     socket.data.partidaId = null
+    socket.data.partidaMax = null
+    socket.data.partidaEmpezada = false
+    socket.data.skin = null
 
     if (partida.jugadores.length === 0) {
         partidas.splice(partidas.indexOf(partida), 1)
-        rolesPorPartida.delete(partida.id)
     } else {
         if (partida.admin === socket.id) {
             partida.admin = partida.jugadores[0].id
@@ -106,6 +111,9 @@ function registrarPartidas(socket, io) {
         partidas.push(partida)
 
         socket.data.partidaId = partida.id
+        socket.data.partidaMax = partida.max
+        socket.data.partidaEmpezada = false
+        socket.data.nom = nom
         socket.join(String(partida.id))
 
         io.emit("partidas:lista", listaPublica())
@@ -131,6 +139,9 @@ function registrarPartidas(socket, io) {
         partida.jugadores.push({ id: socket.id, nom, skin: null, listo: false })
 
         socket.data.partidaId = partida.id
+        socket.data.partidaMax = partida.max
+        socket.data.partidaEmpezada = false
+        socket.data.nom = nom
         socket.join(String(partida.id))
 
         io.to(String(partida.id)).emit("sala:actualizada", partida)
@@ -161,6 +172,7 @@ function registrarPartidas(socket, io) {
 
         if (jugador.skin !== skin) jugador.listo = false
         jugador.skin = skin
+        socket.data.skin = skin
         io.to(String(partida.id)).emit("sala:actualizada", partida)
         responder({ sala: partida })
     })
@@ -193,6 +205,10 @@ function registrarPartidas(socket, io) {
 
         repartirRoles(partida, io)
         partida.empezada = true
+        for (const jugador of partida.jugadores) {
+            const miembro = io.sockets.sockets.get(jugador.id)
+            if (miembro) miembro.data.partidaEmpezada = true
+        }
 
         io.emit("partidas:lista", listaPublica())
         io.to(String(partida.id)).emit("sala:comenzada", partida.id)

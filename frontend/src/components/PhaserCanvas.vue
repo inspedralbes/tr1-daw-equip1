@@ -1,0 +1,141 @@
+<!--
+  Componente que conecta Vue con Phaser.
+  Crea el juego, pasa a Vue los mensajes de Phaser y ofrece funciones para enviar mensajes a Phaser.
+-->
+
+<script setup>
+import {
+    ref,
+    onMounted,
+    onBeforeUnmount
+} from 'vue';
+import * as Phaser from 'phaser';
+import {
+    PuebloScene
+} from '@/game/PuebloScene.js';
+import {
+    EVENTOS
+} from '@/game/eventos.js';
+
+// Eventos que este componente envía a PlazaView.vue
+const emit = defineEmits([
+    'escenaLista',
+    'movimientoLocal',
+    'cambioZona',
+    'pedirCambioNoche',
+    'cambioForma',
+    'avisoCercano',
+    'abrirDialogo',
+]);
+
+const contenedor = ref(null); // div donde Phaser pone el canvas
+let game = null;
+
+onMounted(() => {
+    game = new Phaser.Game({
+        type: Phaser.AUTO,
+        parent: contenedor.value,
+        pixelArt: true, // los píxeles no se difuminan
+        backgroundColor: '#1b2238',
+        scale: {
+            mode: Phaser.Scale.RESIZE, // el canvas ocupa todo el div y cambia con la ventana
+            width: '100%',
+            height: '100%',
+        },
+        physics: {
+            default: 'arcade',
+            arcade: {
+                debug: false, // con true se ven las cajas de choque
+                fixedStep: false, // la física avanza en cada imagen de la pantalla, así no da tirones
+            },
+        },
+        scene: [PuebloScene],
+        callbacks: {
+            // preBoot se ejecuta antes de la escena, así no se pierde ningún mensaje
+            preBoot(juego) {
+                juego.events.on(EVENTOS.ESCENA_LISTA, () => {
+                    emit('escenaLista');
+                });
+                juego.events.on(EVENTOS.MOVIMIENTO_LOCAL, (estado) => {
+                    emit('movimientoLocal', estado);
+                });
+                juego.events.on(EVENTOS.CAMBIO_ZONA, (zona) => {
+                    emit('cambioZona', zona);
+                });
+                juego.events.on(EVENTOS.PEDIR_CAMBIO_NOCHE, () => {
+                    emit('pedirCambioNoche');
+                });
+                juego.events.on(EVENTOS.CAMBIO_FORMA, (forma) => {
+                    emit('cambioForma', forma);
+                });
+                juego.events.on(EVENTOS.AVISO_CERCANO, (texto) => {
+                    emit('avisoCercano', texto);
+                });
+                juego.events.on(EVENTOS.ABRIR_DIALOGO, (dialogo) => {
+                    emit('abrirDialogo', dialogo);
+                });
+            },
+        },
+    });
+
+    // En desarrollo, el juego se puede consultar desde la consola del navegador con "juego"
+    if (
+        import.meta.env.DEV) {
+        window.juego = game;
+    }
+});
+
+// Al salir de la página se destruye el juego
+onBeforeUnmount(() => {
+    if (game !== null) {
+        game.destroy(true);
+        game = null;
+    }
+});
+
+// Funciones que PlazaView.vue puede llamar para enviar mensajes a Phaser
+function ponerMiCasa(casa, nom, personaje) {
+    game.events.emit(EVENTOS.MI_CASA, {
+        casa: casa,
+        nom: nom,
+        personaje: personaje
+    });
+}
+
+function enviarJugadores(jugadores) {
+    game.events.emit(EVENTOS.JUGADORES_REMOTOS, jugadores);
+}
+
+function ponerMiRol(datos) {
+    game.events.emit(EVENTOS.MI_ROL, datos);
+}
+
+function ponerMomento(esDeNoche) {
+    game.events.emit(EVENTOS.MOMENTO, {
+        esDeNoche: esDeNoche
+    });
+}
+
+function avisarDialogoCerrado() {
+    game.events.emit(EVENTOS.DIALOGO_CERRADO);
+}
+
+defineExpose({
+    ponerMiCasa,
+    enviarJugadores,
+    ponerMiRol,
+    ponerMomento,
+    avisarDialogoCerrado
+});
+</script>
+
+<template>
+<div ref="contenedor" class="lienzo"></div>
+</template>
+
+<style scoped>
+.lienzo {
+    width: 100%;
+    height: 100%;
+}
+</style>

@@ -1,38 +1,77 @@
-# frontend
+# Frontend
 
-This template should help get you started developing with Vue 3 in Vite.
+Client del joc fet amb **Vue 3**, **Phaser 4** i **Socket.IO** (amb Vite).
 
-## Recommended IDE Setup
+## Execució
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+Amb Docker, des de l'arrel del projecte:
 
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
-npm install
+```bash
+docker compose -f compose.dev.yaml up
 ```
 
-### Compile and Hot-Reload for Development
+La web queda a `http://localhost:5173`. Per jugar, posa un nom, crea una partida
+o uneix-te a una sala, tria un personatge i marca't com a llest. Per provar el
+multijugador, obre una altra pestanya amb un altre nom.
 
-```sh
-npm run dev
+## Controls
+
+| Tecla | Què fa |
+|---|---|
+| WASD / fletxes | Caminar |
+| E | Llegir el tauler o mirar al pou |
+| N | Fer de nit o de dia (per a tothom) |
+
+De nit, els llops surten a la plaça i els aldeans dormen al seu llit sense poder-se moure.
+
+## Estructura
+
+```
+src/
+├── views/PlazaView.vue           pantalla del joc: uneix Phaser, la xarxa i el diàleg
+├── components/PhaserCanvas.vue   pont entre Vue i Phaser
+├── components/DialogoPueblo.vue  finestra del tauler i del pou
+├── composables/useRealtime.js    tota la connexió amb el servidor (Socket.IO)
+└── game/                         tot el que és de Phaser
+    ├── PuebloScene.js            escena principal: crea les peces i mou el jugador
+    ├── Mapa.js                   mapa de Tiled: terra, objectes, parets, spawns i zones
+    ├── Personajes.js             fulls de sprites, animacions i quin dibuix toca
+    ├── Interactuables.js         tauler i pou (contorn i icona)
+    ├── Noche.js                  foscor i fanals
+    ├── Multijugador.js           personatges dels altres jugadors
+    ├── textos.js                 textos del tauler i del pou
+    ├── constantes.js             valors fixos (velocitat, zoom...)
+    ├── eventos.js                noms dels missatges entre Phaser i Vue
+    └── tiled.js                  funcions per llegir dades de Tiled
 ```
 
-### Compile and Minify for Production
+Els recursos (mapa, imatges i personatges) són a `public/assets/pueblo/`.
 
-```sh
-npm run build
+## Com es comuniquen les peces
+
 ```
+Phaser  ⇄  PhaserCanvas.vue  ⇄  PlazaView.vue  ⇄  useRealtime.js  ⇄  servidor
+```
+
+- **Phaser no fa servir Socket.IO.** Tot el que ve del servidor passa per `useRealtime.js`.
+- Phaser i Vue es parlen amb `game.events` (`emit` per enviar, `on` per escoltar). Els noms dels missatges són a `game/eventos.js`.
+- Els esdeveniments de Socket.IO estan documentats a [`doc/README.md`](../doc/README.md).
+
+## On canviar coses
+
+| Vull canviar... | Arxiu |
+|---|---|
+| La velocitat, el zoom o el zoom del llit | `src/game/constantes.js` |
+| Els textos del tauler o les pistes del pou | `src/game/textos.js` |
+| El mapa (parets, spawns, zones, llums) | `public/assets/pueblo/pueblo.tmx` amb Tiled i exportar a `pueblo.tmj` (vegeu [`doc/GUIA_TILED.md`](../doc/GUIA_TILED.md)) |
+| El panell de la dreta | `src/views/PlazaView.vue` |
+
+## Depurar
+
+En mode desenvolupament, el joc es pot consultar des de la consola del navegador (F12):
+
+```js
+juego.scene.getScene('PuebloScene').jugador.x
+```
+
+Per veure les caixes de col·lisió, posar `debug: true` a `src/components/PhaserCanvas.vue`.
