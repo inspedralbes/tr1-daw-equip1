@@ -4,7 +4,7 @@
 // Controles:
 //   WASD / flechas  → moverse
 //   E               → usar el objeto que tengas cerca (tablón, pozo)
-//   N               → cambiar entre día y noche (de noche te conviertes en lobo)
+//   N               → cambiar entre día y noche (los lobos se transforman de noche)
 //   C               → ir a tu cama / volver a tu puerta
 //
 // Personajes: "Pixel Citizens" de Craftpix (dibujos de 48x48).
@@ -28,10 +28,6 @@ const SERVIDOR = import.meta.env.PROD
 const CASAS = ['tu', 'marta', 'pol', 'laia', 'iker', 'nora', 'alex', 'julia'];
 const VELOCIDAD = 70;
 const VELOCIDAD_LOBO = 95;
-
-// Quién se convierte en lobo al hacerse de noche.
-// De momento todos (para poder probarlo). Cuando haya roles, aquí irán solo las 2 casas de los lobos.
-const CASAS_DE_LOS_LOBOS = CASAS;
 
 // ---------- Hojas de los personajes ----------
 const TAMANO_FRAME = 48;
@@ -603,11 +599,10 @@ export default class PuebloScene extends Phaser.Scene {
     this.actualizarForma();
   }
 
-  // De noche, si tu casa es de lobo, eres lobo. De día (o en la cama), aldeano.
+  // De noche, los jugadores con rol de lobo se transforman; en la cama vuelven a aldeanos.
   formaQueMeToca() {
     const esDeNoche = this.capaNoche.visible;
-    const miCasaEsDeLobo = CASAS_DE_LOS_LOBOS.includes(CASAS[this.miCasa]);
-    if (esDeNoche && miCasaEsDeLobo && !this.enCama) return 'lobo';
+    if (esDeNoche && this.rolAsignado === 'lobo' && !this.enCama) return 'lobo';
     return 'aldeano';
   }
 

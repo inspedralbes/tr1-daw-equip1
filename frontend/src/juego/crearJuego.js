@@ -2,9 +2,10 @@
 import * as Phaser from 'phaser';
 import PuebloScene from './PuebloScene.js';
 
-export function crearJuego(contenedor, personaje) {
+export function crearJuego(contenedor, personaje, rolAsignado) {
   const escena = new PuebloScene();
   escena.personajeElegido = personaje;
+  escena.rolAsignado = rolAsignado;
 
   return new Phaser.Game({
     type: Phaser.AUTO,

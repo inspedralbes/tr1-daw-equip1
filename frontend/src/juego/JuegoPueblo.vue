@@ -2,6 +2,20 @@
   <div class="marco">
     <div ref="contenedor" class="juego"></div>
 
+    <div
+      v-if="mostrarRol"
+      class="revelacion-rol"
+      :class="`rol-${partidas.rolActual}`"
+      role="status"
+      aria-live="polite"
+    >
+      <img src="/assets/pueblo/ui/panel_rol.jpg" alt="" />
+      <div class="texto-rol">
+        <span>Tu rol es</span>
+        <strong>{{ partidas.rolActual === 'lobo' ? 'LICÁNTROPO' : 'PERSONA' }}</strong>
+      </div>
+    </div>
+
     <!-- Ventana de diálogo del tablón / pozo (encima del canvas) -->
     <div v-if="dialogo" class="dialogo" role="dialog" :aria-label="dialogo.titulo">
       <div class="cabecera">
@@ -27,7 +41,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useRouter } from 'vue-router';
 import { usePartidasStore } from '@/stores/partidas';
 import { socket } from '@/socket';
@@ -38,9 +52,27 @@ const partidas = usePartidasStore();
 const contenedor = ref(null);
 const dialogo = ref(null);   // { titulo, icono, paginas: [{ subtitulo, texto }] }
 const pagina = ref(0);
+const mostrarRol = ref(false);
 let juego = null;
 let abiertoEn = 0;           // momento en que se abrió el diálogo
 let escena = null;
+let temporizadorRol = null;
+
+const rolValido = computed(() =>
+  partidas.rolPartidaId === partidas.salaActual?.id &&
+  ['persona', 'lobo'].includes(partidas.rolActual)
+);
+
+watch(rolValido, (valido) => {
+  if (temporizadorRol) clearTimeout(temporizadorRol);
+  mostrarRol.value = valido;
+  if (valido) {
+    temporizadorRol = setTimeout(() => {
+      mostrarRol.value = false;
+      temporizadorRol = null;
+    }, 2000);
+  }
+}, { immediate: true });
 
 const paginaActual = computed(() => dialogo.value.paginas[pagina.value]);
 const esUltima = computed(() => pagina.value === dialogo.value.paginas.length - 1);
@@ -86,12 +118,12 @@ function teclado(e) {
 
 onMounted(() => {
   const personaje = partidas.salaActual?.jugadores.find(j => j.id === socket.id)?.skin;
-  if (!personaje) {
+  if (!personaje || !rolValido.value) {
     router.replace('/lobby');
     return;
   }
 
-  juego = crearJuego(contenedor.value, personaje);
+  juego = crearJuego(contenedor.value, personaje, partidas.rolActual);
   if (import.meta.env.DEV) window.juego = juego;   // para depurar desde la consola
 
   juego.events.once('ready', () => {
@@ -104,6 +136,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', teclado);
+  if (temporizadorRol) clearTimeout(temporizadorRol);
   if (juego) juego.destroy(true);
 });
 </script>
@@ -120,6 +153,62 @@ onBeforeUnmount(() => {
   height: 480px;
   border-radius: 12px;
   overflow: hidden;
+}
+
+.revelacion-rol {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  left: 50%;
+  width: min(520px, calc(100% - 32px));
+  aspect-ratio: 2000 / 640;
+  transform: translateX(-50%);
+  animation: aparecer-rol 180ms ease-out;
+}
+
+.revelacion-rol img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.texto-rol {
+  position: absolute;
+  inset: 20% 8%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #382315;
+  font-family: 'Pixelify Sans', monospace;
+  text-align: center;
+  text-shadow: 1px 1px #fff0cf;
+}
+
+.texto-rol span {
+  font-size: clamp(14px, 2.5vw, 18px);
+}
+
+.texto-rol strong {
+  font-size: clamp(21px, 4vw, 32px);
+  letter-spacing: 0.06em;
+}
+
+.rol-lobo .texto-rol strong {
+  color: #8e2525;
+}
+
+@keyframes aparecer-rol {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
 }
 
 .dialogo {
