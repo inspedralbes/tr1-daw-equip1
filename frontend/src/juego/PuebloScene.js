@@ -452,6 +452,11 @@ export default class PuebloScene extends Phaser.Scene {
       this.ayuda.setText('No pots entrar: ' + motivo);
     });
 
+        // Xat: el servidor envia un missatge i el passem a Vue pel bus d'esdeveniments de l'escena
+    this.socket.on('chat:mensaje', (m) => this.events.emit('chat-mensaje', m));
+    // Vue ens demana enviar un missatge
+    this.events.on('chat-enviar', (text) => this.socket.emit('chat:enviar', text));
+
     this.socket.on('salaLlena', () => {
       this.ayuda.setText('La sala está llena (8/8)');
     });
