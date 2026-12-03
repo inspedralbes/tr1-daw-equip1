@@ -11,11 +11,12 @@ const RADIO_POR_DEFECTO = 48;
 export class Noche {
     // Se llama desde preload()
     static cargar(escena) {
-            escena.load.image('luz', 'objetos/luz_farola.png');
-        }
-        // Se llama desde create(). Empieza de día, con todo escondido.
+        escena.load.image('luz', 'objetos/luz_farola.png');
+    }
+    // Se llama desde create(). Empieza de día, con todo escondido.
     constructor(escena, mapa) {
-        this.capaOscura = escena.add.rectangle(0, 0, mapa.ancho, mapa.alto, COLOR_NOCHE, OSCURIDAD);
+        // La transparencia la pone ponerOscuridad()
+        this.capaOscura = escena.add.rectangle(0, 0, mapa.ancho, mapa.alto, COLOR_NOCHE, 1);
         this.capaOscura.setOrigin(0, 0);
         this.capaOscura.setDepth(PROFUNDIDAD_NOCHE);
         this.capaOscura.setVisible(false);
@@ -43,12 +44,23 @@ export class Noche {
         return this.capaOscura.visible;
     }
 
-    // Pasa de día a noche o de noche a día
     // Enseña la noche (true) o la esconde (false)
     ponerNoche(esDeNoche) {
-        this.capaOscura.setVisible(esDeNoche);
+        if (esDeNoche) {
+            this.ponerOscuridad(1);
+        } else {
+            this.ponerOscuridad(0);
+        }
+    }
+
+    // Oscuridad de 0 (de día) a 1 (noche cerrada). Los valores de en medio son el atardecer.
+    ponerOscuridad(nivel) {
+        const seVe = nivel > 0;
+        this.capaOscura.setVisible(seVe);
+        this.capaOscura.setAlpha(OSCURIDAD * nivel);
         for (const luz of this.luces) {
-            luz.setVisible(esDeNoche);
+            luz.setVisible(seVe);
+            luz.setAlpha(BRILLO_DE_LAS_LUCES * nivel);
         }
     }
 }
