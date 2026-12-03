@@ -12,7 +12,9 @@ const miJugador = computed(() =>
   store.salaActual?.jugadores.find(j => j.id === socket.id)
 )
 const errorSkin = ref('')
+const errorPartida = ref('')
 const seleccionando = ref(false)
+const iniciando = ref(false)
 const totsListos = computed(() =>
   Boolean(store.salaActual?.jugadores.length) &&
   store.salaActual.jugadores.every((j) => j.skin && j.listo)
@@ -29,6 +31,14 @@ async function elegirSkin(skin) {
   const respuesta = await store.elegirSkin(skin)
   seleccionando.value = false
   if (respuesta.error) errorSkin.value = respuesta.error
+}
+
+async function comenzar() {
+  errorPartida.value = ''
+  iniciando.value = true
+  const respuesta = await store.comenzar()
+  iniciando.value = false
+  if (respuesta?.error) errorPartida.value = respuesta.error
 }
 
 function abandonar() {
@@ -92,7 +102,12 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
     </button>
     <p v-if="!miJugador?.skin">Elige un personaje antes de marcarte como listo.</p>
 
-    <button v-if="esAdmin" :disabled="!totsListos" @click="store.comenzar()">
+    <p v-if="errorPartida" role="alert">{{ errorPartida }}</p>
+    <button
+      v-if="esAdmin"
+      :disabled="iniciando || !totsListos"
+      @click="comenzar"
+    >
       Comenzar
     </button>
     <button @click="abandonar">Abandonar</button>

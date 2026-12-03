@@ -6,7 +6,7 @@ import JuegoPueblo from '@/juego/JuegoPueblo.vue'
   <main class="plaza">
     <h1>El Pueblo Duerme</h1>
     <JuegoPueblo />
-    <p class="ayuda">WASD / flechas: moverse · E: usar tablón / pozo · N: día/noche (de noche eres lobo) · C: ir a la cama</p>
+    <p class="ayuda">WASD / flechas: moverse · E: usar tablón / pozo · N: día/noche (de noche el licántropo se transforma) · C: ir a la cama</p>
   </main>
 </template>
 
