@@ -1,5 +1,6 @@
 <template>
-  <div class="marco">
+  <div class="partida">
+  <div class="marco" @mousedown="soltarFoco">
     <div ref="contenedor" class="juego"></div>
 
     <!-- Ventana de diálogo del tablón / pozo (encima del canvas) -->
@@ -22,14 +23,20 @@
         </button>
       </div>
       <p class="pista-teclas">E / Enter: {{ esUltima ? 'cerrar' : 'siguiente' }} · Esc: cerrar</p>
-    </div>
+        </div>
+  </div>
+
+  <ChatPanel @enviar="enviarXat" />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { crearJuego } from './crearJuego.js';
+import ChatPanel from './ChatPanel.vue';
+import { useChatStore } from '@/stores/chat';
 
+const chat = useChatStore();
 const contenedor = ref(null);
 const dialogo = ref(null);   // { titulo, icono, paginas: [{ subtitulo, texto }] }
 const pagina = ref(0);
@@ -49,6 +56,16 @@ function abrir(datos) {
 function cerrar() {
   dialogo.value = null;
   if (escena) escena.events.emit('dialogo-cerrado');
+}
+
+// En fer clic al joc, el xat deixa de tenir el focus i el teclat torna a moure el personatge
+function soltarFoco() {
+  if (document.activeElement) document.activeElement.blur();
+}
+
+// El panell de xat ens dona el text; l'escena de Phaser l'envia al servidor
+function enviarXat(text) {
+  if (escena) escena.events.emit('chat-enviar', text);
 }
 
 function siguiente() {
@@ -87,16 +104,25 @@ onMounted(() => {
     escena = juego.scene.getScene('Pueblo');
     escena.events.on('dialogo', abrir);
   });
+
+  escena.events.on('chat-mensaje', chat.afegirMissatge);
+
   window.addEventListener('keydown', teclado);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', teclado);
   if (juego) juego.destroy(true);
+  chat.netejar();
 });
 </script>
 
 <style scoped>
+.partida {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
 .marco {
   position: relative;
   width: 800px;
