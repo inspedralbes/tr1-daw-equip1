@@ -1,52 +1,39 @@
 // jugadores.js — La lista de jugadores conectados (se guarda en memoria).
 
-const MAX_JUGADORES = 8;
 const SKINS_DISPONIBLES = require('./skins');
-const PERSONAJES_POR_CASA = [
-  'tu',
-  'marta',
-  'pol',
-  'laia',
-  'iker',
-  'nora',
-  'alex',
-  'julia',
-];
 
-// Las 8 casas. Cada hueco tiene el id del jugador que vive ahí, o null si está libre.
-const casas = [null, null, null, null, null, null, null, null];
+const partidas = new Map();
 
-// Los jugadores conectados. Clave: id del jugador. Valor: sus datos.
-const jugadores = new Map();
+function estadoDePartida(partidaId) {
+  let partida = partidas.get(partidaId);
+  if (!partida) {
+    partida = { casas: Array(8).fill(null), jugadores: new Map() };
+    partidas.set(partidaId, partida);
+  }
+  return partida;
+}
 
-function agregarJugador(id, nom, personaje) {
-  // Buscar la primera casa libre
-  const casa = casas.indexOf(null);
+function agregarJugador(id, nom, personaje, partidaId, maxJugadores = 8) {
+  if (!SKINS_DISPONIBLES.includes(personaje)) {
+    return false;
+  }
 
-  // Si no hay ninguna libre, no cabe
-  if (casa === -1) {
+  const partida = estadoDePartida(partidaId);
+  const casa = partida.casas.findIndex((jugadorId) => jugadorId === null);
+
+  if (casa === -1 || casa >= maxJugadores) {
     return null;
   }
 
-  const personajeElegido = personaje === undefined
-    ? PERSONAJES_POR_CASA[casa]
-    : personaje;
-  if (!SKINS_DISPONIBLES.includes(personajeElegido)) {
-    return false;
-  }
-  if (listarJugadores().some(jugador => jugador.personaje === personajeElegido)) {
+  if (listarJugadores(partidaId).some((jugador) => jugador.personaje === personaje)) {
     return false;
   }
 
-  // Ocupar la casa
-  casas[casa] = id;
-
-  // Crear el jugador y guardarlo
   const jugador = {
-    id: id,
-    nom: nom,
-    casa: casa,
-    personaje: personajeElegido,
+    id,
+    nom,
+    casa,
+    personaje,
     x: null,
     y: null,
     dir: 'abajo',
@@ -54,13 +41,13 @@ function agregarJugador(id, nom, personaje) {
     forma: 'aldeano',
     durmiendo: false,
   };
-  jugadores.set(id, jugador);
-
+  partida.casas[casa] = id;
+  partida.jugadores.set(id, jugador);
   return jugador;
 }
 
-function actualizarJugador(id, datos) {
-  const jugador = jugadores.get(id);
+function actualizarJugador(id, datos, partidaId) {
+  const jugador = partidas.get(partidaId)?.jugadores.get(id);
 
   if (jugador === undefined) {
     return null;
@@ -76,28 +63,33 @@ function actualizarJugador(id, datos) {
   return jugador;
 }
 
-function quitarJugador(id) {
-  const jugador = jugadores.get(id);
+function quitarJugador(id, partidaId) {
+  const partida = partidas.get(partidaId);
+  const jugador = partida?.jugadores.get(id);
 
   if (jugador === undefined) {
-    return;
+    return 0;
   }
 
-  // Dejar su casa libre y borrarlo de la lista
-  casas[jugador.casa] = null;
-  jugadores.delete(id);
+  partida.casas[jugador.casa] = null;
+  partida.jugadores.delete(id);
+  const quedan = partida.jugadores.size;
+  if (quedan === 0) {
+    partidas.delete(partidaId);
+  }
+  return quedan;
 }
 
-function listarJugadores() {
+function listarJugadores(partidaId) {
   const lista = [];
-  for (const jugador of jugadores.values()) {
+  for (const jugador of partidas.get(partidaId)?.jugadores.values() ?? []) {
     lista.push(jugador);
   }
   return lista;
 }
 
-function contarJugadores() {
-  return jugadores.size;
+function contarJugadores(partidaId) {
+  return partidas.get(partidaId)?.jugadores.size ?? 0;
 }
 
 module.exports = {

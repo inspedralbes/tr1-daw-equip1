@@ -1,80 +1,119 @@
-// pueblo.js — La sala del pueblo: da una casa a cada jugador y reenvía las posiciones.
 const estado = require('../state/jugadores');
+const { crearEstadoNoche } = require('../state/noche');
+
+const estadosPorPartida = new Map();
+
+function obtenerEstadoNoche(partidaId) {
+  let noche = estadosPorPartida.get(partidaId);
+  if (!noche) {
+    noche = crearEstadoNoche();
+    estadosPorPartida.set(partidaId, noche);
+  }
+  return noche;
+}
 
 function registrarPueblo(io) {
   io.on('connection', (socket) => {
-    // 1. Leer el nombre que manda el juego.
-    // El lobby (socket.js) también se conecta a este servidor pero no manda nombre:
-    // ese socket no es un jugador del pueblo, así que lo ignoramos.
-    let nom = socket.handshake.query.nom;
-    if (nom === undefined) {
-      return;
-    }
-    if (nom === '') {
-      nom = 'Anónimo';
-    }
+    let jugador = null;
+    let partidaId = null;
+    let noche = null;
 
-    // Validar el nombre (de 2 a 15 caracteres)
-    nom = String(nom).trim();
-    if (nom.length < 2 || nom.length > 15) {
-      socket.emit('entradaRechazada', { motivo: 'nom-invalid' });
-      socket.disconnect();
-      return;
-    }
+    function quitarJugador() {
+      if (!jugador) return;
 
-    // El color del avatar. Si no viene, un gris por defecto.
-    let avatar = socket.handshake.query.avatar;
-    if (avatar === undefined || avatar === '') {
-      avatar = '#888888';
+      const idPartida = partidaId;
+      estado.quitarJugador(socket.id, idPartida);
+      noche.quitarJugador(socket.id);
+      io.to(idPartida).emit('jugadorSale', socket.id);
+      jugador = null;
+
+      if (estado.contarJugadores(idPartida) === 0) {
+        estadosPorPartida.delete(idPartida);
+      }
     }
 
-    // Validar el avatar (un color hexadecimal, p. ej. #c0392b)
-    if (!/^#[0-9a-fA-F]{6}$/.test(avatar)) {
-      socket.emit('entradaRechazada', { motivo: 'avatar-invalid' });
-      socket.disconnect();
-      return;
-    }
+    socket.on('player:join', () => {
+      if (jugador) return;
 
-    // 2. Apuntarlo en la lista con el personaje elegido en el lobby
-    const personaje = socket.handshake.query.personaje;
-    const jugador = estado.agregarJugador(socket.id, nom, personaje);
+      if (
+        !socket.data.partidaId ||
+        !socket.data.partidaEmpezada ||
+        !socket.data.nom ||
+        !socket.data.skin
+      ) {
+        socket.emit('entradaRechazada', { motivo: 'partida-no-disponible' });
+        return;
+      }
 
-    // Si no cabe, avisarle y desconectarlo
-    if (jugador === null) {
-      socket.emit('salaLlena');
-      socket.disconnect();
-      return;
-    }
-    if (jugador === false) {
-      socket.emit('personajeNoDisponible');
-      socket.disconnect();
-      return;
-    }
+      partidaId = String(socket.data.partidaId);
+      jugador = estado.agregarJugador(
+        socket.id,
+        socket.data.nom,
+        socket.data.skin,
+        partidaId,
+        socket.data.partidaMax,
+      );
 
-    console.log('Entra ' + nom + ' en la casa ' + jugador.casa);
+      if (jugador === null) {
+        socket.emit('salaLlena');
+        partidaId = null;
+        return;
+      }
+      if (jugador === false) {
+        jugador = null;
+        partidaId = null;
+        socket.emit('personajeNoDisponible');
+        return;
+      }
+      noche = obtenerEstadoNoche(partidaId);
 
-    // 3. Al que entra: su casa y la lista de todos
-    socket.emit('bienvenida', {
-      miId: socket.id,
-      miCasa: jugador.casa,
-      jugadores: estado.listarJugadores(),
+      socket.emit('bienvenida', {
+        miId: socket.id,
+        miCasa: jugador.casa,
+        miPersonaje: jugador.personaje,
+        jugadores: estado.listarJugadores(partidaId),
+        esDeNoche: noche.obtenerEsDeNoche(),
+      });
+
+      if (noche.hayRolesRepartidos()) {
+        socket.emit('tuRol', {
+          rol: noche.rolDe(socket.id),
+          numeroDeLobo: noche.numeroDeLobo(socket.id),
+        });
+      }
+
+      socket.to(partidaId).emit('jugadorNuevo', jugador);
     });
 
-    // 4. A los demás: que ha llegado alguien
-    socket.broadcast.emit('jugadorNuevo', jugador);
+    socket.on('player:move', (datos) => {
+      if (!jugador) return;
 
-    // 5. Cuando se mueve
-    socket.on('mover', (datos) => {
-      const jugadorActualizado = estado.actualizarJugador(socket.id, datos);
-      socket.broadcast.emit('jugadorMovido', jugadorActualizado);
+      const jugadorActualizado = estado.actualizarJugador(socket.id, datos, partidaId);
+      if (jugadorActualizado) {
+        socket.to(partidaId).emit('jugadorMovido', jugadorActualizado);
+      }
     });
 
-    // 6. Cuando se va
-    socket.on('disconnect', () => {
-      estado.quitarJugador(socket.id);
-      io.emit('jugadorSale', socket.id);
-      console.log('Sale ' + nom);
+    socket.on('noche:cambiar', () => {
+      if (!jugador) return;
+
+      if (!noche.hayRolesRepartidos()) {
+        const ids = estado.listarJugadores(partidaId).map((conectado) => conectado.id);
+        noche.repartirRoles(ids);
+        for (const id of ids) {
+          io.to(id).emit('tuRol', {
+            rol: noche.rolDe(id),
+            numeroDeLobo: noche.numeroDeLobo(id),
+          });
+        }
+      }
+
+      const esDeNoche = noche.cambiarMomento();
+      io.to(partidaId).emit('momento', { esDeNoche });
     });
+
+    socket.on('player:leave', quitarJugador);
+    socket.on('disconnect', quitarJugador);
   });
 }
 
