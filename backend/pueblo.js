@@ -45,6 +45,9 @@ function registrarPueblo(io) {
       return;
     }
 
+    // Entrar en el grupo "pueblo": solo los jugadores del juego reciben el chat
+    socket.join('pueblo');
+
     console.log('Entra ' + nom + ' en la casa ' + jugador.casa);
 
     // 3. Al que entra: su casa y la lista de todos
