@@ -3,6 +3,9 @@ const { crearEstadoNoche } = require('../state/noche');
 
 const estadosPorPartida = new Map();
 
+// Reloj (setInterval) de cada partida
+const relojesPorPartida = new Map();
+
 function obtenerEstadoNoche(partidaId) {
   let noche = estadosPorPartida.get(partidaId);
   if (!noche) {
@@ -11,6 +14,55 @@ function obtenerEstadoNoche(partidaId) {
   }
   return noche;
 }
+
+// Cambia de día a noche o al revés y avisa a todos los de la partida.
+// La primera noche se reparten los roles.
+function cambiarDeMomento(io, partidaId, noche) {
+  if (!noche.hayRolesRepartidos()) {
+    const ids = estado.listarJugadores(partidaId).map((conectado) => conectado.id);
+    noche.repartirRoles(ids);
+    for (const id of ids) {
+      io.to(id).emit('tuRol', {
+        rol: noche.rolDe(id),
+        numeroDeLobo: noche.numeroDeLobo(id),
+      });
+    }
+  }
+
+  const esDeNoche = noche.cambiarMomento();
+  io.to(partidaId).emit('momento', { esDeNoche });
+  io.to(partidaId).emit('tiempo', noche.obtenerTiempo());
+}
+
+// Empieza la cuenta atrás de una partida: cada segundo resta 1 y avisa a todos.
+// Cuando llega a 0, cambia de día a noche o al revés.
+function empezarReloj(io, partidaId, noche) {
+  // Si ya tiene reloj, no se crea otro
+  if (relojesPorPartida.has(partidaId)) {
+    return;
+  }
+
+  const reloj = setInterval(() => {
+    const segundos = noche.restarSegundo();
+    if (segundos <= 0) {
+      cambiarDeMomento(io, partidaId, noche);
+    } else {
+      io.to(partidaId).emit('tiempo', noche.obtenerTiempo());
+    }
+  }, 1000);
+
+  relojesPorPartida.set(partidaId, reloj);
+}
+
+// Para la cuenta atrás de una partida (cuando ya no queda nadie)
+function pararReloj(partidaId) {
+  const reloj = relojesPorPartida.get(partidaId);
+  if (reloj) {
+    clearInterval(reloj);
+    relojesPorPartida.delete(partidaId);
+  }
+}
+
 
 function registrarPueblo(io) {
   io.on('connection', (socket) => {
@@ -29,6 +81,7 @@ function registrarPueblo(io) {
 
       if (estado.contarJugadores(idPartida) === 0) {
         estadosPorPartida.delete(idPartida);
+        pararReloj(idPartida);
       }
     }
 
@@ -75,6 +128,10 @@ function registrarPueblo(io) {
         esDeNoche: noche.obtenerEsDeNoche(),
       });
 
+      // La cuenta atrás empieza con el primer jugador. Al que entra se le envía ya el tiempo.
+      empezarReloj(io, partidaId, noche);
+      socket.emit('tiempo', noche.obtenerTiempo());
+
       if (noche.hayRolesRepartidos()) {
         socket.emit('tuRol', {
           rol: noche.rolDe(socket.id),
@@ -94,22 +151,10 @@ function registrarPueblo(io) {
       }
     });
 
+    // Tecla N: salta a la siguiente fase sin esperar (para hacer pruebas)
     socket.on('noche:cambiar', () => {
       if (!jugador) return;
-
-      if (!noche.hayRolesRepartidos()) {
-        const ids = estado.listarJugadores(partidaId).map((conectado) => conectado.id);
-        noche.repartirRoles(ids);
-        for (const id of ids) {
-          io.to(id).emit('tuRol', {
-            rol: noche.rolDe(id),
-            numeroDeLobo: noche.numeroDeLobo(id),
-          });
-        }
-      }
-
-      const esDeNoche = noche.cambiarMomento();
-      io.to(partidaId).emit('momento', { esDeNoche });
+      cambiarDeMomento(io, partidaId, noche);
     });
 
     socket.on('player:leave', quitarJugador);
