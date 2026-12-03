@@ -34,37 +34,34 @@ async function crearPartida() {
   <div>
     <h1>Crear partida</h1>
 
-    <div>
-      <label>Título de la partida</label>
-      <input v-model="titulo" type="text" placeholder="Partida de Juan" />
-    </div>
+    <form @submit.prevent="crearPartida">
+      <div>
+        <label for="titulo-partida">Título de la partida</label>
+        <input id="titulo-partida" v-model="titulo" type="text" placeholder="Partida de Juan" />
+      </div>
 
-    <div>
-      <label>Máximo de personas:</label>
-      <select v-model.number="maxPersonas">
-        <option v-for="tamano in tamanosPartida" :key="tamano" :value="tamano">
-          {{ tamano }} jugadores
-        </option>
-      </select>
-    </div>
+      <div>
+        <label for="max-personas">Máximo de personas:</label>
+        <select id="max-personas" v-model.number="maxPersonas">
+          <option v-for="tamano in tamanosPartida" :key="tamano" :value="tamano">
+            {{ tamano }} jugadores
+          </option>
+        </select>
+      </div>
 
-    <div>
-      <label>Tipo:</label>
-      <select v-model="tipo">
-        <option value="publica">Pública</option>
-        <option value="privada">Privada</option>
-      </select>
-    </div>
+      <div>
+        <label for="tipo-partida">Tipo:</label>
+        <select id="tipo-partida" v-model="tipo">
+          <option value="publica">Pública</option>
+          <option value="privada">Privada</option>
+        </select>
+      </div>
 
-    <div v-if="tipo === 'privada'">
-      <p>Código de la partida: <strong>{{ codigo }}</strong></p>
-    </div>
+      <div v-if="tipo === 'privada'">
+        <p>Código de la partida: <strong>{{ codigo }}</strong></p>
+      </div>
 
-
-  <div>
-    <button @click="crearPartida">Crear partida</button>
+      <button type="submit">Crear partida</button>
+    </form>
   </div>
-  </div>
-
-
 </template>
