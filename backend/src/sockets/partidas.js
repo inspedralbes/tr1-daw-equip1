@@ -1,6 +1,39 @@
 
 const partidas = []
 const SKINS_DISPONIBLES = require('../state/skins')
+const rolesPorPartida = new Map()
+const TAMANOS_PARTIDA = [6, 8]
+
+function repartirRoles(partida, io) {
+    const lobosEnPartidaCompleta = partida.max === 6 ? 1 : 2
+    const cantidadLobos = Math.min(
+        partida.jugadores.length,
+        Math.max(1, Math.floor(partida.jugadores.length * lobosEnPartidaCompleta / partida.max))
+    )
+    const roles = [
+        ...Array(cantidadLobos).fill("lobo"),
+        ...Array(partida.jugadores.length - cantidadLobos).fill("persona")
+    ]
+
+    for (let i = roles.length - 1; i > 0; i--) {
+        const indice = Math.floor(Math.random() * (i + 1))
+        const rol = roles[i]
+        roles[i] = roles[indice]
+        roles[indice] = rol
+    }
+
+    const rolesJugadores = new Map(
+        partida.jugadores.map((jugador, indice) => [jugador.id, roles[indice]])
+    )
+    rolesPorPartida.set(partida.id, rolesJugadores)
+
+    for (const jugador of partida.jugadores) {
+        io.to(jugador.id).emit("partida:rolAsignado", {
+            partidaId: partida.id,
+            rol: rolesJugadores.get(jugador.id)
+        })
+    }
+}
 
 function listaPublica() {
     return partidas
@@ -28,6 +61,7 @@ function quitar(socket, io) {
 
     if (partida.jugadores.length === 0) {
         partidas.splice(partidas.indexOf(partida), 1)
+        rolesPorPartida.delete(partida.id)
     } else {
         if (partida.admin === socket.id) {
             partida.admin = partida.jugadores[0].id
@@ -47,12 +81,20 @@ function registrarPartidas(socket, io) {
     })
 
     socket.on("partidas:crear", (datos, nom, cb) => {
+        const max = Number(datos?.max) || 6
+        if (!TAMANOS_PARTIDA.includes(max)) {
+            if (typeof cb === "function") {
+                cb({ error: "Las partidas deben ser de 6 u 8 jugadores" })
+            }
+            return
+        }
+
         quitar(socket, io)
 
         const partida = {
             id: Date.now(),
             titulo: String(datos.titulo).slice(0, 30),
-            max: Math.min(8, Math.max(6, Number(datos.max) || 6)),
+            max,
             tipo: datos.tipo,
             codigo: datos.codigo,
             admin: socket.id,
@@ -137,20 +179,24 @@ function registrarPartidas(socket, io) {
         io.to(String(partida.id)).emit("sala:actualizada", partida)
     })
 
-    socket.on("partidas:comenzar", () => {
+    socket.on("partidas:comenzar", (cb) => {
+        const responder = respuesta => {
+            if (typeof cb === "function") cb(respuesta)
+        }
         const partida = partidas.find(p => p.admin === socket.id)
 
-        if (
-            !partida ||
-            partida.empezada ||
-            partida.jugadores.length === 0 ||
-            !partida.jugadores.every(jugador => jugador.skin && jugador.listo)
-        ) return
+        if (!partida) return responder({ error: "Solo el anfitrión puede comenzar la partida" })
+        if (partida.empezada) return responder({ error: "La partida ya ha comenzado" })
+        if (!partida.jugadores.every(jugador => jugador.skin && jugador.listo)) {
+            return responder({ error: "Todos los jugadores deben elegir personaje y estar listos" })
+        }
 
+        repartirRoles(partida, io)
         partida.empezada = true
 
         io.emit("partidas:lista", listaPublica())
         io.to(String(partida.id)).emit("sala:comenzada", partida.id)
+        responder({ ok: true })
     })
 
     socket.on("partidas:abandonar", () => quitar(socket, io))
