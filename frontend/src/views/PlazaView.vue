@@ -30,6 +30,8 @@ const zona = ref('exterior');
 const forma = ref('aldeano');
 const aviso = ref(null);         // texto del aviso de la tecla E, o null
 const dialogo = ref(null);       // ventana abierta, o null
+const mostrarRol = ref(false);
+let temporizadorRol = null;
 
 // Panel de información de la derecha
 const panelAbierto = ref(false);
@@ -44,9 +46,20 @@ const momentoDelDia = computed(() => {
 
 const nombreDeMiRol = computed(() => {
   if (miRol.value === null) {
-    return 'Se sabrá la primera noche';
+    return 'Esperando asignación';
   }
-  return miRol.value.rol;
+  return miRol.value.rol === 'lobo' ? 'Licántropo' : 'Persona';
+});
+
+watch(miRol, (rol) => {
+  if (temporizadorRol) clearTimeout(temporizadorRol);
+  mostrarRol.value = Boolean(rol);
+  if (rol) {
+    temporizadorRol = setTimeout(() => {
+      mostrarRol.value = false;
+      temporizadorRol = null;
+    }, 2000);
+  }
 });
 
 const nombreDeMiCasa = computed(() => {
@@ -116,6 +129,7 @@ function alCerrarDialogo() {
 // Al salir de la pantalla se cierra la conexión
 onBeforeUnmount(() => {
   desconectar();
+  if (temporizadorRol) clearTimeout(temporizadorRol);
 });
 </script>
 
@@ -131,6 +145,20 @@ onBeforeUnmount(() => {
       @aviso-cercano="aviso = $event"
       @abrir-dialogo="alAbrirDialogo"
     />
+
+    <div
+      v-if="mostrarRol"
+      class="revelacion-rol"
+      :class="{ 'rol-lobo': miRol?.rol === 'lobo' }"
+      role="status"
+      aria-live="polite"
+    >
+      <img src="/assets/pueblo/ui/panel_rol.jpg" alt="" />
+      <div class="texto-rol">
+        <span>Tu rol es</span>
+        <strong>{{ miRol?.rol === 'lobo' ? 'LICÁNTROPO' : 'PERSONA' }}</strong>
+      </div>
+    </div>
 
     <p v-if="aviso && !dialogo" class="aviso">[E] {{ aviso }}</p>
     <DialogoPueblo v-if="dialogo" :dialogo="dialogo" @cerrar="alCerrarDialogo" />
@@ -212,6 +240,62 @@ onBeforeUnmount(() => {
   font-family: monospace;
   font-size: 16px;
   border-radius: 4px;
+}
+
+.revelacion-rol {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  z-index: 3;
+  width: min(520px, calc(100% - 32px));
+  aspect-ratio: 2000 / 640;
+  transform: translateX(-50%);
+  animation: aparecer-rol 180ms ease-out;
+}
+
+.revelacion-rol img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.texto-rol {
+  position: absolute;
+  inset: 20% 8%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #382315;
+  font-family: 'Pixelify Sans', monospace;
+  text-align: center;
+  text-shadow: 1px 1px #fff0cf;
+}
+
+.texto-rol span {
+  font-size: clamp(14px, 2.5vw, 18px);
+}
+
+.texto-rol strong {
+  font-size: clamp(21px, 4vw, 32px);
+  letter-spacing: 0.06em;
+}
+
+.rol-lobo .texto-rol strong {
+  color: #8e2525;
+}
+
+@keyframes aparecer-rol {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
 }
 
 /* Botón pegado al borde derecho. Cuando el panel está abierto se mueve a su izquierda. */

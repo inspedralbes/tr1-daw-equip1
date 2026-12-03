@@ -39,7 +39,8 @@ function registrarPueblo(io) {
         !socket.data.partidaId ||
         !socket.data.partidaEmpezada ||
         !socket.data.nom ||
-        !socket.data.skin
+        !socket.data.skin ||
+        !['aldeano', 'lobo'].includes(socket.data.rolPartida)
       ) {
         socket.emit('entradaRechazada', { motivo: 'partida-no-disponible' });
         return;
@@ -66,6 +67,7 @@ function registrarPueblo(io) {
         return;
       }
       noche = obtenerEstadoNoche(partidaId);
+      noche.asignarRol(socket.id, socket.data.rolPartida, socket.data.numeroDeLobo);
 
       socket.emit('bienvenida', {
         miId: socket.id,
@@ -75,7 +77,7 @@ function registrarPueblo(io) {
         esDeNoche: noche.obtenerEsDeNoche(),
       });
 
-      if (noche.hayRolesRepartidos()) {
+      if (noche.rolDe(socket.id) !== null) {
         socket.emit('tuRol', {
           rol: noche.rolDe(socket.id),
           numeroDeLobo: noche.numeroDeLobo(socket.id),
@@ -96,17 +98,6 @@ function registrarPueblo(io) {
 
     socket.on('noche:cambiar', () => {
       if (!jugador) return;
-
-      if (!noche.hayRolesRepartidos()) {
-        const ids = estado.listarJugadores(partidaId).map((conectado) => conectado.id);
-        noche.repartirRoles(ids);
-        for (const id of ids) {
-          io.to(id).emit('tuRol', {
-            rol: noche.rolDe(id),
-            numeroDeLobo: noche.numeroDeLobo(id),
-          });
-        }
-      }
 
       const esDeNoche = noche.cambiarMomento();
       io.to(partidaId).emit('momento', { esDeNoche });

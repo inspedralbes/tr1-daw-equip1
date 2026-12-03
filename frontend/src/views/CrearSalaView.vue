@@ -9,20 +9,22 @@ const store = usePartidasStore()
 const user = useUserStore()
 
 const maxPersonas = ref(8)
+const tamanosPartida = [6, 8]
 const tipo = ref('publica')
 const codigo = String(Math.floor(1000 + Math.random() * 9000))
 const titulo = ref('')
 
 async function crearPartida() {
   if (!titulo.value.trim()) return alert('Pon un título a la partida')
-  if (maxPersonas.value < 6 || maxPersonas.value > 8) {
-    return alert('El número de personas debe estar entre 6 y 8')
+  if (!tamanosPartida.includes(Number(maxPersonas.value))) {
+    return alert('Las partidas deben ser de 6 u 8 jugadores')
   }
 
-  await store.crear(
-    { titulo: titulo.value.trim(), max: maxPersonas.value, tipo: tipo.value, codigo },
+  const respuesta = await store.crear(
+    { titulo: titulo.value.trim(), max: Number(maxPersonas.value), tipo: tipo.value, codigo },
     user.nom
   )
+  if (respuesta.error) return alert(respuesta.error)
 
   router.push('/lobby')
 }
@@ -39,7 +41,11 @@ async function crearPartida() {
 
     <div>
       <label>Máximo de personas:</label>
-      <input v-model="maxPersonas" type="number" min="6" max="8" />
+      <select v-model.number="maxPersonas">
+        <option v-for="tamano in tamanosPartida" :key="tamano" :value="tamano">
+          {{ tamano }} jugadores
+        </option>
+      </select>
     </div>
 
     <div>

@@ -27,6 +27,20 @@ mostrar cuáles están ocupadas.
 - Al abandonar o desconectarse un jugador, se elimina de la sala y su skin queda
   libre en la actualización siguiente.
 
+## Roles de la partida
+
+Al comenzar una partida, el servidor asigna los roles de forma aleatoria: las
+partidas completas de 6 jugadores reciben 1 lobo y las de 8 reciben 2. En las
+salas incompletas se asigna al menos un lobo, escalando según el tamaño de la
+sala. Cada jugador recibe en privado `partida:rolAsignado` con `{ partidaId,
+rol }` (`persona` o `lobo`); el rol no se publica en los datos compartidos de la
+sala.
+
+Al entrar en el mapa, el servidor vuelve a comunicar el rol privado mediante
+`tuRol` (`aldeano` o `lobo`, junto con `numeroDeLobo`) para que el cliente pueda
+mostrar la tarjeta inicial y ubicar a los lobos en sus spawns nocturnos. El
+cambio de día/noche usa la asignación del inicio y no vuelve a sortear roles.
+
 ## Personaje en el juego
 
 Al empezar una partida, el cliente usa la misma conexión Socket.IO de la sala y
