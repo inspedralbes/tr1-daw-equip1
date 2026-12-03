@@ -1,7 +1,52 @@
+// Duración de cada fase, en segundos
+const DURACION_PRIMER_DIA = 120;
+const DURACION_DIA = 180;
+const DURACION_NOCHE = 30;
+
 function crearEstadoNoche() {
   let esDeNoche = false;
   let rolesRepartidos = false;
   let lobos = [];
+
+  let dia = 1;
+  let segundosRestantes = DURACION_PRIMER_DIA;
+
+  // Cuánto dura la fase actual: la noche 30 s, el primer día 2 min y los demás días 3 min
+  function duracionDeLaFase() {
+    if (esDeNoche) {
+      return DURACION_NOCHE;
+    }
+    if (dia === 1) {
+      return DURACION_PRIMER_DIA;
+    }
+    return DURACION_DIA;
+  }
+
+  // Pasa de día a noche o de noche a día. Al amanecer empieza un día nuevo.
+  function cambiarMomento() {
+    esDeNoche = !esDeNoche;
+    if (!esDeNoche) {
+      dia = dia + 1;
+    }
+    segundosRestantes = duracionDeLaFase();
+    return esDeNoche;
+  }
+
+  // Resta un segundo a la cuenta atrás y devuelve cuántos quedan
+  function restarSegundo() {
+    segundosRestantes = segundosRestantes - 1;
+    return segundosRestantes;
+  }
+
+  // Todo lo que necesita saber el cliente para el reloj
+  function obtenerTiempo() {
+    return {
+      segundos: segundosRestantes,
+      duracion: duracionDeLaFase(),
+      esDeNoche: esDeNoche,
+      dia: dia,
+    };
+  }
 
   function repartirRoles(ids) {
     const candidatos = [...ids];
@@ -19,10 +64,9 @@ function crearEstadoNoche() {
     hayRolesRepartidos: () => rolesRepartidos,
     rolDe: (id) => !rolesRepartidos ? null : lobos.includes(id) ? 'lobo' : 'aldeano',
     numeroDeLobo: (id) => lobos.indexOf(id),
-    cambiarMomento: () => {
-      esDeNoche = !esDeNoche;
-      return esDeNoche;
-    },
+    cambiarMomento,
+    restarSegundo,
+    obtenerTiempo,
     obtenerEsDeNoche: () => esDeNoche,
     quitarJugador: (id) => {
       const posicion = lobos.indexOf(id);
