@@ -66,6 +66,18 @@ function registrarPueblo(io) {
       socket.broadcast.emit('jugadorMovido', jugadorActualizado);
     });
 
+        // 5b. Chat: un mensaje de texto para todos los jugadores del pueblo
+    socket.on('chat:enviar', (text) => {
+      if (typeof text !== 'string') {
+        return;
+      }
+      text = text.trim().slice(0, 200);
+      if (text === '') {
+        return;
+      }
+      io.to('pueblo').emit('chat:mensaje', { id: socket.id, nom: nom, avatar: avatar, text: text });
+    });
+
     // 6. Cuando se va
     socket.on('disconnect', () => {
       estado.quitarJugador(socket.id);
