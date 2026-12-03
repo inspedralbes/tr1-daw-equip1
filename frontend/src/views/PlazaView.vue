@@ -1,7 +1,6 @@
+
 <!--
-  Pantalla del juego. Une el juego (PhaserCanvas), la conexión con el servidor (useRealtime)
-  y la ventana del tablón y del pozo (DialogoPueblo).
-  El juego ocupa toda la pantalla y la información de la partida está en un panel desplegable.
+  Pantalla del juego. Une Phaser, Socket.IO y el sistema de voz.
 -->
 <script setup>
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
@@ -14,38 +13,48 @@ import { CASAS } from '@/game/constantes.js';
 // Mi nombre, guardado en el login
 const usuario = useUserStore();
 let miNombre = usuario.nom;
+
 if (miNombre === '') {
-  miNombre = 'Anónimo';   // si se entra en la página sin pasar por el login
+  miNombre = 'Anónimo';
 }
 
 // Conexión con el servidor
 const {
-  estadoRed, miCasa, miPersonaje, miRol, esDeNoche, jugadoresRemotos,
-  conectar, enviarMovimiento, pedirCambioDeMomento, desconectar,
+  estadoRed,
+  miCasa,
+  miPersonaje,
+  miRol,
+  esDeNoche,
+  jugadoresRemotos,
+  estadoVoz,
+  microfonoActivo,
+  conectar,
+  enviarMovimiento,
+  pedirCambioDeMomento,
+  alternarMicrofono,
+  desconectar,
 } = useRealtime();
 
 // Datos que manda Phaser para mostrarlos en pantalla
-const lienzo = ref(null);        // el componente PhaserCanvas
+const lienzo = ref(null);
 const zona = ref('exterior');
 const forma = ref('aldeano');
-const aviso = ref(null);         // texto del aviso de la tecla E, o null
-const dialogo = ref(null);       // ventana abierta, o null
+const aviso = ref(null);
+const dialogo = ref(null);
 
-// Panel de información de la derecha
+// Panel de información
 const panelAbierto = ref(false);
 
-// Textos y números para el panel
+// Textos y números del panel
 const momentoDelDia = computed(() => {
-  if (esDeNoche.value) {
-    return 'Noche';
-  }
-  return 'Día';
+  return esDeNoche.value ? 'Noche' : 'Día';
 });
 
 const nombreDeMiRol = computed(() => {
   if (miRol.value === null) {
     return 'Se sabrá la primera noche';
   }
+
   return miRol.value.rol;
 });
 
@@ -53,16 +62,16 @@ const nombreDeMiCasa = computed(() => {
   if (miCasa.value === null) {
     return '-';
   }
+
   return miCasa.value + ' (' + CASAS[miCasa.value] + ')';
 });
 
 const numeroDeJugadores = computed(() => {
-  return Object.keys(jugadoresRemotos.value).length + 1;   // los demás y yo
+  return Object.keys(jugadoresRemotos.value).length + 1;
 });
 
 function abrirOCerrarPanel(evento) {
   panelAbierto.value = !panelAbierto.value;
-  // Se quita el foco del botón para que el Enter del juego no lo vuelva a pulsar
   evento.currentTarget.blur();
 }
 
@@ -73,33 +82,37 @@ function alEstarLaEscenaLista() {
 
 // El servidor me ha dado casa: Phaser crea mi jugador
 watch([miCasa, miPersonaje], ([casa, personaje]) => {
-  if (casa !== null && personaje !== null) {
+  if (casa !== null && personaje !== null && lienzo.value) {
     lienzo.value.ponerMiCasa(casa, miNombre, personaje);
   }
 });
 
 // El servidor me ha dicho mi rol: se lo paso a Phaser
 watch(miRol, (datos) => {
-  if (datos !== null) {
+  if (datos !== null && lienzo.value) {
     lienzo.value.ponerMiRol(datos);
   }
 });
 
-// El servidor dice si es de día o de noche: se lo paso a Phaser
+// El servidor dice si es de día o de noche
 watch(esDeNoche, (noche) => {
-  // Si se hace de noche con la ventana abierta, se cierra
   if (dialogo.value !== null) {
     alCerrarDialogo();
   }
-  lienzo.value.ponerMomento(noche);
+
+  if (lienzo.value) {
+    lienzo.value.ponerMomento(noche);
+  }
 });
 
-// Ha cambiado la lista de los demás: se la paso a Phaser
+// Ha cambiado la lista de los demás
 watch(jugadoresRemotos, (jugadores) => {
-  lienzo.value.enviarJugadores(jugadores);
+  if (lienzo.value) {
+    lienzo.value.enviarJugadores(jugadores);
+  }
 });
 
-// Me he movido: lo envío al servidor
+// Me he movido: envío mi posición
 function alMoverme(estado) {
   enviarMovimiento(estado);
 }
@@ -110,7 +123,10 @@ function alAbrirDialogo(datos) {
 
 function alCerrarDialogo() {
   dialogo.value = null;
-  lienzo.value.avisarDialogoCerrado();   // Phaser vuelve a dejar andar
+
+  if (lienzo.value) {
+    lienzo.value.avisarDialogoCerrado();
+  }
 }
 
 // Al salir de la pantalla se cierra la conexión
@@ -132,8 +148,15 @@ onBeforeUnmount(() => {
       @abrir-dialogo="alAbrirDialogo"
     />
 
-    <p v-if="aviso && !dialogo" class="aviso">[E] {{ aviso }}</p>
-    <DialogoPueblo v-if="dialogo" :dialogo="dialogo" @cerrar="alCerrarDialogo" />
+    <p v-if="aviso && !dialogo" class="aviso">
+      [E] {{ aviso }}
+    </p>
+
+    <DialogoPueblo
+      v-if="dialogo"
+      :dialogo="dialogo"
+      @cerrar="alCerrarDialogo"
+    />
 
     <!-- Botón para abrir y cerrar el panel -->
     <button
@@ -165,11 +188,36 @@ onBeforeUnmount(() => {
         <p><strong>Red:</strong> {{ estadoRed }}</p>
       </section>
 
+      <!-- Control de voz -->
+      <section>
+        <h2>Voz</h2>
+
+        <p><strong>Estado:</strong> {{ estadoVoz }}</p>
+
+        <p v-if="esDeNoche">
+          La voz está desactivada durante la noche.
+        </p>
+
+        <button
+          type="button"
+          class="boton-voz"
+          :disabled="esDeNoche || estadoVoz === 'No se ha podido acceder al micrófono' || estadoVoz === 'Esperando conexión'"
+          @click="alternarMicrofono"
+        >
+          {{ microfonoActivo ? 'Silenciar micrófono' : 'Activar micrófono' }}
+        </button>
+      </section>
+
       <section>
         <h2>Jugadores ({{ numeroDeJugadores }})</h2>
+
         <ul>
           <li>{{ miNombre }} (tú)</li>
-          <li v-for="jugador in jugadoresRemotos" :key="jugador.id">
+
+          <li
+            v-for="jugador in jugadoresRemotos"
+            :key="jugador.id"
+          >
             {{ jugador.nom }} · casa {{ jugador.casa }}
           </li>
         </ul>
@@ -177,6 +225,7 @@ onBeforeUnmount(() => {
 
       <section>
         <h2>Controles</h2>
+
         <p class="controles">
           WASD / flechas: andar<br />
           E: usar el tablón o el pozo<br />
@@ -214,7 +263,7 @@ onBeforeUnmount(() => {
   border-radius: 4px;
 }
 
-/* Botón pegado al borde derecho. Cuando el panel está abierto se mueve a su izquierda. */
+/* Botón del panel */
 .boton-panel {
   position: absolute;
   top: 16px;
@@ -236,7 +285,7 @@ onBeforeUnmount(() => {
   right: 300px;
 }
 
-/* Panel escondido fuera de la pantalla, a la derecha */
+/* Panel escondido */
 .panel {
   position: absolute;
   top: 0;
@@ -256,7 +305,7 @@ onBeforeUnmount(() => {
   transition: transform 0.3s;
 }
 
-/* Panel abierto: vuelve a su sitio */
+/* Panel abierto */
 .panel.abierto {
   transform: translateX(0);
 }
@@ -283,5 +332,22 @@ onBeforeUnmount(() => {
 
 .controles {
   color: #5a4a3a;
+}
+
+/* Botón del micrófono */
+.boton-voz {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: #7a3b1e;
+  color: white;
+  border: 2px solid #2a1e14;
+  border-radius: 4px;
+  font-family: 'Pixelify Sans', monospace;
+  cursor: pointer;
+}
+
+.boton-voz:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 </style>

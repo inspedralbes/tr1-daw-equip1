@@ -117,4 +117,7 @@ function registrarPueblo(io) {
   });
 }
 
-module.exports = { registrarPueblo };
+module.exports = {
+    registrarPueblo,
+    obtenerEstadoNoche
+};
