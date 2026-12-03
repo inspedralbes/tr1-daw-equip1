@@ -3,6 +3,7 @@
 import { ref, shallowRef } from 'vue';
 import { socket as salaSocket } from '@/socket';
 import { MILISEGUNDOS_ENTRE_ENVIOS } from '@/game/constantes.js';
+import { useChatStore } from '@/stores/chat';
 
 export function useRealtime() {
     const estadoRed = ref('Sin conectar'); // texto que se muestra en el panel
@@ -12,6 +13,7 @@ export function useRealtime() {
     const miRol = ref(null); // { rol: 'lobo' o 'aldeano', numeroDeLobo }
     const esDeNoche = ref(false);
     const companerosLobo = shallowRef([]);
+    const chat = useChatStore();
 
     // Los demás jugadores: { id: { id, nom, casa, x, y, dir, andando, forma, durmiendo } }
     // Con shallowRef, Vue solo detecta el cambio si se cambia el objeto entero. Por eso se hacen copias.
@@ -83,6 +85,11 @@ export function useRealtime() {
             esDeNoche.value = datos.esDeNoche;
         };
 
+        // Llega a todos los de mi partida: un mensaje del chat
+        const alRecibirMensaje = (mensaje) => {
+            chat.afegirMissatge(mensaje);
+        };
+
         const alLlenarseSala = () => {
             estadoRed.value = 'La sala está llena';
         };
@@ -107,6 +114,7 @@ export function useRealtime() {
             salaLlena: alLlenarseSala,
             personajeNoDisponible: alNoDisponible,
             entradaRechazada: alRechazarEntrada,
+            'chat:mensaje': alRecibirMensaje,
         };
         for (const [evento, manejador] of Object.entries(manejadores)) {
             socket.on(evento, manejador);
@@ -153,6 +161,13 @@ export function useRealtime() {
             return;
         }
         socket.emit('noche:cambiar');
+    }
+
+        function enviarMensaje(text) {
+        if (socket === null || !socket.connected) {
+            return;
+        }
+        socket.emit('chat:enviar', text);
     }
 
     function desconectar() {
