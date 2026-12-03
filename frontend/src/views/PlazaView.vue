@@ -20,7 +20,7 @@ if (miNombre === '') {
 
 // Conexión con el servidor
 const {
-  estadoRed, miCasa, miPersonaje, miRol, esDeNoche, jugadoresRemotos,
+  estadoRed, miCasa, miPersonaje, miRol, esDeNoche, companerosLobo, jugadoresRemotos,
   conectar, enviarMovimiento, pedirCambioDeMomento, desconectar,
 } = useRealtime();
 
@@ -110,6 +110,11 @@ watch(esDeNoche, (noche) => {
 // Ha cambiado la lista de los demás: se la paso a Phaser
 watch(jugadoresRemotos, (jugadores) => {
   lienzo.value.enviarJugadores(jugadores);
+});
+
+// Solo los licántropos reciben del servidor los IDs de sus compañeros
+watch(companerosLobo, (ids) => {
+  lienzo.value.enviarCompanerosLobo(ids);
 });
 
 // Me he movido: lo envío al servidor

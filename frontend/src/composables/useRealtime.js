@@ -11,6 +11,7 @@ export function useRealtime() {
     const miPersonaje = ref(null);
     const miRol = ref(null); // { rol: 'lobo' o 'aldeano', numeroDeLobo }
     const esDeNoche = ref(false);
+    const companerosLobo = shallowRef([]);
 
     // Los demás jugadores: { id: { id, nom, casa, x, y, dir, andando, forma, durmiendo } }
     // Con shallowRef, Vue solo detecta el cambio si se cambia el objeto entero. Por eso se hacen copias.
@@ -37,6 +38,8 @@ export function useRealtime() {
             miId.value = null;
             miCasa.value = null;
             miPersonaje.value = null;
+            miRol.value = null;
+            companerosLobo.value = [];
         };
 
         // Respuesta a player:join: mi id, mi casa, la lista de todos los jugadores y si es de noche
@@ -70,6 +73,11 @@ export function useRealtime() {
             miRol.value = datos;
         };
 
+        // El servidor solo envía esta lista a los jugadores lobo
+        const alRecibirCompanerosLobo = ({ ids }) => {
+            companerosLobo.value = ids;
+        };
+
         // Llega a todos: si ahora es de día o de noche
         const alRecibirMomento = (datos) => {
             esDeNoche.value = datos.esDeNoche;
@@ -94,6 +102,7 @@ export function useRealtime() {
             jugadorMovido: alRecibirJugador,
             jugadorSale: alSalirJugador,
             tuRol: alRecibirRol,
+            companerosLobo: alRecibirCompanerosLobo,
             momento: alRecibirMomento,
             salaLlena: alLlenarseSala,
             personajeNoDisponible: alNoDisponible,
@@ -165,6 +174,7 @@ export function useRealtime() {
         miPersonaje,
         miRol,
         esDeNoche,
+        companerosLobo,
         jugadoresRemotos,
         conectar,
         enviarMovimiento,
