@@ -3,6 +3,8 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile.prod
+      args:
+        VITE_SOCKET_URL: ${VITE_SOCKET_URL:-}
       pull: true
     image: thevillage-frontend-build:24.23.0
     pull_policy: build
