@@ -14,6 +14,7 @@ export const EVENTOS = {
     //De Vue a Phaser
     MI_CASA: 'red:mi-casa',                     // el servidor me ha dado casa
     JUGADORES_REMOTOS: 'red:jugadores',         // lista actualizada de los demás jugadores
+    COMPANEROS_LOBO: 'red:companeros-lobo',     // IDs privados de los demás licántropos
     MI_ROL: 'red:mi-rol',                     // el servidor me ha dicho si soy lobo o aldeano
     MOMENTO: 'red:momento',                       // el servidor dice si es de día o de noche
     DIALOGO_CERRADO: 'dialogo-cerrado',         // se ha cerrado la ventana
