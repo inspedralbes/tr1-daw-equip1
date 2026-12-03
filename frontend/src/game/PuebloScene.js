@@ -155,6 +155,9 @@ export class PuebloScene extends Phaser.Scene {
         const alRecibirMiRol = (datos) => {
             this.miRol = datos.rol;
             this.numeroDeLobo = datos.numeroDeLobo;
+            if (this.etiqueta !== null) {
+                this.etiqueta.setColor(this.miRol === 'lobo' ? '#ff4d4d' : '#ffe88c');
+            }
             this.aplicarMomento();
         };
         const alRecibirMomento = (datos) => {
@@ -203,7 +206,7 @@ export class PuebloScene extends Phaser.Scene {
             this.etiqueta = this.add.text(inicio.x, inicio.y, nom + ' (tú)', {
                 fontFamily: 'sans-serif',
                 fontSize: '12px',
-                color: '#ffe88c',
+                color: this.miRol === 'lobo' ? '#ff4d4d' : '#ffe88c',
                 backgroundColor: '#1e2547',
                 padding: { x: 2, y: 1 },
             });

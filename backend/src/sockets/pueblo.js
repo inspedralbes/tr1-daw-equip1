@@ -3,6 +3,20 @@ const { crearEstadoNoche } = require('../state/noche');
 
 const estadosPorPartida = new Map();
 
+function emitirCompanerosLobo(io, partidaId) {
+  const lobos = estado.listarJugadores(partidaId).filter(({ id }) => {
+    const socket = io.sockets.sockets.get(id);
+    return socket?.data.rolPartida === 'lobo';
+  });
+
+  for (const lobo of lobos) {
+    const socket = io.sockets.sockets.get(lobo.id);
+    socket.emit('companerosLobo', {
+      ids: lobos.filter(({ id }) => id !== lobo.id).map(({ id }) => id),
+    });
+  }
+}
+
 function obtenerEstadoNoche(partidaId) {
   let noche = estadosPorPartida.get(partidaId);
   if (!noche) {
@@ -29,6 +43,8 @@ function registrarPueblo(io) {
 
       if (estado.contarJugadores(idPartida) === 0) {
         estadosPorPartida.delete(idPartida);
+      } else {
+        emitirCompanerosLobo(io, idPartida);
       }
     }
 
@@ -85,6 +101,7 @@ function registrarPueblo(io) {
       }
 
       socket.to(partidaId).emit('jugadorNuevo', jugador);
+      emitirCompanerosLobo(io, partidaId);
     });
 
     socket.on('player:move', (datos) => {

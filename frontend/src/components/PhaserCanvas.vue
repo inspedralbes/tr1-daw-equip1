@@ -106,6 +106,10 @@ function enviarJugadores(jugadores) {
     game.events.emit(EVENTOS.JUGADORES_REMOTOS, jugadores);
 }
 
+function enviarCompanerosLobo(ids) {
+    game.events.emit(EVENTOS.COMPANEROS_LOBO, ids);
+}
+
 function ponerMiRol(datos) {
     game.events.emit(EVENTOS.MI_ROL, datos);
 }
@@ -123,6 +127,7 @@ function avisarDialogoCerrado() {
 defineExpose({
     ponerMiCasa,
     enviarJugadores,
+    enviarCompanerosLobo,
     ponerMiRol,
     ponerMomento,
     avisarDialogoCerrado

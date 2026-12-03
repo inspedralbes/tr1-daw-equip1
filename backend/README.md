@@ -40,6 +40,10 @@ Al entrar en el mapa, el servidor vuelve a comunicar el rol privado mediante
 `tuRol` (`aldeano` o `lobo`, junto con `numeroDeLobo`) para que el cliente pueda
 mostrar la tarjeta inicial y ubicar a los lobos en sus spawns nocturnos. El
 cambio de día/noche usa la asignación del inicio y no vuelve a sortear roles.
+Además, cada licántropo recibe en privado `companerosLobo` con `{ ids }`, que
+contiene los IDs de los demás licántropos conectados a esa partida. La lista se
+actualiza cuando un jugador entra o sale; no se incluyen roles en los eventos
+públicos de jugadores.
 
 ## Personaje en el juego
 
