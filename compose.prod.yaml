@@ -25,11 +25,13 @@ services:
       pull: true
     image: thevillage-backend:24.23.0
     pull_policy: build
+    env_file:
+      - .env
     environment:
       NODE_ENV: production
-      PORT: ${BACKEND_PORT:-3000}
+      PORT: ${BACKEND_PORT:?Configure BACKEND_PORT in the root .env file}
     ports:
-      - "127.0.0.1:${BACKEND_PORT:-3000}:${BACKEND_PORT:-3000}"
+      - "127.0.0.1:${BACKEND_PORT:?Configure BACKEND_PORT in the root .env file}:${BACKEND_PORT:?Configure BACKEND_PORT in the root .env file}"
     depends_on:
       frontend-build:
         condition: service_completed_successfully

@@ -1,0 +1,73 @@
+name: Deploy Servidor
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  test-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clonar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Instalar dependencias del backend
+        working-directory: backend
+        run: npm ci
+
+      - name: Ejecutar tests del backend
+        working-directory: backend
+        run: npm test
+
+      - name: Instalar dependencias del frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: Ejecutar tests del frontend
+        working-directory: frontend
+        run: npm test
+
+      - name: Construir frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Desplegar en servidor por SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SERVER_HOST }}
+          username: ${{ secrets.SERVER_USER }}
+          password: ${{ secrets.SERVER_PASSWORD }}
+          script_stop: true
+          command_timeout: 10m
+          script: |
+            set -eu
+            cd /opt/thevillage
+
+            if [ "$(git branch --show-current)" != "main" ]; then
+              echo "Error: server checkout is not on branch main." >&2
+              exit 1
+            fi
+
+            echo ">> Descargando los cambios de main..."
+            git pull --ff-only origin main
+
+            echo ">> Construyendo y activando los servicios Docker..."
+            docker compose -f compose.prod.yaml up -d --build --remove-orphans
+
+            echo ">> Estado de los servicios:"
+            docker compose -f compose.prod.yaml ps

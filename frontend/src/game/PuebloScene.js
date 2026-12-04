@@ -214,7 +214,7 @@ export class PuebloScene extends Phaser.Scene {
         this.physics.add.collider(this.jugador, this.mapa.paredes);
 
         this.etiqueta = this.add.text(inicio.x, inicio.y, nom + ' (tú)', {
-            fontFamily: 'sans-serif',
+            fontFamily: 'Arial, sans-serif',
             fontSize: '12px',
             color: this.miRol === 'lobo' ? '#ff4d4d' : '#ffe88c',
             backgroundColor: '#1e2547',

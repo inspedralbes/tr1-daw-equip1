@@ -23,6 +23,10 @@ Aquest valor es fixa en compilar el frontend:
 docker compose -f compose.prod.yaml build frontend-build
 ```
 
+## Proves
+
+Executa `npm test` des de `frontend/` per provar el store de sales.
+
 ## Controls
 
 | Tecla | Què fa |
