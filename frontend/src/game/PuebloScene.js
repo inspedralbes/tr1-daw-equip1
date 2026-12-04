@@ -11,6 +11,12 @@ import {
     VELOCIDAD_ALDEANO,
     VELOCIDAD_LOBO,
     DISTANCIA_PARA_ATACAR,
+    TRANSPARENCIA_FANTASMA,
+    COLOR_FANTASMA,
+    ALTURA_FLOTE_FANTASMA,
+    DURACION_FLOTE_FANTASMA,
+    PIES_ALDEANO,
+    TAMANO_FRAME,
 } from './constantes.js';
 import { EVENTOS } from './eventos.js';
 import { estaDentroDeLaZona } from './tiled.js';
@@ -53,6 +59,8 @@ export class PuebloScene extends Phaser.Scene {
         this.numeroDeLobo = -1; // si soy lobo: 0, 1... para saber en qué punto de la plaza salgo
         this.esDeNoche = false; // lo dice el servidor
         this.enCama = false;
+        this.estoyMuerto = false; // los lobos me han matado: soy un fantasma
+        this.flote = null; // si soy fantasma: { altura } que un tween sube y baja
         this.dialogoAbierto = false;
         this.momentoParaPoderReabrir = 0;
         this.diaActual = 1;
@@ -150,6 +158,10 @@ export class PuebloScene extends Phaser.Scene {
     }
     // Mensajes que llegan desde Vue
     escucharAVue() {
+        const alMorir = () => {
+            this.estoyMuerto = true;
+            this.aplicarMomento();
+        };
         // Las funciones se guardan en variables para poder quitarlas con off()
         const alRecibirMiCasa = (datos) => {
             this.crearMiJugador(datos.casa, datos.nom, datos.personaje);
@@ -181,6 +193,7 @@ export class PuebloScene extends Phaser.Scene {
         this.game.events.on(EVENTOS.MOMENTO, alRecibirMomento);
         this.game.events.on(EVENTOS.DIALOGO_CERRADO, alCerrarDialogo);
         this.game.events.on(EVENTOS.TIEMPO, alRecibirTiempo);
+        this.game.events.on(EVENTOS.ESTOY_MUERTO, alMorir);
 
         // Al cerrar la escena se dejan de escuchar los mensajes
         this.events.once('shutdown', () => {
@@ -189,6 +202,7 @@ export class PuebloScene extends Phaser.Scene {
             this.game.events.off(EVENTOS.MOMENTO, alRecibirMomento);
             this.game.events.off(EVENTOS.DIALOGO_CERRADO, alCerrarDialogo);
             this.game.events.off(EVENTOS.TIEMPO, alRecibirTiempo);
+            this.game.eventos.off(EVENTOS.ESTOY_MUERTO, alMorir);
             this.multijugador.destruir();
         });
     }
@@ -300,6 +314,11 @@ export class PuebloScene extends Phaser.Scene {
 
         ponerAspecto(jugador, { forma: jugador.forma, direccion: jugador.direccion, andando: andando, durmiendo: false });
 
+        // El fantasma flota: se dibuja unos píxeles por encima de sus pies
+        if (this.flote !== null) {
+            jugador.setOrigin(0.5(PIES_ALDEANO + this.flote.altura) / TAMANO_FRAME);
+        }
+
         // Más abajo en el mapa = se dibuja delante
         jugador.setDepth(jugador.y);
 
@@ -335,6 +354,9 @@ export class PuebloScene extends Phaser.Scene {
 
     // Tecla E: abre la ventana del objeto que tengo cerca
     usarInteractuable() {
+        if (this.estoyMuerto) {
+            return; // los fantasmas ya no juegan
+        }
         if (this.jugador === null) {
             return;
         }
@@ -396,7 +418,7 @@ export class PuebloScene extends Phaser.Scene {
         }
         this.game.events.emit(EVENTOS.VOTAR_LOBO, victima.id);
     }
-    
+
     // Un lobo por cada 4 jugadores, como mínimo 1
     calcularLobos(numeroDeJugadores) {
         let lobos = Math.floor(numeroDeJugadores / 4);
@@ -444,6 +466,12 @@ export class PuebloScene extends Phaser.Scene {
             return;
         }
 
+        // Si estoy muerto, ni lobo ni cama: sigo como fantasma
+        if (this.estoyMuerto) {
+            this.convertirEnFantasma();
+            return;
+        }
+
         if (this.esDeNoche) {
             if (this.miRol === 'lobo') {
                 this.convertirEnLobo();
@@ -484,6 +512,35 @@ export class PuebloScene extends Phaser.Scene {
         this.etiqueta.setVisible(false);
         this.enfocarMiCasa(); // la cámara se queda en mi casa
         this.game.events.emit(EVENTOS.CAMBIO_FORMA, 'aldeano');
+    }
+    
+    // Me han matado: sigo andando por el pueblo, medio transparente, pero ya no juego
+    convertirEnFantasma() {
+        this.enCama = false;
+        this.jugador.body.enable = true;
+        this.jugador.forma = 'aldeano';
+        ponerAspecto(this.jugador, { forma: 'aldeano', direccion: this.jugador.direccion, andando: false, durmiendo: false });
+        this.jugador.setAlpha(TRANSPARENCIA_FANTASMA);
+        this.jugador.setTint(COLOR_FANTASMA);
+        this.etiqueta.setAlpha(TRANSPARENCIA_FANTASMA);
+
+        // Un tween sube y baja el número this.flote.altura. moverMiJugador() lo usa para dibujarme más arriba.
+        // Solo se crea una vez, aunque esta función se llame cada vez que cambia el momento del día.
+        if (this.flote === null) {
+            this.flote = { altura: 0 };
+            this.tweens.add({
+                targets: this.flote,
+                altura: ALTURA_FLOTE_FANTASMA,
+                duration: DURACION_FLOTE_FANTASMA,
+                yoyo: true,
+                repeat: -1,
+                ease: 'Sine.easeInOut',
+            });
+        }
+        this.etiqueta.setVisible(!this.esDeNoche);
+        this.cameras.main.startFollow(this.jugador, true, 1, 1);
+        this.cambiarZoomPocoAPoco();
+        this.game.events.emit(EVENTOS.CAMBIO_FORMA, 'fantasma');
     }
 
     // Se hace de día: vuelvo a la puerta de mi casa como aldeano
