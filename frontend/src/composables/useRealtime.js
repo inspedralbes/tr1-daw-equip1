@@ -163,12 +163,13 @@ export function useRealtime() {
         socket.emit('noche:cambiar');
     }
 
-        function enviarMensaje(text) {
+    function enviarMensaje(text) {
         if (socket === null || !socket.connected) {
             return;
         }
         socket.emit('chat:enviar', text);
     }
+    
 
     function desconectar() {
         clearTimeout(temporizador);
@@ -182,7 +183,7 @@ export function useRealtime() {
         }
     }
 
-    return {
+        return {
         estadoRed,
         miId,
         miCasa,
@@ -194,6 +195,7 @@ export function useRealtime() {
         conectar,
         enviarMovimiento,
         pedirCambioDeMomento,
+        enviarMensaje,
         desconectar,
     };
 }

@@ -3,6 +3,8 @@ const { crearEstadoNoche } = require('../state/noche');
 
 const estadosPorPartida = new Map();
 
+
+
 function emitirCompanerosLobo(io, partidaId) {
   const lobos = estado.listarJugadores(partidaId).filter(({ id }) => {
     const socket = io.sockets.sockets.get(id);
@@ -120,7 +122,7 @@ function registrarPueblo(io) {
       io.to(partidaId).emit('momento', { esDeNoche });
     });
 
-        socket.on('chat:enviar', (text) => {
+      socket.on('chat:enviar', (text) => {
       if (!jugador || typeof text !== 'string') return;
 
       const missatge = text.trim().slice(0, 200);
