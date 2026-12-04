@@ -10,6 +10,8 @@ function crearEstadoNoche() {
 
   let dia = 1;
   let segundosRestantes = DURACION_PRIMER_DIA;
+  // Votos de esta noche: id del lobo → id de la víctima (null si se abstiene)
+  let votos = new Map();
 
   // Cuánto dura la fase actual: la noche 30 s, el primer día 2 min y los demás días 3 min
   function duracionDeLaFase() {
@@ -48,6 +50,39 @@ function crearEstadoNoche() {
     };
   }
 
+  // Un lobo elige víctima. Con victimaId = null se abstiene.
+  function votar(loboId, victimaId) {
+    votos.set(loboId, victimaId);
+  }
+
+  // Borra los votos (al empezar y al acabar la noche)
+  function borrarVotos() {
+    votos = new Map();
+  }
+
+  // Qué ha decidido un lobo: undefined si aún no ha votado, null si se abstiene, o el id de la víctima
+  function votoDe(loboId) {
+    return votos.get(loboId);
+  }
+
+  // Víctima de la noche: solo hay una si TODOS los lobos han votado a la misma persona.
+  // Si alguno no ha votado, se abstiene o elige a otra, devuelve null (no muere nadie).
+  function victimaDeLaNoche() {
+    let victima = null;
+    for (const lobo of lobos) {
+      const voto = votos.get(lobo);
+      if (voto === undefined || voto === null) {
+        return null;
+      }
+      if (victima === null) {
+        victima = voto;
+      } else if (voto !== victima) {
+        return null;
+      }
+    }
+    return victima;
+  }
+
   function repartirRoles(ids) {
     const candidatos = [...ids];
     const numeroDeLobos = Math.max(1, Math.floor(ids.length / 4));
@@ -68,9 +103,15 @@ function crearEstadoNoche() {
     restarSegundo,
     obtenerTiempo,
     obtenerEsDeNoche: () => esDeNoche,
+    obtenerLobos: () => lobos,
+    votar,
+    borrarVotos,
+    votoDe,
+    victimaDeLaNoche,
     quitarJugador: (id) => {
       const posicion = lobos.indexOf(id);
       if (posicion !== -1) lobos.splice(posicion, 1);
+      votos.delete(id);   // ← nueva
     },
   };
 }
