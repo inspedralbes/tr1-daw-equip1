@@ -44,3 +44,6 @@ export const PROFUNDIDAD_ICONOS = 10002;
 
 // Tiempo mínimo entre dos envíos de mi posición al servidor
 export const MILISEGUNDOS_ENTRE_ENVIOS = 80;
+
+// Segundos antes de la noche en los que el pueblo se va oscureciendo (atardecer)
+export const SEGUNDOS_DE_ATARDECER = 15;

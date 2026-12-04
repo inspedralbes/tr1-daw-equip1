@@ -17,5 +17,6 @@ export const EVENTOS = {
     COMPANEROS_LOBO: 'red:companeros-lobo',     // IDs privados de los demás licántropos
     MI_ROL: 'red:mi-rol',                     // el servidor me ha dicho si soy lobo o aldeano
     MOMENTO: 'red:momento',                       // el servidor dice si es de día o de noche
+    TIEMPO: 'red:tiempo',                       // segundos que quedan, duración de la fase y día
     DIALOGO_CERRADO: 'dialogo-cerrado',         // se ha cerrado la ventana
 };

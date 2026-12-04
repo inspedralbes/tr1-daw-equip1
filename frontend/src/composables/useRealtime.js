@@ -6,6 +6,7 @@ import { MILISEGUNDOS_ENTRE_ENVIOS } from '@/game/constantes.js';
 import { useChatStore } from '@/stores/chat';
 
 export function useRealtime() {
+    const tiempo = ref(null); // { segundos, duracion, esDeNoche, dia }: llega cada segundo
     const estadoRed = ref('Sin conectar'); // texto que se muestra en el panel
     const miId = ref(null);
     const miCasa = ref(null); // número de casa, de 0 a 7
@@ -63,9 +64,13 @@ export function useRealtime() {
         // Un jugador ha entrado o se ha movido
         const alRecibirJugador = (jugador) => guardarJugador(jugador);
 
+        const alRecibirTiempo = (datos) => {
+            tiempo.value = datos;
+        };
+
         // Un jugador se ha ido
         const alSalirJugador = (id) => {
-            const copia = {...jugadoresRemotos.value };
+            const copia = { ...jugadoresRemotos.value };
             delete copia[id];
             jugadoresRemotos.value = copia;
         };
@@ -115,6 +120,7 @@ export function useRealtime() {
             personajeNoDisponible: alNoDisponible,
             entradaRechazada: alRechazarEntrada,
             'chat:mensaje': alRecibirMensaje,
+            tiempo: alRecibirTiempo,
         };
         for (const [evento, manejador] of Object.entries(manejadores)) {
             socket.on(evento, manejador);
@@ -129,7 +135,7 @@ export function useRealtime() {
         if (jugador === null || jugador.id === miId.value) {
             return;
         }
-        const copia = {...jugadoresRemotos.value };
+        const copia = { ...jugadoresRemotos.value };
         copia[jugador.id] = jugador;
         jugadoresRemotos.value = copia;
     }
@@ -192,6 +198,7 @@ export function useRealtime() {
         esDeNoche,
         companerosLobo,
         jugadoresRemotos,
+        tiempo,
         conectar,
         enviarMovimiento,
         pedirCambioDeMomento,
