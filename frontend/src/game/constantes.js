@@ -47,3 +47,9 @@ export const MILISEGUNDOS_ENTRE_ENVIOS = 80;
 
 // Segundos antes de la noche en los que el pueblo se va oscureciendo (atardecer)
 export const SEGUNDOS_DE_ATARDECER = 15;
+
+// Píxeles a los que el lobo tiene que estar de la puerta de una casa para poder atacar
+export const DISTANCIA_PARA_ATACAR = 24;
+
+// Transparencia de los jugadores muertos (0 invisible, 1 normal)
+export const TRANSPARENCIA_FANTASMA = 0.4;
