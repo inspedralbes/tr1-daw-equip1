@@ -43,6 +43,7 @@ function empezarReloj(io, partidaId, noche) {
   }
 
   const reloj = setInterval(() => {
+    console.log('tic', partidaId, noche.obtenerTiempo());   // la línea de prueba
     const segundos = noche.restarSegundo();
     if (segundos <= 0) {
       cambiarDeMomento(io, partidaId, noche);
@@ -131,6 +132,7 @@ function registrarPueblo(io) {
       // La cuenta atrás empieza con el primer jugador. Al que entra se le envía ya el tiempo.
       empezarReloj(io, partidaId, noche);
       socket.emit('tiempo', noche.obtenerTiempo());
+      console.log('tic', partidaId, noche.obtenerTiempo());
 
       if (noche.hayRolesRepartidos()) {
         socket.emit('tuRol', {

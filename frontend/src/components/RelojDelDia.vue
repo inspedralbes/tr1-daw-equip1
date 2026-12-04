@@ -43,3 +43,40 @@ const texto = computed(() => {
     <span class="texto">{{ texto }}</span>
   </div>
 </template>
+
+<style scoped>
+.reloj {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 14px;
+  background: #1e2547;
+  color: #ffe88c;
+  border-radius: 8px;
+  font-family: 'Pixelify Sans', sans-serif;
+  font-size: 18px;
+}
+
+/* Ventana de 48 x 24: lo que sobresale por abajo no se ve */
+.horizonte {
+  width: 48px;
+  height: 24px;
+  overflow: hidden;
+  border-bottom: 2px solid #888780;
+}
+
+/* Círculo: mitad de arriba amarilla (sol), mitad de abajo gris (luna) */
+.esfera {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(#ffd84a 50%, #b9bcc6 50%);
+  transition: transform 1s linear;
+}
+</style>
