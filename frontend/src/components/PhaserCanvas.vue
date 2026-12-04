@@ -124,13 +124,19 @@ function avisarDialogoCerrado() {
     game.events.emit(EVENTOS.DIALOGO_CERRADO);
 }
 
+// Pasa a la escena el tiempo que manda el servidor: { segundos, duracion, esDeNoche, dia }
+function ponerTiempo(datos) {
+    game.events.emit(EVENTOS.TIEMPO, datos);
+}
+
 defineExpose({
     ponerMiCasa,
     enviarJugadores,
     enviarCompanerosLobo,
     ponerMiRol,
     ponerMomento,
-    avisarDialogoCerrado
+    avisarDialogoCerrado,
+    ponerTiempo,
 });
 </script>
 

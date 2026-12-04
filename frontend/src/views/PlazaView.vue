@@ -4,9 +4,12 @@
   El juego ocupa toda la pantalla y la información de la partida está en un panel desplegable.
 -->
 <script setup>
+import RelojDelDia from '@/components/RelojDelDia.vue';
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import PhaserCanvas from '@/components/PhaserCanvas.vue';
 import DialogoPueblo from '@/components/DialogoPueblo.vue';
+import ChatPanel from '@/components/ChatPanel.vue';
+import { useChatStore } from '@/stores/chat';
 import { useRealtime } from '@/composables/useRealtime.js';
 import { useUserStore } from '@/stores/user';
 import { CASAS } from '@/game/constantes.js';
@@ -21,8 +24,37 @@ if (miNombre === '') {
 // Conexión con el servidor
 const {
   estadoRed, miCasa, miPersonaje, miRol, esDeNoche, companerosLobo, jugadoresRemotos,
-  conectar, enviarMovimiento, pedirCambioDeMomento, desconectar,
+  tiempo, conectar, enviarMovimiento, pedirCambioDeMomento, desconectar, enviarMensaje,
 } = useRealtime();
+
+// Texto del cartel grande que sale al cambiar de fase (null = no se ve)
+const cartel = ref(null);
+let temporizadorDelCartel = null;
+
+// Enseña el cartel 2 segundos y luego lo quita
+function mostrarCartel(texto) {
+  cartel.value = texto;
+  clearTimeout(temporizadorDelCartel);
+  temporizadorDelCartel = setTimeout(() => {
+    cartel.value = null;
+  }, 2000);
+}
+
+// Cada vez que llega un tiempo nuevo (una vez por segundo)
+watch(tiempo, (nuevo, anterior) => {
+  // Se lo pasamos a Phaser para que oscurezca el pueblo
+  lienzo.value.ponerTiempo(nuevo);
+
+  // Cartel solo si ha cambiado de día a noche o de noche a día
+  if (anterior === null || nuevo.esDeNoche === anterior.esDeNoche) {
+    return;
+  }
+  if (nuevo.esDeNoche) {
+    mostrarCartel('Cae la noche');
+  } else {
+    mostrarCartel('Amanece · Día ' + nuevo.dia);
+  }
+});
 
 // Datos que manda Phaser para mostrarlos en pantalla
 const lienzo = ref(null);        // el componente PhaserCanvas
@@ -131,15 +163,24 @@ function alCerrarDialogo() {
   lienzo.value.avisarDialogoCerrado();   // Phaser vuelve a dejar andar
 }
 
+// Si cliquem fora del xat (al mapa), treiem el focus de l'input
+// perquè les tecles WASD tornin a moure el personatge.
+function soltarFoco(event) {
+  if (event.target.closest('.xat')) return;
+  document.activeElement?.blur();
+}
+
 // Al salir de la pantalla se cierra la conexión
 onBeforeUnmount(() => {
   desconectar();
   if (temporizadorRol) clearTimeout(temporizadorRol);
+  if (temporizadorDelCartel) clearTimeout(temporizadorDelCartel);
+  useChatStore().netejar();
 });
 </script>
 
 <template>
-  <main class="pantalla">
+  <main class="pantalla" @mousedown="soltarFoco">
     <PhaserCanvas
       ref="lienzo"
       @escena-lista="alEstarLaEscenaLista"
@@ -165,16 +206,14 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
+    <RelojDelDia v-if="tiempo" :tiempo="tiempo" />
+    <p v-if="cartel" class="cartel">{{ cartel }}</p>
     <p v-if="aviso && !dialogo" class="aviso">[E] {{ aviso }}</p>
     <DialogoPueblo v-if="dialogo" :dialogo="dialogo" @cerrar="alCerrarDialogo" />
+      <ChatPanel @enviar="enviarMensaje" />
 
     <!-- Botón para abrir y cerrar el panel -->
-    <button
-      type="button"
-      class="boton-panel"
-      :class="{ 'con-panel': panelAbierto }"
-      @click="abrirOCerrarPanel"
-    >
+    <button type="button" class="boton-panel" :class="{ 'con-panel': panelAbierto }" @click="abrirOCerrarPanel">
       <span v-if="panelAbierto">Cerrar ▶</span>
       <span v-else>◀ Partida</span>
     </button>
@@ -213,7 +252,7 @@ onBeforeUnmount(() => {
         <p class="controles">
           WASD / flechas: andar<br />
           E: usar el tablón o el pozo<br />
-          N: hacer de noche / de día (para todos)<br />
+          N: pasar ya a la siguiente fase (para probar)<br />
           De noche: los lobos salen en la plaza y los aldeanos duermen
         </p>
       </section>
@@ -372,5 +411,23 @@ onBeforeUnmount(() => {
 
 .controles {
   color: #5a4a3a;
+}
+
+/* Cartel de pergamino en el centro de la pantalla */
+.cartel {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  margin: 0;
+  padding: 14px 28px;
+  background: #f2e6c8;
+  color: #4a2e1c;
+  border: 4px solid #4a2e1c;
+  border-radius: 6px;
+  font-family: 'Pixelify Sans', sans-serif;
+  font-size: 26px;
+  pointer-events: none;
 }
 </style>
