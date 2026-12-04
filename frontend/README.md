@@ -23,6 +23,36 @@ Aquest valor es fixa en compilar el frontend:
 docker compose -f compose.prod.yaml build frontend-build
 ```
 
+### Servidor TURN (producció)
+
+El desplegament de producció inclou Coturn per fer de relay de connexions WebRTC
+quan els usuaris no poden connectar-se directament. Configura aquesta variable
+al `.env` de l'arrel del projecte (no la pugis al repositori):
+
+| Variable | Descripció |
+|---|---|
+| `TURN_SHARED_SECRET` | Secret llarg i aleatori compartit només amb el backend |
+
+Genera'l amb `openssl rand -hex 32`. Afegeix-lo al `.env` de desplegament i
+substitueix el valor d'exemple de `.env.prod.example`; si ja tens un `.env`,
+integra'l sense sobreescriure'n la resta. No exposis el secret al frontend ni el
+facis servir com a valor `VITE_*`.
+
+Coturn escolta al port `3478` per UDP i TCP, i utilitza el rang UDP
+`49160-49200` per retransmetre els mitjans. Obre aquests ports al tallafoc del
+servidor i de la xarxa. Per iniciar només el servei:
+
+```sh
+docker compose -f compose.prod.yaml up -d coturn
+```
+
+La infraestructura de Coturn queda preparada, però l'aplicació encara necessita
+que el backend generi credencials temporals a partir del secret i que el client
+configuri aquests servidors a WebRTC. Aquesta part no forma part d'aquest canvi;
+fins que estigui implementada, Coturn no serà utilitzat per les videotrucades.
+El client també haurà de conèixer una adreça de xarxa que arribi al servidor
+Coturn; no es configura mitjançant `TURN_SHARED_SECRET`.
+
 ## Proves
 
 Executa `npm test` des de `frontend/` per provar el store de sales.
