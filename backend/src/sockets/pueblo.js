@@ -24,13 +24,26 @@ function buscarJugador(partidaId, id) {
   return null;
 }
 
+// Ids de los lobos de la partida que siguen vivos
+function lobosVivos(partidaId, noche) {
+  const vivos = [];
+  for (const loboId of noche.obtenerLobos()) {
+    const lobo = buscarJugador(partidaId, loboId);
+    if (lobo !== null && !lobo.muerto) {
+      vivos.push(loboId);
+    }
+  }
+  return vivos;
+}
+
 // Manda a cada lobo cómo va la votación de la manada:
 // [{ id, nom, decision: 'pensando' | 'abstenerse' | 'atacar', victima: nombre o null }]
 function enviarVotosALosLobos(io, partidaId, noche) {
   const lista = [];
   for (const loboId of noche.obtenerLobos()) {
-    const lobo = buscarJugador(partidaId, loboId);
-    if (lobo === null) {
+    const victima = buscarJugador(partidaId, noche.victimaDeLaNoche(lobosVivos(partidaId, noche)));
+    // Los lobos que no están o que han muerto no salen en la lista
+    if (lobo === null || lobo.muerto) {
       continue;
     }
     const voto = noche.votoDe(loboId);

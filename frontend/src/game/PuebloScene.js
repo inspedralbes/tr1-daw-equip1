@@ -411,8 +411,8 @@ export class PuebloScene extends Phaser.Scene {
             if (otro.muerto || otro.forma === 'lobo') {
                 continue;
             }
-            const puerta = this.mapa.spawnDeCasa(otro.casa);
-            const distancia = Phaser.Math.Distance.Between(this.jugador.x, this.jugador.y, puerta.x, puerta.y);
+            const cama = this.mapa.camaDeCasa(otro.casa);
+            const distancia = Phaser.Math.Distance.Between(this.jugador.x, this.jugador.y, cama.x, cama.y);
             if (distancia <= DISTANCIA_PARA_ATACAR) {
                 return otro;
             }

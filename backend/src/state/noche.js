@@ -65,11 +65,12 @@ function crearEstadoNoche() {
     return votos.get(loboId);
   }
 
-  // Víctima de la noche: solo hay una si TODOS los lobos han votado a la misma persona.
+  // Víctima de la noche: solo hay una si TODOS los lobos vivos han votado a la misma persona.
   // Si alguno no ha votado, se abstiene o elige a otra, devuelve null (no muere nadie).
-  function victimaDeLaNoche() {
+  // lobosVivos: lista de ids de los lobos que siguen vivos (los muertos ya no votan)
+  function victimaDeLaNoche(lobosVivos) {
     let victima = null;
-    for (const lobo of lobos) {
+    for (const lobo of lobosVivos) {
       const voto = votos.get(lobo);
       if (voto === undefined || voto === null) {
         return null;
