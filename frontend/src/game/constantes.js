@@ -53,3 +53,10 @@ export const DISTANCIA_PARA_ATACAR = 24;
 
 // Transparencia de los jugadores muertos (0 invisible, 1 normal)
 export const TRANSPARENCIA_FANTASMA = 0.4;
+
+// Color con el que se tiñe al fantasma (blanco azulado)
+export const COLOR_FANTASMA = 0xbfe6ff;
+
+// El fantasma flota: cuántos píxeles sube y cuántos milisegundos tarda en subir
+export const ALTURA_FLOTE_FANTASMA = 3;
+export const DURACION_FLOTE_FANTASMA = 900;

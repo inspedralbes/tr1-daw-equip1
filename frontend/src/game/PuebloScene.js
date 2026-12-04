@@ -10,6 +10,7 @@ import {
     DURACION_DEL_ZOOM,
     VELOCIDAD_ALDEANO,
     VELOCIDAD_LOBO,
+    DISTANCIA_PARA_ATACAR,
 } from './constantes.js';
 import { EVENTOS } from './eventos.js';
 import { estaDentroDeLaZona } from './tiled.js';
@@ -307,14 +308,23 @@ export class PuebloScene extends Phaser.Scene {
         this.etiqueta.setDepth(jugador.y + 1);
     }
     // Resalta el tablón o el pozo si estoy cerca y avisa a Vue del texto del aviso
+    // Resalta el tablón o el pozo si estoy cerca y avisa a Vue del texto del aviso
     comprobarInteractuables() {
         const cercano = this.interactuables.cercanoA(this.jugador.x, this.jugador.y);
         this.interactuables.resaltar(cercano);
 
         let aviso = null;
-        const puedoUsarlo = !this.dialogoAbierto && !this.enCama && this.jugador.forma === 'aldeano';
-        if (cercano !== null && puedoUsarlo) {
-            aviso = cercano.textoBoton;
+        if (this.jugador.forma === 'lobo') {
+            // El lobo no usa el tablón ni el pozo: ataca casas
+            const victima = this.victimaCercana();
+            if (victima !== null) {
+                aviso = 'Atacar a ' + victima.nom;
+            }
+        } else {
+            const puedoUsarlo = !this.dialogoAbierto && !this.enCama && !this.estoyMuerto;
+            if (cercano !== null && puedoUsarlo) {
+                aviso = cercano.textoBoton;
+            }
         }
         // Solo se avisa cuando cambia
         if (aviso !== this.avisoAnterior) {
@@ -335,7 +345,8 @@ export class PuebloScene extends Phaser.Scene {
             return;
         }
         if (this.jugador.forma === 'lobo') {
-            return; // el lobo no puede usar el tablón ni el pozo
+            this.atacar(); // el lobo no usa el tablón ni el pozo: ataca
+            return;
         }
 
         const cercano = this.interactuables.cercanoA(this.jugador.x, this.jugador.y);
@@ -359,6 +370,33 @@ export class PuebloScene extends Phaser.Scene {
         this.game.events.emit(EVENTOS.ABRIR_DIALOGO, dialogo);
     }
 
+    // Si soy lobo y estoy en la puerta de la casa de un aldeano vivo, devuelve sus datos.
+    // Si no, devuelve null.
+    victimaCercana() {
+        for (const id in this.multijugador.datos) {
+            const otro = this.multijugador.datos[id];
+            // A los muertos y a los otros lobos no se les puede atacar
+            if (otro.muerto || otro.forma === 'lobo') {
+                continue;
+            }
+            const puerta = this.mapa.spawnDeCasa(otro.casa);
+            const distancia = Phaser.Math.Distance.Between(this.jugador.x, this.jugador.y, puerta.x, puerta.y);
+            if (distancia <= DISTANCIA_PARA_ATACAR) {
+                return otro;
+            }
+        }
+        return null;
+    }
+
+    // Tecla E siendo lobo: voto atacar al aldeano de la casa que tengo delante
+    atacar() {
+        const victima = this.victimaCercana();
+        if (victima === null) {
+            return;
+        }
+        this.game.events.emit(EVENTOS.VOTAR_LOBO, victima.id);
+    }
+    
     // Un lobo por cada 4 jugadores, como mínimo 1
     calcularLobos(numeroDeJugadores) {
         let lobos = Math.floor(numeroDeJugadores / 4);
