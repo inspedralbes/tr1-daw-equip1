@@ -7,6 +7,7 @@ export const EVENTOS = {
     MOVIMIENTO_LOCAL: 'movimiento-local',       // mi jugador ha cambiado de posición o de estado
     CAMBIO_ZONA: 'cambio-zona',                 // he entrado o salido de una casa o de la plaza
     PEDIR_CAMBIO_NOCHE: 'pedir-cambio-noche',   // se ha pulsado N: hay que pedírselo al servidor
+    PEDIR_MORIR: 'pedir-morir',                 // se ha pulsado M: quiero morirme para probar
     CAMBIO_FORMA: 'cambio-forma',               // he pasado a lobo o a aldeano
     AVISO_CERCANO: 'aviso-cercano',             // tengo cerca algo que se usa con E
     ABRIR_DIALOGO: 'abrir-dialogo',             // hay que abrir la ventana del tablón o del pozo

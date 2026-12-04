@@ -189,6 +189,15 @@ export function useRealtime() {
         socket.emit('lobo:votar', { victimaId: victimaId });
     }
 
+    // Tecla M: me muero sin esperar a los lobos (para hacer pruebas)
+    function morirParaProbar() {
+        if (socket === null || !socket.connected) {
+            return;
+        }
+        socket.emit('prueba:morir');
+        estoyMuerto.value = true;
+    }
+
     function desconectar() {
         clearTimeout(temporizador);
         if (socket !== null) {
@@ -215,6 +224,7 @@ export function useRealtime() {
         estoyMuerto,
         conectar,
         votarComoLobo,
+        morirParaProbar,
         enviarMovimiento,
         pedirCambioDeMomento,
         desconectar,

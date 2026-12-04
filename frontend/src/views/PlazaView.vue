@@ -24,7 +24,7 @@ if (miNombre === '') {
 const {
   estadoRed, miId, miCasa, miPersonaje, miRol, esDeNoche, jugadoresRemotos, tiempo,
   votosDeLosLobos, amanecer, estoyMuerto,
-  conectar, enviarMovimiento, pedirCambioDeMomento, votarComoLobo, desconectar,
+  conectar, enviarMovimiento, pedirCambioDeMomento, votarComoLobo, morirParaProbar, desconectar,
 } = useRealtime();
 
 // Texto del cartel grande que sale al cambiar de fase (null = no se ve)
@@ -188,7 +188,8 @@ onBeforeUnmount(() => {
   <main class="pantalla">
     <PhaserCanvas ref="lienzo" @escena-lista="alEstarLaEscenaLista" @movimiento-local="alMoverme"
       @cambio-zona="zona = $event" @pedir-cambio-noche="pedirCambioDeMomento" @cambio-forma="forma = $event"
-      @aviso-cercano="aviso = $event" @abrir-dialogo="alAbrirDialogo" @votar-lobo="votarComoLobo" />
+      @aviso-cercano="aviso = $event" @abrir-dialogo="alAbrirDialogo" @votar-lobo="votarComoLobo"
+      @pedir-morir="morirParaProbar" />
     <RelojDelDia v-if="tiempo" :tiempo="tiempo" />
     <PanelLobos v-if="verPanelDeLobos" :votos="votosDeLosLobos" :mi-id="miId" @abstenerse="votarComoLobo(null)" />
     <p v-if="cartel" class="cartel">{{ cartel }}</p>
@@ -238,6 +239,7 @@ onBeforeUnmount(() => {
           E: usar el tablón o el pozo<br />
           E de noche, siendo lobo, en una puerta: atacar<br />
           N: pasar ya a la siguiente fase (para probar)<br />
+          M: morir y ser fantasma (para probar)<br />
           De noche: los lobos salen en la plaza y los aldeanos duermen
         </p>
       </section>
@@ -358,7 +360,8 @@ onBeforeUnmount(() => {
   font-family: 'Pixelify Sans', sans-serif;
   font-size: 26px;
   pointer-events: none;
-    text-align: center;
-  white-space: pre-line; /* le dice al navegador que respete el salto de linea ('\n') */
+  text-align: center;
+  white-space: pre-line;
+  /* le dice al navegador que respete el salto de linea ('\n') */
 }
 </style>

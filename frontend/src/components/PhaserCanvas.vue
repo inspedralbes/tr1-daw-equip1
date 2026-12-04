@@ -19,6 +19,7 @@ import {
 
 // Eventos que este componente envía a PlazaView.vue
 const emit = defineEmits([
+    'pedirMorir',
     'escenaLista',
     'movimientoLocal',
     'cambioZona',
@@ -65,6 +66,9 @@ onMounted(() => {
                 });
                 juego.events.on(EVENTOS.PEDIR_CAMBIO_NOCHE, () => {
                     emit('pedirCambioNoche');
+                });
+                juego.events.on(EVENTOS.PEDIR_MORIR, () => {
+                    emit('pedirMorir');
                 });
                 juego.events.on(EVENTOS.CAMBIO_FORMA, (forma) => {
                     emit('cambioForma', forma);

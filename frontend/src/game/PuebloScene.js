@@ -10,6 +10,7 @@ import {
     DURACION_DEL_ZOOM,
     VELOCIDAD_ALDEANO,
     VELOCIDAD_LOBO,
+    VELOCIDAD_FANTASMA,
     DISTANCIA_PARA_ATACAR,
     TRANSPARENCIA_FANTASMA,
     COLOR_FANTASMA,
@@ -142,7 +143,7 @@ export class PuebloScene extends Phaser.Scene {
     }
 
     prepararTeclado() {
-        this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,N');
+        this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,N,M');
 
         this.teclas.E.on('down', () => {
             this.usarInteractuable();
@@ -153,6 +154,13 @@ export class PuebloScene extends Phaser.Scene {
         this.teclas.N.on('down', () => {
             if (!this.dialogoAbierto) {
                 this.game.events.emit(EVENTOS.PEDIR_CAMBIO_NOCHE);
+            }
+        });
+
+        // Tecla M: me muero sin esperar a los lobos (para hacer pruebas)
+        this.teclas.M.on('down', () => {
+            if (!this.estoyMuerto) {
+                this.game.events.emit(EVENTOS.PEDIR_MORIR);
             }
         });
     }
@@ -291,6 +299,9 @@ export class PuebloScene extends Phaser.Scene {
         if (jugador.forma === 'lobo') {
             rapidez = VELOCIDAD_LOBO;
         }
+        if (this.estoyMuerto) {
+            rapidez = VELOCIDAD_FANTASMA;
+        }
         const velocidad = new Phaser.Math.Vector2(x, y);
         velocidad.normalize();
         velocidad.scale(rapidez);
@@ -356,9 +367,6 @@ export class PuebloScene extends Phaser.Scene {
 
     // Tecla E: abre la ventana del objeto que tengo cerca
     usarInteractuable() {
-        if (this.estoyMuerto) {
-            return; // los fantasmas ya no juegan
-        }
         if (this.jugador === null) {
             return;
         }
@@ -520,6 +528,7 @@ export class PuebloScene extends Phaser.Scene {
     convertirEnFantasma() {
         this.enCama = false;
         this.jugador.body.enable = true;
+        this.jugador.body.checkCollision.none = true; // los fantasmas atraviesan las paredes
         this.jugador.forma = 'aldeano';
         ponerAspecto(this.jugador, { forma: 'aldeano', direccion: this.jugador.direccion, andando: false, durmiendo: false });
         this.jugador.setAlpha(TRANSPARENCIA_FANTASMA);

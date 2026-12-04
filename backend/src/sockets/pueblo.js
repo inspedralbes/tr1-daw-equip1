@@ -217,6 +217,14 @@ function registrarPueblo(io) {
       cambiarDeMomento(io, partidaId, noche);
     });
 
+    // Tecla M: me muero sin esperar a los lobos (para hacer pruebas)
+    socket.on('prueba:morir', () => {
+      if (!jugador) return;
+      jugador.muerto = true;
+      // Los demás reciben mis datos con muerto = true y dejan de verme
+      socket.to(partidaId).emit('jugadorMovido', jugador);
+    });
+
     // Un lobo vota a quién atacar esta noche: { victimaId } (null = se abstiene)
     socket.on('lobo:votar', (datos) => {
       if (!jugador) return;
