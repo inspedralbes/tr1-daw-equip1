@@ -7,6 +7,7 @@
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import PhaserCanvas from '@/components/PhaserCanvas.vue';
 import DialogoPueblo from '@/components/DialogoPueblo.vue';
+import VotacionUI from '@/components/VotacionUI.vue';
 import { useRealtime } from '@/composables/useRealtime.js';
 import { useUserStore } from '@/stores/user';
 import { CASAS } from '@/game/constantes.js';
@@ -167,7 +168,7 @@ onBeforeUnmount(() => {
 
     <p v-if="aviso && !dialogo" class="aviso">[E] {{ aviso }}</p>
     <DialogoPueblo v-if="dialogo" :dialogo="dialogo" @cerrar="alCerrarDialogo" />
-
+    <VotacionUI />
     <!-- Botón para abrir y cerrar el panel -->
     <button
       type="button"
