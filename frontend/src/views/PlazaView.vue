@@ -7,6 +7,8 @@
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import PhaserCanvas from '@/components/PhaserCanvas.vue';
 import DialogoPueblo from '@/components/DialogoPueblo.vue';
+import ChatPanel from '@/components/ChatPanel.vue';
+import { useChatStore } from '@/stores/chat';
 import { useRealtime } from '@/composables/useRealtime.js';
 import { useUserStore } from '@/stores/user';
 import { CASAS } from '@/game/constantes.js';
@@ -21,7 +23,7 @@ if (miNombre === '') {
 // Conexión con el servidor
 const {
   estadoRed, miCasa, miPersonaje, miRol, esDeNoche, companerosLobo, jugadoresRemotos,
-  conectar, enviarMovimiento, pedirCambioDeMomento, desconectar,
+  conectar, enviarMovimiento, pedirCambioDeMomento, desconectar, enviarMensaje, 
 } = useRealtime();
 
 // Datos que manda Phaser para mostrarlos en pantalla
@@ -131,15 +133,23 @@ function alCerrarDialogo() {
   lienzo.value.avisarDialogoCerrado();   // Phaser vuelve a dejar andar
 }
 
+// Si cliquem fora del xat (al mapa), treiem el focus de l'input
+// perquè les tecles WASD tornin a moure el personatge.
+function soltarFoco(event) {
+  if (event.target.closest('.xat')) return;
+  document.activeElement?.blur();
+}
+
 // Al salir de la pantalla se cierra la conexión
 onBeforeUnmount(() => {
   desconectar();
   if (temporizadorRol) clearTimeout(temporizadorRol);
+  useChatStore().netejar();
 });
 </script>
 
 <template>
-  <main class="pantalla">
+  <main class="pantalla" @mousedown="soltarFoco">
     <PhaserCanvas
       ref="lienzo"
       @escena-lista="alEstarLaEscenaLista"
@@ -167,6 +177,7 @@ onBeforeUnmount(() => {
 
     <p v-if="aviso && !dialogo" class="aviso">[E] {{ aviso }}</p>
     <DialogoPueblo v-if="dialogo" :dialogo="dialogo" @cerrar="alCerrarDialogo" />
+      <ChatPanel @enviar="enviarMensaje" />
 
     <!-- Botón para abrir y cerrar el panel -->
     <button
