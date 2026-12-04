@@ -9,6 +9,7 @@ import {
     ALTURA_FLOTE_FANTASMA,
     DURACION_FLOTE_FANTASMA,
 } from './constantes.js';
+import { EVENTOS } from './eventos.js';
 import { ponerAspecto } from './Personajes.js';
 
 const ALTURA_DEL_NOMBRE = -34; // píxeles por encima de los pies
@@ -122,9 +123,11 @@ export class Multijugador {
                     ease: 'Sine.easeInOut', // suave al subir y al bajar
                 });
             }
-            
+            // Solo los fantasmas ven a los fantasmas: si yo estoy vivo no lo veo
+            remoto.grupo.setVisible(this.escena.estoyMuerto);
         } else {
             remoto.grupo.setAlpha(1);
+            remoto.grupo.setVisible(true);
         }
         // El nombre no se ve si duerme ni si es de noche
         const nombreVisible = !datos.durmiendo && !this.escena.esDeNoche;

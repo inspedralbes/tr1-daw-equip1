@@ -161,6 +161,8 @@ export class PuebloScene extends Phaser.Scene {
         const alMorir = () => {
             this.estoyMuerto = true;
             this.aplicarMomento();
+            // Ahora que soy fantasma, se vuelven a pintar los demás para ver a los otros fantasmas
+            this.multijugador.sincronizar(this.multijugador.datos);
         };
         // Las funciones se guardan en variables para poder quitarlas con off()
         const alRecibirMiCasa = (datos) => {
@@ -316,7 +318,7 @@ export class PuebloScene extends Phaser.Scene {
 
         // El fantasma flota: se dibuja unos píxeles por encima de sus pies
         if (this.flote !== null) {
-            jugador.setOrigin(0.5(PIES_ALDEANO + this.flote.altura) / TAMANO_FRAME);
+            jugador.setOrigin(0.5, (PIES_ALDEANO + this.flote.altura) / TAMANO_FRAME);
         }
 
         // Más abajo en el mapa = se dibuja delante
@@ -513,7 +515,7 @@ export class PuebloScene extends Phaser.Scene {
         this.enfocarMiCasa(); // la cámara se queda en mi casa
         this.game.events.emit(EVENTOS.CAMBIO_FORMA, 'aldeano');
     }
-    
+
     // Me han matado: sigo andando por el pueblo, medio transparente, pero ya no juego
     convertirEnFantasma() {
         this.enCama = false;
