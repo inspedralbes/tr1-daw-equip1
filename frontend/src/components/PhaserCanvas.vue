@@ -26,6 +26,7 @@ const emit = defineEmits([
     'cambioForma',
     'avisoCercano',
     'abrirDialogo',
+    'votarLobo',
 ]);
 
 const contenedor = ref(null); // div donde Phaser pone el canvas
@@ -74,6 +75,9 @@ onMounted(() => {
                 juego.events.on(EVENTOS.ABRIR_DIALOGO, (dialogo) => {
                     emit('abrirDialogo', dialogo);
                 });
+                juego.events.on(EVENTOS.VOTAR_LOBO, (victimaId) => {
+                    emit('votarLobo', victimaId);
+                });
             },
         },
     });
@@ -120,6 +124,11 @@ function avisarDialogoCerrado() {
     game.events.emit(EVENTOS.DIALOGO_CERRADO);
 }
 
+// Los lobos me han matado: Phaser me convierte en fantasma
+function avisarQueEstoyMuerto() {
+    game.events.emit(EVENTOS.ESTOY_MUERTO);
+}
+
 // Pasa a la escena el tiempo que manda el servidor: { segundos, duracion, esDeNoche, dia }
 function ponerTiempo(datos) {
     game.events.emit(EVENTOS.TIEMPO, datos);
@@ -132,11 +141,12 @@ defineExpose({
     ponerMomento,
     avisarDialogoCerrado,
     ponerTiempo,
+    avisarQueEstoyMuerto,
 });
 </script>
 
 <template>
-<div ref="contenedor" class="lienzo"></div>
+    <div ref="contenedor" class="lienzo"></div>
 </template>
 
 <style scoped>
