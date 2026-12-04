@@ -12,6 +12,9 @@ export function useRealtime() {
     const miPersonaje = ref(null);
     const miRol = ref(null); // { rol: 'lobo' o 'aldeano', numeroDeLobo }
     const esDeNoche = ref(false);
+    const votosDeLosLobos = ref(null); // solo si soy lobo: [{ id, nom, decision, victima }]
+    const amanecer = ref(null); // llega al acabar cada noche: { muerto } (muerto es null si no murió nadie)
+    const estoyMuerto = ref(false);
 
     // Los demás jugadores: { id: { id, nom, casa, x, y, dir, andando, forma, durmiendo } }
     // Con shallowRef, Vue solo detecta el cambio si se cambia el objeto entero. Por eso se hacen copias.
@@ -80,6 +83,30 @@ export function useRealtime() {
             esDeNoche.value = datos.esDeNoche;
         };
 
+        // Solo a los lobos: cómo va la votación de la manada
+        const alRecibirVotos = (lista) => {
+            votosDeLosLobos.value = lista;
+        };
+
+        // Llega a todos al acabar la noche: si alguien ha muerto
+        const alAmanecer = (datos) => {
+            amanecer.value = datos;
+            if (datos.muerto === null) {
+                return;
+            }
+            if (datos.muerto.id === miId.value) {
+                estoyMuerto.value = true;
+                return;
+            }
+            // Es otro jugador: se marca como muerto en mi lista
+            const jugador = jugadoresRemotos.value[datos.muerto.id];
+            if (jugador !== undefined) {
+                const copia = { ...jugadoresRemotos.value };
+                copia[datos.muerto.id] = { ...jugador, muerto: true };
+                jugadoresRemotos.value = copia;
+            }
+        };
+
         const alLlenarseSala = () => {
             estadoRed.value = 'La sala está llena';
         };
@@ -104,6 +131,8 @@ export function useRealtime() {
             personajeNoDisponible: alNoDisponible,
             entradaRechazada: alRechazarEntrada,
             tiempo: alRecibirTiempo,
+            votos: alRecibirVotos,
+            amanecer: alAmanecer,
         };
         for (const [evento, manejador] of Object.entries(manejadores)) {
             socket.on(evento, manejador);
@@ -152,6 +181,14 @@ export function useRealtime() {
         socket.emit('noche:cambiar');
     }
 
+    // Soy lobo: voto a quién atacar esta noche. Con null me abstengo.
+    function votarComoLobo(victimaId) {
+        if (socket === null || !socket.connected) {
+            return;
+        }
+        socket.emit('lobo:votar', { victimaId: victimaId });
+    }
+
     function desconectar() {
         clearTimeout(temporizador);
         if (socket !== null) {
@@ -173,7 +210,11 @@ export function useRealtime() {
         esDeNoche,
         jugadoresRemotos,
         tiempo,
+        votosDeLosLobos,
+        amanecer,
+        estoyMuerto,
         conectar,
+        votarComoLobo,
         enviarMovimiento,
         pedirCambioDeMomento,
         desconectar,
