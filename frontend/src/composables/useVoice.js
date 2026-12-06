@@ -41,6 +41,7 @@ export function useVoice(miId, jugadoresRemotos) {
     const vocesRecibidas = ref(0);
     const pares = new Map();
     let streamLocal = null;
+    let terminado = false;
     let posicionLocal = null;
     let escuchandoGesto = false;
 
@@ -209,7 +210,93 @@ export function useVoice(miId, jugadoresRemotos) {
             ? transceptor.sender.replaceTrack(streamLocal.getAudioTracks()[0] ?? null)
             : Promise.resolve();
 
+        if (miId.value.localeCompare(id) < 0) {
+            void iniciarOferta(par);
+        }
+
         return par;
+    }
+
+    async function iniciarOferta(par) {
+        if (par.ofertaIniciada || terminado) return;
+        par.ofertaIniciada = true;
+        try {
+            await par.trackLista;
+            const oferta = await par.pc.createOffer();
+            await par.pc.setLocalDescription(oferta);
+            socket.emit('voice:offer', {
+                to: par.id,
+                description: {
+                    type: par.pc.localDescription.type,
+                    sdp: par.pc.localDescription.sdp,
+                },
+            });
+        } catch (error) {
+            errorVoz.value = describirError(error);
+        }
+    }
+
+    async function aplicarCandidatosPendientes(par) {
+        for (const candidato of par.candidatosPendientes.splice(0)) {
+            await par.pc.addIceCandidate(candidato);
+        }
+    }
+
+    async function recibirOferta({ from, description }) {
+        if (typeof from !== 'string' || !description) return;
+        const par = crearPar(from);
+        if (!par) return;
+
+        try {
+            await par.pc.setRemoteDescription(description);
+            await aplicarCandidatosPendientes(par);
+            await par.trackLista;
+            const respuesta = await par.pc.createAnswer();
+            await par.pc.setLocalDescription(respuesta);
+            socket.emit('voice:answer', {
+                to: from,
+                description: {
+                    type: par.pc.localDescription.type,
+                    sdp: par.pc.localDescription.sdp,
+                },
+            });
+        } catch (error) {
+            errorVoz.value = describirError(error);
+        }
+    }
+
+    async function recibirRespuesta({ from, description }) {
+        const par = pares.get(from);
+        if (!par || !description) return;
+
+        try {
+            await par.pc.setRemoteDescription(description);
+            await aplicarCandidatosPendientes(par);
+        } catch (error) {
+            errorVoz.value = describirError(error);
+        }
+    }
+
+    async function recibirCandidato({ from, candidate }) {
+        if (typeof from !== 'string' || !candidate) return;
+        const par = crearPar(from);
+        if (!par) return;
+
+        try {
+            if (par.pc.remoteDescription) {
+                await par.pc.addIceCandidate(candidate);
+            } else {
+                par.candidatosPendientes.push(candidate);
+            }
+        } catch (error) {
+            errorVoz.value = describirError(error);
+        }
+    }
+
+    function alErrorSenal({ codigo } = {}) {
+        errorVoz.value = codigo === 'senal-no-valida'
+            ? 'El servidor ha rechazado una señal de voz no válida.'
+            : 'Ha ocurrido un error al establecer la voz.';
     }
 
     function destruirPar(par) {
@@ -225,6 +312,11 @@ export function useVoice(miId, jugadoresRemotos) {
         if (par.audio) par.audio.srcObject = null;
         par.pc.close();
     }
+
+    socket.on('voice:offer', recibirOferta);
+    socket.on('voice:answer', recibirRespuesta);
+    socket.on('voice:ice-candidate', recibirCandidato);
+    socket.on('voice:error', alErrorSenal);
 
     return {
         microfonoActivo,
