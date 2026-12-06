@@ -26,12 +26,13 @@ docker compose -f compose.prod.yaml build frontend-build
 ### Servidor TURN (producció)
 
 El desplegament de producció inclou Coturn per fer de relay de connexions WebRTC
-quan els usuaris no poden connectar-se directament. Configura aquesta variable
-al `.env` de l'arrel del projecte (no la pugis al repositori):
+quan els usuaris no poden connectar-se directament. Configura aquestes variables
+al `.env` de l'arrel del projecte (no pugis el secret al repositori):
 
 | Variable | Descripció |
 |---|---|
-| `TURN_SHARED_SECRET` | Secret llarg i aleatori compartit només amb el backend |
+| `TURN_SHARED_SECRET` | Secret llarg i aleatori compartit entre el backend i Coturn |
+| `TURN_ICE_SERVERS` | Llista JSON amb les URL STUN/TURN accessibles als clients |
 
 Genera'l amb `openssl rand -hex 32`. Afegeix-lo al `.env` de desplegament i
 substitueix el valor d'exemple de `.env.prod.example`; si ja tens un `.env`,
@@ -46,12 +47,18 @@ servidor i de la xarxa. Per iniciar només el servei:
 docker compose -f compose.prod.yaml up -d coturn
 ```
 
-La infraestructura de Coturn queda preparada, però l'aplicació encara necessita
-que el backend generi credencials temporals a partir del secret i que el client
-configuri aquests servidors a WebRTC. Aquesta part no forma part d'aquest canvi;
-fins que estigui implementada, Coturn no serà utilitzat per les videotrucades.
-El client també haurà de conèixer una adreça de xarxa que arribi al servidor
-Coturn; no es configura mitjançant `TURN_SHARED_SECRET`.
+Configura `TURN_ICE_SERVERS` amb les adreces accessibles des dels ordinadors dels
+jugadors. Per exemple:
+
+```env
+TURN_ICE_SERVERS=[{"urls":"stun:turn.example.net:3478"},{"urls":["turn:turn.example.net:3478?transport=udp","turn:turn.example.net:3478?transport=tcp"]}]
+```
+
+El backend genera credencials temporals per a les URL `turn:` i les entrega al
+client només quan el jugador està en una partida activa. No incloguis
+`username` ni `credential` a `TURN_ICE_SERVERS`. Si Docker està darrere d'un
+NAT, cal configurar Coturn amb la IP pública i la traducció corresponent;
+confirma els ports i la configuració de xarxa amb qui administra el servidor.
 
 ## Proves
 
@@ -68,19 +75,20 @@ El lobby comprova abans els permisos de càmera i micròfon, però atura les pis
 de seguida. El flux real d'àudio s'obre automàticament quan el jugador entra a
 la partida.
 
-WebRTC intenta primer establir connexions directes. Per millorar la connexió
-entre xarxes diferents, configura `VITE_WEBRTC_ICE_SERVERS` amb una llista JSON
-de servidors STUN/TURN abans d'iniciar Vite o compilar el frontend. Per
-exemple, el valor ha de tenir aquesta forma:
+WebRTC intenta primer establir connexions directes. Per a connexions entre
+xarxes diferents, configura `TURN_ICE_SERVERS` al `.env` del servidor amb URL
+STUN/TURN. El backend afegeix credencials TURN temporals abans d'enviar la
+configuració al navegador. Per exemple:
 
 ```json
-[{"urls":"stun:stun.example.net:3478"},{"urls":"turn:turn.example.net:3478","username":"credencial-temporal","credential":"credencial-temporal"}]
+[{"urls":"stun:turn.example.net:3478"},{"urls":["turn:turn.example.net:3478?transport=udp","turn:turn.example.net:3478?transport=tcp"]}]
 ```
 
-La configuració s'inclou al codi del navegador; no hi posis credencials TURN
-permanents. Fes servir credencials temporals. Si s'accedeix des d'un altre
-ordinador, la web ha d'estar servida per HTTPS perquè el navegador permeti
-accedir al micròfon (localhost és una excepció habitual).
+No incloguis credencials en aquesta variable. El navegador rep credencials
+temporals generades pel backend, que comparteix `TURN_SHARED_SECRET` amb
+Coturn. Si s'accedeix des d'un altre ordinador, la web ha d'estar servida per
+HTTPS perquè el navegador permeti accedir al micròfon (`localhost` és una
+excepció habitual).
 
 ## Controls
 
