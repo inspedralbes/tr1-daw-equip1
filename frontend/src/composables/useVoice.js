@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { socket } from '@/socket';
 import { calcularGananciaVoz } from '@/game/voz.js';
 
 function describirError(error) {
@@ -39,8 +40,15 @@ export function useVoice(miId, jugadoresRemotos) {
     const conexionesActivas = ref(0);
     const vocesRecibidas = ref(0);
     const pares = new Map();
+    let streamLocal = null;
     let posicionLocal = null;
     let escuchandoGesto = false;
+
+    function actualizarVocesRecibidas() {
+        vocesRecibidas.value = [...pares.values()]
+            .filter(({ pistaRemota }) => pistaRemota && !pistaRemota.muted && pistaRemota.readyState === 'live')
+            .length;
+    }
 
     function dejarDeEscucharGesto() {
         if (!escuchandoGesto) return;
@@ -122,6 +130,100 @@ export function useVoice(miId, jugadoresRemotos) {
         if (!Number.isFinite(x) || !Number.isFinite(y)) return;
         posicionLocal = { x, y };
         actualizarGanancias();
+    }
+
+    function actualizarConexiones() {
+        conexionesActivas.value = [...pares.values()]
+            .filter(({ pc }) => pc.connectionState === 'connected')
+            .length;
+    }
+
+    function emitirErrorConexion() {
+        errorVoz.value = 'No se ha podido conectar el audio. Comprueba la conexión y la configuración STUN/TURN.';
+    }
+
+    function crearPar(id) {
+        if (pares.has(id)) return pares.get(id);
+        if (typeof miId.value !== 'string') return null;
+        if (typeof RTCPeerConnection === 'undefined') {
+            errorVoz.value = 'Este navegador no es compatible con WebRTC.';
+            return null;
+        }
+
+        let pc;
+        try {
+            pc = new RTCPeerConnection({ iceServers: obtenerServidoresIce() });
+        } catch (error) {
+            errorVoz.value = describirError(error);
+            return null;
+        }
+
+        let transceptor;
+        try {
+            transceptor = pc.addTransceiver('audio', { direction: 'sendrecv' });
+        } catch (error) {
+            pc.close();
+            errorVoz.value = describirError(error);
+            return null;
+        }
+
+        const par = {
+            id,
+            pc,
+            transceptor,
+            candidatosPendientes: [],
+            streamRemoto: null,
+            pistaRemota: null,
+            audio: null,
+            ofertaIniciada: false,
+        };
+        pares.set(id, par);
+
+        pc.onicecandidate = (evento) => {
+            if (evento.candidate) {
+                socket.emit('voice:ice-candidate', {
+                    to: id,
+                    candidate: evento.candidate.toJSON(),
+                });
+            }
+        };
+
+        pc.ontrack = (evento) => {
+            par.pistaRemota = evento.track;
+            evento.track.onmute = actualizarVocesRecibidas;
+            evento.track.onunmute = actualizarVocesRecibidas;
+            evento.track.onended = actualizarVocesRecibidas;
+            par.streamRemoto = evento.streams[0] ?? new MediaStream([evento.track]);
+            actualizarVocesRecibidas();
+            conectarAudioRemoto(par);
+        };
+
+        pc.onconnectionstatechange = () => {
+            if (pc.connectionState === 'failed') {
+                emitirErrorConexion();
+            }
+            actualizarConexiones();
+        };
+
+        par.trackLista = streamLocal
+            ? transceptor.sender.replaceTrack(streamLocal.getAudioTracks()[0] ?? null)
+            : Promise.resolve();
+
+        return par;
+    }
+
+    function destruirPar(par) {
+        par.pc.onicecandidate = null;
+        par.pc.ontrack = null;
+        par.pc.onconnectionstatechange = null;
+        if (par.pistaRemota) {
+            par.pistaRemota.onmute = null;
+            par.pistaRemota.onunmute = null;
+            par.pistaRemota.onended = null;
+        }
+        par.audio?.pause();
+        if (par.audio) par.audio.srcObject = null;
+        par.pc.close();
     }
 
     return {
