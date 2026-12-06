@@ -1,5 +1,6 @@
 const estado = require('../state/jugadores');
 const { crearEstadoNoche } = require('../state/noche');
+const { crearServidoresIce } = require('../turnCredentials');
 
 const estadosPorPartida = new Map();
 
@@ -187,6 +188,26 @@ function registrarPueblo(io) {
       const jugadorActualizado = estado.actualizarJugador(socket.id, datos, partidaId);
       if (jugadorActualizado) {
         socket.to(partidaId).emit('jugadorMovido', jugadorActualizado);
+      }
+    });
+
+    socket.on('voice:ice-servers', (responder) => {
+      if (typeof responder !== 'function') return;
+      if (!jugador || !partidaId || !socket.data.partidaEmpezada) {
+        responder({ error: 'partida-no-activa' });
+        return;
+      }
+
+      try {
+        const iceServers = crearServidoresIce({
+          configuration: process.env.TURN_ICE_SERVERS,
+          secret: process.env.TURN_SHARED_SECRET,
+          identity: socket.id,
+        });
+        responder({ iceServers });
+      } catch (error) {
+        console.error('No se pudo crear la configuración ICE:', error.message);
+        responder({ error: 'configuracion-ice-no-valida', mensaje: error.message });
       }
     });
 
