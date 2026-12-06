@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { onBeforeUnmount, ref, watch } from 'vue';
 import { socket } from '@/socket';
 import { calcularGananciaVoz } from '@/game/voz.js';
 
@@ -299,6 +299,25 @@ export function useVoice(miId, jugadoresRemotos) {
             : 'Ha ocurrido un error al establecer la voz.';
     }
 
+    function sincronizarJugadores() {
+        const idsActuales = new Set(Object.keys(jugadoresRemotos.value));
+        for (const [id, par] of pares) {
+            if (!idsActuales.has(id)) {
+                destruirPar(par);
+                pares.delete(id);
+            }
+        }
+
+        if (miId.value) {
+            for (const id of idsActuales) {
+                crearPar(id);
+            }
+        }
+        actualizarGanancias();
+        actualizarConexiones();
+        actualizarVocesRecibidas();
+    }
+
     function destruirPar(par) {
         par.pc.onicecandidate = null;
         par.pc.ontrack = null;
@@ -313,10 +332,31 @@ export function useVoice(miId, jugadoresRemotos) {
         par.pc.close();
     }
 
+    function destruir() {
+        terminado = true;
+        socket.off('voice:offer', recibirOferta);
+        socket.off('voice:answer', recibirRespuesta);
+        socket.off('voice:ice-candidate', recibirCandidato);
+        socket.off('voice:error', alErrorSenal);
+        for (const par of pares.values()) {
+            destruirPar(par);
+        }
+        pares.clear();
+        dejarDeEscucharGesto();
+        streamLocal?.getTracks().forEach((pista) => pista.stop());
+        streamLocal = null;
+        microfonoActivo.value = false;
+        conexionesActivas.value = 0;
+        vocesRecibidas.value = 0;
+    }
+
     socket.on('voice:offer', recibirOferta);
     socket.on('voice:answer', recibirRespuesta);
     socket.on('voice:ice-candidate', recibirCandidato);
     socket.on('voice:error', alErrorSenal);
+
+    watch([miId, jugadoresRemotos], sincronizarJugadores, { immediate: true });
+    onBeforeUnmount(destruir);
 
     return {
         microfonoActivo,
