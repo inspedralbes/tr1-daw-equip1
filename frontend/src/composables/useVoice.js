@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { calcularGananciaVoz } from '@/game/voz.js';
 
 function describirError(error) {
     if (error?.name === 'NotAllowedError' || error?.name === 'SecurityError') {
@@ -37,11 +38,90 @@ export function useVoice(miId, jugadoresRemotos) {
     const errorVoz = ref('');
     const conexionesActivas = ref(0);
     const vocesRecibidas = ref(0);
+    const pares = new Map();
     let posicionLocal = null;
+    let escuchandoGesto = false;
+
+    function dejarDeEscucharGesto() {
+        if (!escuchandoGesto) return;
+        window.removeEventListener('pointerdown', reanudarAudio);
+        window.removeEventListener('keydown', reanudarAudio);
+        escuchandoGesto = false;
+    }
+
+    function reanudarAudio() {
+        for (const par of pares.values()) {
+            reproducirAudioRemoto(par);
+        }
+    }
+
+    function escucharGestoParaAudio() {
+        if (escuchandoGesto) return;
+        window.addEventListener('pointerdown', reanudarAudio);
+        window.addEventListener('keydown', reanudarAudio);
+        escuchandoGesto = true;
+    }
+
+    function calcularGanancia(id) {
+        const jugadorRemoto = jugadoresRemotos.value[id];
+        if (
+            posicionLocal === null ||
+            typeof jugadorRemoto?.x !== 'number' ||
+            typeof jugadorRemoto?.y !== 'number'
+        ) {
+            return 0;
+        }
+
+        const distancia = Math.hypot(
+            posicionLocal.x - jugadorRemoto.x,
+            posicionLocal.y - jugadorRemoto.y,
+        );
+        return calcularGananciaVoz(distancia);
+    }
+
+    function actualizarGanancias() {
+        for (const [id, par] of pares) {
+            if (par.audio) {
+                par.audio.volume = calcularGanancia(id);
+            }
+        }
+    }
+
+    function conectarAudioRemoto(par) {
+        if (!par.streamRemoto || par.audio) return;
+
+        const audio = new Audio();
+        audio.autoplay = true;
+        audio.playsInline = true;
+        audio.srcObject = par.streamRemoto;
+        par.audio = audio;
+        actualizarGanancias();
+        reproducirAudioRemoto(par);
+    }
+
+    function reproducirAudioRemoto(par) {
+        if (!par.audio || !par.audio.paused) return;
+        const reproduccion = par.audio.play();
+        if (!reproduccion) return;
+        reproduccion.then(() => {
+            if (errorVoz.value === 'El navegador bloqueó la reproducción de audio. Interactúa con el juego para oír a los demás.') {
+                errorVoz.value = '';
+            }
+            dejarDeEscucharGesto();
+        }).catch((error) => {
+            if (error?.name === 'NotAllowedError') {
+                errorVoz.value = 'El navegador bloqueó la reproducción de audio. Interactúa con el juego para oír a los demás.';
+                escucharGestoParaAudio();
+                return;
+            }
+            errorVoz.value = describirError(error);
+        });
+    }
 
     function actualizarPosicionLocal(x, y) {
         if (!Number.isFinite(x) || !Number.isFinite(y)) return;
         posicionLocal = { x, y };
+        actualizarGanancias();
     }
 
     return {
