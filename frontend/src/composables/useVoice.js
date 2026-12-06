@@ -318,6 +318,53 @@ export function useVoice(miId, jugadoresRemotos) {
         actualizarVocesRecibidas();
     }
 
+    async function activarVoz() {
+        if (microfonoActivo.value || activando.value) return;
+        errorVoz.value = '';
+        activando.value = true;
+
+        try {
+            if (!navigator.mediaDevices?.getUserMedia) {
+                throw new Error('El micrófono requiere HTTPS o acceder desde localhost.');
+            }
+            streamLocal = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true,
+                },
+            });
+            if (terminado) {
+                streamLocal.getTracks().forEach((pista) => pista.stop());
+                streamLocal = null;
+                return;
+            }
+
+            const pistaLocal = streamLocal.getAudioTracks()[0] ?? null;
+            await Promise.all([...pares.values()].map((par) => (
+                par.transceptor.sender.replaceTrack(pistaLocal)
+            )));
+            if (terminado) return;
+            microfonoActivo.value = true;
+            sincronizarJugadores();
+            for (const par of pares.values()) {
+                conectarAudioRemoto(par);
+            }
+        } catch (error) {
+            streamLocal?.getTracks().forEach((pista) => pista.stop());
+            streamLocal = null;
+            for (const par of pares.values()) {
+                par.audio?.pause();
+                if (par.audio) par.audio.srcObject = null;
+                par.audio = null;
+            }
+            dejarDeEscucharGesto();
+            errorVoz.value = describirError(error);
+        } finally {
+            activando.value = false;
+        }
+    }
+
     function destruirPar(par) {
         par.pc.onicecandidate = null;
         par.pc.ontrack = null;
@@ -356,6 +403,9 @@ export function useVoice(miId, jugadoresRemotos) {
     socket.on('voice:error', alErrorSenal);
 
     watch([miId, jugadoresRemotos], sincronizarJugadores, { immediate: true });
+    watch(miId, (id) => {
+        if (id) void activarVoz();
+    });
     onBeforeUnmount(destruir);
 
     return {
