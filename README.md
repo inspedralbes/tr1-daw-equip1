@@ -4,12 +4,12 @@ Document viu: s'actualitza a cada sprint. Qualsevol canvi d'un esdeveniment (nom
  
 - **Versió:** 1 (Sprint 1)
 - **Estat:** descriu els esdeveniments **ja implementats** a `backend/server.js` i `backend/pueblo.js`
-- **Transport:** Socket.IO (WebSocket). El servidor és la font de veritat de la sala. El vídeo (WebRTC) no passarà pel servidor; només hi haurà senyalització (pendent).
+- **Transport:** Socket.IO per a estat i senyalització; l'àudio es transmet amb WebRTC directament entre clients.
 ## 1. Convencions
  
 - Els noms dels esdeveniments actuals estan en castellà i en `camelCase` (`jugadorNuevo`, `jugadorSale`). **Es mantenen tal com són al codi** perquè no es trenqui res; els esdeveniments nous han de seguir el mateix estil.
 - Els payloads són objectes JSON plans (mai funcions ni nodes HTML).
-- Hi ha una **sola sala** de **8 jugadors** com a màxim. Cada jugador té assignada una **casa** (0-7).
+- Cada partida té fins a **8 jugadors**. Les sales de Socket.IO aïllen les partides.
 - `connection` i `disconnect` són esdeveniments propis de Socket.IO.
 ## 2. Esdeveniments implementats
  
@@ -31,7 +31,22 @@ Document viu: s'actualitza a cada sprint. Qualsevol canvi d'un esdeveniment (nom
 | `jugadorSale` | servidor → tots | `id` | Algú ha sortit; la seva casa queda lliure |
 | `salaLlena` | servidor → client nou | — | Ja hi ha 8 jugadors; no es pot entrar |
  
-### 2.3 Camps del jugador
+### 2.3 Senyalització de veu WebRTC (`backend/pueblo.js`)
+
+El servidor només reenvia senyals entre jugadors actius de la mateixa partida.
+El camp `from` l'afegeix el servidor; el client no pot triar-ne el valor.
+
+| Esdeveniment | Direcció | Dades | Per a què |
+|---|---|---|---|
+| `voice:offer` | client → servidor → client | `{ to, description: { type: "offer", sdp } }`; al destinatari: `{ from, description }` | Crear una connexió de veu |
+| `voice:answer` | client → servidor → client | `{ to, description: { type: "answer", sdp } }`; al destinatari: `{ from, description }` | Respondre a l'oferta |
+| `voice:ice-candidate` | client → servidor → client | `{ to, candidate }`; al destinatari: `{ from, candidate }` | Negociar la ruta de xarxa |
+| `voice:error` | servidor → client | `{ codigo }` | Indicar una senyalització rebutjada |
+
+El volum d'àudio rebut s'ajusta al client segons les coordenades del mapa. La
+connexió de veu és una malla entre els jugadors de la mateixa partida (fins a 8).
+
+### 2.4 Camps del jugador
  
 | Camp | Tipus | Descripció |
 |---|---|---|
@@ -65,8 +80,6 @@ Encara **no implementats** i sense nom decidit. S'afegiran a la secció 2 quan e
 | 2 | Votació dels llops a la nit i resultat | client → servidor → tots |
 | 2 | Votació del poble i resultat | client → servidor → tots |
 | 2 | Xat de text | client → servidor → sala |
-| 2-3 | Senyalització WebRTC: oferta, resposta i candidats ICE | client → servidor → client |
-| 3 | Inici i final de comunicació per zona o proximitat | servidor → clients implicats |
 | 3 | Final de partida, guanyador i resum | servidor → tots |
  
 ## 5. Historial de canvis
@@ -74,6 +87,7 @@ Encara **no implementats** i sense nom decidit. S'afegiran a la secció 2 quan e
 | Versió | Data | Canvis |
 |---|---|---|
 | 1 | 27/11/2026 | Documentats els esdeveniments existents de la sala del poble |
+| 2 | 04/12/2026 | Documentada la senyalització WebRTC per veu de proximitat |
 
 
 README

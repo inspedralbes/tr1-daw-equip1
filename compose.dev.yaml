@@ -19,6 +19,7 @@ services:
     environment:
       DOCKER_DEV: "true"
       VITE_SOCKET_URL: ${VITE_SOCKET_URL:-http://localhost:3000}
+      VITE_WEBRTC_ICE_SERVERS: ${VITE_WEBRTC_ICE_SERVERS:-}
     ports:
       - "${FRONTEND_PORT:-5173}:5173"
     volumes:
