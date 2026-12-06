@@ -47,3 +47,7 @@ export const MILISEGUNDOS_ENTRE_ENVIOS = 80;
 
 // Segundos antes de la noche en los que el pueblo se va oscureciendo (atardecer)
 export const SEGUNDOS_DE_ATARDECER = 15;
+
+// Distancias de voz en píxeles del mapa
+export const DISTANCIA_VOZ_NORMAL = 40;
+export const DISTANCIA_VOZ_MAXIMA = 200;

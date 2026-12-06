@@ -27,6 +27,31 @@ docker compose -f compose.prod.yaml build frontend-build
 
 Executa `npm test` des de `frontend/` per provar el store de sales.
 
+## Veu per proximitat
+
+A l'entrar a la partida, el micròfon s'activa automàticament i no hi ha cap
+control per silenciar-lo. Les veus remotes s'atenuen segons la distància al
+mapa: el radi màxim inicial és de 200 píxels i, a 40 píxels o menys, el volum
+és complet. Aquests valors es poden ajustar a `src/game/constantes.js`.
+
+El lobby comprova abans els permisos de càmera i micròfon, però atura les pistes
+de seguida. El flux real d'àudio s'obre automàticament quan el jugador entra a
+la partida.
+
+WebRTC intenta primer establir connexions directes. Per millorar la connexió
+entre xarxes diferents, configura `VITE_WEBRTC_ICE_SERVERS` amb una llista JSON
+de servidors STUN/TURN abans d'iniciar Vite o compilar el frontend. Per
+exemple, el valor ha de tenir aquesta forma:
+
+```json
+[{"urls":"stun:stun.example.net:3478"},{"urls":"turn:turn.example.net:3478","username":"credencial-temporal","credential":"credencial-temporal"}]
+```
+
+La configuració s'inclou al codi del navegador; no hi posis credencials TURN
+permanents. Fes servir credencials temporals. Si s'accedeix des d'un altre
+ordinador, la web ha d'estar servida per HTTPS perquè el navegador permeti
+accedir al micròfon (localhost és una excepció habitual).
+
 ## Controls
 
 | Tecla | Què fa |
