@@ -65,12 +65,44 @@ function pararReloj(partidaId) {
   }
 }
 
+function describirSenalValida(descripcion, tipo) {
+  return (
+    descripcion !== null &&
+    typeof descripcion === 'object' &&
+    descripcion.type === tipo &&
+    typeof descripcion.sdp === 'string' &&
+    descripcion.sdp.length > 0 &&
+    descripcion.sdp.length <= 100_000
+  );
+}
 
 function registrarPueblo(io) {
   io.on('connection', (socket) => {
     let jugador = null;
     let partidaId = null;
     let noche = null;
+
+    function reenviarSenal(evento, datos, validar) {
+      const destinoId = datos?.to;
+      const destino = typeof destinoId === 'string' && destinoId.length <= 128
+        ? io.sockets.sockets.get(destinoId)
+        : null;
+      const destinoActivo = destino &&
+        jugador &&
+        partidaId &&
+        socket.data.partidaEmpezada &&
+        destino.data.partidaEmpezada &&
+        String(destino.data.partidaId) === partidaId &&
+        estado.listarJugadores(partidaId).some(({ id }) => id === destinoId);
+
+      if (!destinoActivo || !validar(datos)) {
+        socket.emit('voice:error', { codigo: 'senal-no-valida' });
+        return;
+      }
+
+      const { to, ...senal } = datos;
+      destino.emit(evento, { from: socket.id, ...senal });
+    }
 
     function quitarJugador() {
       if (!jugador) return;
@@ -159,6 +191,35 @@ function registrarPueblo(io) {
     });
 
     // Tecla N: salta a la siguiente fase sin esperar (para hacer pruebas)
+    socket.on('voice:offer', (datos) => {
+      reenviarSenal(
+        'voice:offer',
+        datos,
+        ({ description }) => describirSenalValida(description, 'offer'),
+      );
+    });
+
+    socket.on('voice:answer', (datos) => {
+      reenviarSenal(
+        'voice:answer',
+        datos,
+        ({ description }) => describirSenalValida(description, 'answer'),
+      );
+    });
+
+    socket.on('voice:ice-candidate', (datos) => {
+      reenviarSenal(
+        'voice:ice-candidate',
+        datos,
+        ({ candidate }) => (
+          candidate !== null &&
+          typeof candidate === 'object' &&
+          typeof candidate.candidate === 'string' &&
+          candidate.candidate.length <= 2048
+        ),
+      );
+    });
+
     socket.on('noche:cambiar', () => {
       if (!jugador) return;
       cambiarDeMomento(io, partidaId, noche);

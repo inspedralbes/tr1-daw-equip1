@@ -11,6 +11,7 @@ import DialogoPueblo from '@/components/DialogoPueblo.vue';
 import ChatPanel from '@/components/ChatPanel.vue';
 import { useChatStore } from '@/stores/chat';
 import { useRealtime } from '@/composables/useRealtime.js';
+import { useVoice } from '@/composables/useVoice.js';
 import { useUserStore } from '@/stores/user';
 import { CASAS } from '@/game/constantes.js';
 
@@ -25,7 +26,9 @@ if (miNombre === '') {
 const {
   estadoRed, miCasa, miPersonaje, miRol, esDeNoche, companerosLobo, jugadoresRemotos,
   tiempo, conectar, enviarMovimiento, pedirCambioDeMomento, desconectar, enviarMensaje,
+  miId,
 } = useRealtime();
+const { actualizarPosicionLocal } = useVoice(miId, jugadoresRemotos);
 
 // Texto del cartel grande que sale al cambiar de fase (null = no se ve)
 const cartel = ref(null);
@@ -151,6 +154,7 @@ watch(companerosLobo, (ids) => {
 
 // Me he movido: lo envío al servidor
 function alMoverme(estado) {
+  actualizarPosicionLocal(estado.x, estado.y);
   enviarMovimiento(estado);
 }
 
