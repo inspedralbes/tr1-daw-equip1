@@ -62,6 +62,10 @@ watch(tiempo, (nuevo, anterior) => {
 
 // Ha acabado la noche: cartel con el día y con quién ha muerto
 watch(amanecer, (datos) => {
+  // Si ha muerto por una votación no es un amanecer: ya lo cuenta el panel de la votación
+  if (datos.porVotacion) {
+    return;
+  }
   let texto = 'Amanece · Día ' + tiempo.value.dia + '\n';
   if (datos.muerto === null) {
     texto = texto + 'Esta noche no ha muerto nadie';

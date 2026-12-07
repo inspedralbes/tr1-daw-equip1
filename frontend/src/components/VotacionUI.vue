@@ -7,11 +7,16 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { socket } from '@/socket';
 
+// Valor de la opción "abstenerme" del desplegable (al servidor se envía null)
+const ABSTENCION = 'abstencion';
+
 const fase = ref('dia');
 const segundos = ref(0);
 const candidatos = ref([]);       // jugadores que se pueden votar
-const votoElegido = ref('');      // id elegido en el desplegable
+const votoElegido = ref('');      // id elegido en el desplegable (o ABSTENCION)
 const yaHeVotado = ref(false);
+const meHeAbstenido = ref(false);
+const estoyVivo = ref(true);      // false si estoy muerto: no puedo votar
 const resultado = ref(null);      // texto del resultado, o null
 
 let intervalo = null;
@@ -40,9 +45,12 @@ function alRecibirFase(datos) {
   empezarContador(datos.segundos);
 
   if (datos.fase === 'votando') {
+    // La lista solo trae a los vivos: si no estoy en ella, estoy muerto
+    estoyVivo.value = datos.candidatos.some((c) => c.id === socket.id);
     candidatos.value = datos.candidatos.filter((c) => c.id !== socket.id);
     votoElegido.value = '';
     yaHeVotado.value = false;
+    meHeAbstenido.value = false;
   }
 }
 
@@ -50,10 +58,12 @@ function alRecibirResultado(datos) {
   fase.value = 'resultado';
   clearInterval(intervalo);
 
-  if (datos.masVotado === null) {
-    resultado.value = 'Empate: no hay un más votado.';
+  if (datos.eliminado === null) {
+    resultado.value = 'Nadie ha sido eliminado.';
+  } else if (datos.eliminado.id === socket.id) {
+    resultado.value = 'Has sido eliminado.';
   } else {
-    resultado.value = datos.masVotado.nom + ' es el más votado.';
+    resultado.value = datos.eliminado.nom + ' ha sido eliminado.';
   }
 }
 
@@ -61,7 +71,12 @@ function votar() {
   if (votoElegido.value === '') {
     return;
   }
-  socket.emit('votacion:votar', votoElegido.value);
+  if (votoElegido.value === ABSTENCION) {
+    socket.emit('votacion:votar', null);   // null = me abstengo
+    meHeAbstenido.value = true;
+  } else {
+    socket.emit('votacion:votar', votoElegido.value);
+  }
   yaHeVotado.value = true;
 }
 
@@ -90,16 +105,19 @@ onBeforeUnmount(() => {
 
   <!-- Desplegable para votar -->
   <div v-else-if="fase === 'votando'" class="votacion">
-    <h2>¿Por quién votas?</h2>
+    <h2>¿Quién debe ser eliminado?</h2>
     <p class="contador">{{ tiempo }}</p>
 
-    <p v-if="yaHeVotado">Voto enviado. Esperando al resto…</p>
+    <p v-if="!estoyVivo">Estás muerto: no puedes votar.</p>
+    <p v-else-if="meHeAbstenido">Te has abstenido. Esperando al resto…</p>
+    <p v-else-if="yaHeVotado">Voto enviado. Esperando al resto…</p>
     <div v-else>
       <select v-model="votoElegido">
-        <option value="" disabled>Elige un jugador</option>
+        <option value="" disabled>Elige una opción</option>
         <option v-for="candidato in candidatos" :key="candidato.id" :value="candidato.id">
           {{ candidato.nom }}
         </option>
+        <option :value="ABSTENCION">Abstenerme (no votar)</option>
       </select>
       <button type="button" @click="votar">Votar</button>
     </div>
@@ -112,11 +130,12 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* Aviso pequeño y contador del debate: barras finas arriba, centradas */
+/* Aviso pequeño y contador del debate: barras finas, centradas y POR DEBAJO del reloj
+   del día (el reloj ocupa los primeros ~78 px de arriba) */
 .aviso-plaza,
 .debate {
   position: absolute;
-  top: 60px;
+  top: 88px;
   left: 50%;
   z-index: 4;
   transform: translateX(-50%);
@@ -132,7 +151,6 @@ onBeforeUnmount(() => {
 
 /* El contador del debate es más discreto: transparente y sin marco llamativo */
 .debate {
-  top: 16px;
   padding: 2px 10px;
   background: rgba(30, 37, 71, 0.55);
   color: #f2e6c8;
@@ -142,7 +160,7 @@ onBeforeUnmount(() => {
 
 .votacion {
   position: absolute;
-  top: 90px;
+  top: 88px;
   left: 50%;
   z-index: 4;
   transform: translateX(-50%);
