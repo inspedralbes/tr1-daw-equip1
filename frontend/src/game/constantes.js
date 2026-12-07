@@ -20,7 +20,7 @@ export const CASAS = ['personaje1', 'personaje2', 'personaje3', 'personaje4', 'p
 export const VELOCIDAD_ALDEANO = 70;
 export const VELOCIDAD_LOBO = 95;
 
-export const VELOCIDAD_FANTASMA = 130;
+export const VELOCIDAD_FANTASMA = 110;
 
 // Cada dibujo de los personajes mide 48 x 48 píxeles
 export const TAMANO_FRAME = 48;
