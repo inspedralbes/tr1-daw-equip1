@@ -115,37 +115,48 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
         </button>
       </div>
 
-      <h2>Jugadores {{ store.salaActual.jugadores.length }}/{{ store.salaActual.max }}</h2>
-      <ul>
-        <li v-for="j in store.salaActual.jugadores" :key="j.id">
-          {{ j.nom }}
-          <span v-if="j.skin">— {{ j.skin }}</span>
-          <span v-if="j.id === store.salaActual.admin">(anfitrión)</span>
-          <span> — {{ j.listo ? 'Listo' : 'No listo' }}</span>
-        </li>
-      </ul>
+      <section class="players-section" aria-labelledby="players-title">
+        <h2 id="players-title" class="players-heading">
+          Jugadores
+          <span class="player-count">
+            {{ store.salaActual.jugadores.length }} / {{ store.salaActual.max }}
+          </span>
+        </h2>
+        <ul class="player-list">
+          <li v-for="j in store.salaActual.jugadores" :key="j.id" class="player-card">
+            <span class="player-name">{{ j.nom }}</span>
+            <span v-if="j.skin" class="player-skin">{{ nombrePersonaje(j.skin) }}</span>
+            <span v-if="j.id === store.salaActual.admin" class="host-tag">Anfitrión</span>
+            <span class="ready-tag" :class="{ 'is-ready': j.listo }">
+              {{ j.listo ? 'Listo' : 'No listo' }}
+            </span>
+          </li>
+        </ul>
+      </section>
 
-      <button
-        class="lobby-button button-ready"
-        :disabled="!miJugador?.skin"
-        @click="store.cambiarEstadoListo(!miJugador.listo)"
-      >
-        {{ miJugador?.listo ? 'Marcar como no listo' : 'Marcar como listo' }}
-      </button>
       <p v-if="!miJugador?.skin" class="lobby-hint">
         Elige un personaje antes de marcarte como listo.
       </p>
 
       <p v-if="errorPartida" class="lobby-alert" role="alert">{{ errorPartida }}</p>
-      <button
-        v-if="esAdmin"
-        class="lobby-button button-start"
-        :disabled="iniciando || !totsListos"
-        @click="comenzar"
-      >
-        Comenzar
-      </button>
-      <button class="lobby-button button-leave" @click="abandonar">Abandonar</button>
+      <footer class="lobby-actions">
+        <button
+          class="lobby-button button-ready"
+          :disabled="!miJugador?.skin"
+          @click="store.cambiarEstadoListo(!miJugador.listo)"
+        >
+          {{ miJugador?.listo ? 'Marcar como no listo' : 'Marcar como listo' }}
+        </button>
+        <button
+          v-if="esAdmin"
+          class="lobby-button button-start"
+          :disabled="iniciando || !totsListos"
+          @click="comenzar"
+        >
+          {{ iniciando ? 'Comenzando…' : 'Comenzar partida' }}
+        </button>
+        <button class="lobby-button button-leave" @click="abandonar">Abandonar</button>
+      </footer>
     </section>
   </main>
 </template>
@@ -354,5 +365,92 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 .skin-state {
   color: #66523e;
   font-size: 12px;
+}
+
+.players-section { margin-top: 24px; }
+
+.players-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  color: var(--cream);
+  text-shadow: 2px 2px 2px var(--ink);
+}
+
+.player-count {
+  padding: 3px 9px; border: 2px solid var(--wood); background: var(--cream);
+  box-shadow: 2px 2px 0 var(--ink); color: var(--ink); font-size: 16px; text-shadow: none;
+}
+
+.player-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px; padding: 0;
+  list-style: none;
+}
+
+.player-card {
+  display: flex; min-width: 0; align-items: center; gap: 7px; padding: 10px;
+  border: 4px solid var(--wood); outline: 1px solid var(--ink); background: #e8dcc1;
+  box-shadow: inset 0 0 0 3px #ead9b5, 0 3px 0 var(--ink);
+}
+
+.player-name {
+  overflow: hidden;
+  flex: 1;
+  color: var(--ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-skin,
+.host-tag,
+.ready-tag {
+  flex: 0 0 auto;
+  padding: 2px 5px;
+  border: 1px solid var(--wood);
+  background: var(--cream);
+  font-size: 12px;
+}
+
+.host-tag { color: var(--wood); }
+.ready-tag { color: var(--brick); }
+.ready-tag.is-ready { color: var(--forest); }
+
+.lobby-actions {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
+  margin-top: 20px;
+}
+
+.lobby-button { transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease; }
+
+.lobby-button:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--ink);
+}
+
+.lobby-button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.lobby-button:focus-visible { outline: 3px solid var(--sand); outline-offset: 3px; }
+
+@media (max-width: 520px) {
+  .lobby-screen {
+    align-items: start;
+    padding: 20px 14px;
+  }
+  .player-list { grid-template-columns: 1fr; }
+  .lobby-actions { display: grid; }
+  .lobby-button { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skin,
+  .lobby-button { transition: none; }
 }
 </style>
