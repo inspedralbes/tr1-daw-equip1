@@ -14,8 +14,8 @@ import { useChatStore } from '@/stores/chat';
 import { useRealtime } from '@/composables/useRealtime.js';
 import { useVoice } from '@/composables/useVoice.js';
 import { useUserStore } from '@/stores/user';
-import { CASAS } from '@/game/constantes.js';
 import PanelLobos from '@/components/PanelLobos.vue';
+import { CASAS } from '@/game/constantes.js';
 
 // Mi nombre, guardado en el login
 const usuario = useUserStore();
@@ -26,12 +26,10 @@ if (miNombre === '') {
 
 // Conexión con el servidor
 const {
-  estadoRed, miId, miCasa, miPersonaje, miRol, esDeNoche, jugadoresRemotos, tiempo,
+  estadoRed, miId, miCasa, miPersonaje, miRol, esDeNoche, companerosLobo, jugadoresRemotos, tiempo,
   votosDeLosLobos, amanecer, estoyMuerto,
   conectar, enviarMovimiento, pedirCambioDeMomento, votarComoLobo, morirParaProbar, desconectar,
-  estadoRed, miCasa, miPersonaje, miRol, esDeNoche, companerosLobo, jugadoresRemotos,
-  tiempo, conectar, enviarMovimiento, pedirCambioDeMomento, desconectar, enviarMensaje,
-  miId,
+  enviarMensaje,
 } = useRealtime();
 const { actualizarPosicionLocal } = useVoice(miId, jugadoresRemotos);
 
@@ -39,13 +37,13 @@ const { actualizarPosicionLocal } = useVoice(miId, jugadoresRemotos);
 const cartel = ref(null);
 let temporizadorDelCartel = null;
 
-// Enseña el cartel 2 segundos y luego lo quita
+// Enseña el cartel 3 segundos y luego lo quita
 function mostrarCartel(texto) {
   cartel.value = texto;
   clearTimeout(temporizadorDelCartel);
   temporizadorDelCartel = setTimeout(() => {
     cartel.value = null;
-  }, 2000);
+  }, 3000);
 }
 
 // Cada vez que llega un tiempo nuevo (una vez por segundo)
@@ -222,11 +220,6 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="pantalla">
-    <PhaserCanvas ref="lienzo" @escena-lista="alEstarLaEscenaLista" @movimiento-local="alMoverme"
-      @cambio-zona="zona = $event" @pedir-cambio-noche="pedirCambioDeMomento" @cambio-forma="forma = $event"
-      @aviso-cercano="aviso = $event" @abrir-dialogo="alAbrirDialogo" @votar-lobo="votarComoLobo"
-      @pedir-morir="morirParaProbar" />
   <main class="pantalla" @mousedown="soltarFoco">
     <PhaserCanvas
       ref="lienzo"
@@ -237,6 +230,8 @@ onBeforeUnmount(() => {
       @cambio-forma="forma = $event"
       @aviso-cercano="aviso = $event"
       @abrir-dialogo="alAbrirDialogo"
+      @votar-lobo="votarComoLobo"
+      @pedir-morir="morirParaProbar"
     />
 
     <div
@@ -259,7 +254,7 @@ onBeforeUnmount(() => {
     <p v-if="aviso && !dialogo" class="aviso">[E] {{ aviso }}</p>
     <DialogoPueblo v-if="dialogo" :dialogo="dialogo" @cerrar="alCerrarDialogo" />
     <VotacionUI />
-      <ChatPanel @enviar="enviarMensaje" />
+    <ChatPanel @enviar="enviarMensaje" />
 
     <!-- Botón para abrir y cerrar el panel -->
     <button type="button" class="boton-panel" :class="{ 'con-panel': panelAbierto }" @click="abrirOCerrarPanel">
@@ -302,7 +297,7 @@ onBeforeUnmount(() => {
         <p class="controles">
           WASD / flechas: andar<br />
           E: usar el tablón o el pozo<br />
-          E de noche, siendo lobo, en una puerta: atacar<br />
+          E de noche, siendo lobo, junto a una cama: atacar<br />
           N: pasar ya a la siguiente fase (para probar)<br />
           M: morir y ser fantasma (para probar)<br />
           De noche: los lobos salen en la plaza y los aldeanos duermen
