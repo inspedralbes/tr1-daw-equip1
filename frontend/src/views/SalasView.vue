@@ -73,11 +73,22 @@ const crear = () => router.push('/crear')
       <ul v-else class="room-list">
         <li v-for="p in partidasPublicas" :key="p.id">
           <button
+            class="room-entry"
+            type="button"
             :disabled="contarJugadores(p) >= p.max"
             @click="entrar(p.id)"
           >
-            {{ p.titulo }} ({{ contarJugadores(p) }}/{{ p.max }})
-            <span v-if="nombresJugadores(p)"> · {{ nombresJugadores(p) }}</span>
+            <span class="room-info">
+              <span class="room-name">{{ p.titulo }}</span>
+              <span v-if="nombresJugadores(p)" class="room-players">
+                {{ nombresJugadores(p) }}
+              </span>
+              <span v-else class="room-players">Esperando jugadores</span>
+            </span>
+            <span class="room-capacity">
+              {{ contarJugadores(p) }} / {{ p.max }}
+              <span class="room-capacity-label">jugadores</span>
+            </span>
           </button>
         </li>
       </ul>
@@ -221,6 +232,72 @@ const crear = () => router.push('/crear')
   list-style: none;
 }
 
+.room-entry {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border: 6px solid #8a5028;
+  outline: 2px solid #1b213b;
+  background: #e8dcc1;
+  box-shadow: inset 0 0 0 3px #ead9b5, inset 0 0 0 5px #d6aa69, 0 5px 0 #1b213b;
+  color: #1b213b;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition: background-color 120ms ease, transform 120ms ease;
+}
+
+.room-entry:not(:disabled):hover {
+  transform: translateY(-2px);
+  background: #f0e5cc;
+}
+
+.room-entry:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.room-info {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.room-name,
+.room-players {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-name {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.room-players,
+.room-capacity-label {
+  color: #66523e;
+  font-size: 14px;
+}
+
+.room-capacity {
+  flex: 0 0 auto;
+  color: #4c8237;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.room-capacity-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+}
+
 .rooms-footer {
   display: grid;
   justify-items: center;
@@ -237,6 +314,15 @@ const crear = () => router.push('/crear')
 
   .join-controls .button {
     width: 100%;
+  }
+
+  .room-entry {
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .room-name {
+    font-size: 16px;
   }
 }
 </style>
