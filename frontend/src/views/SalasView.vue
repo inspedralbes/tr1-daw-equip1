@@ -74,21 +74,28 @@ const crear = () => router.push('/crear')
         <li v-for="p in partidasPublicas" :key="p.id">
           <button
             class="room-entry"
+            :class="{ 'room-entry-in-progress': p.empezada }"
             type="button"
-            :disabled="contarJugadores(p) >= p.max"
+            :disabled="p.empezada || contarJugadores(p) >= p.max"
             @click="entrar(p.id)"
           >
-            <span class="room-info">
-              <span class="room-name">{{ p.titulo }}</span>
-              <span v-if="nombresJugadores(p)" class="room-players">
-                {{ nombresJugadores(p) }}
+            <span
+              class="room-entry-content"
+              :class="{ 'room-entry-content-blurred': p.empezada }"
+            >
+              <span class="room-info">
+                <span class="room-name">{{ p.titulo }}</span>
+                <span v-if="nombresJugadores(p)" class="room-players">
+                  {{ nombresJugadores(p) }}
+                </span>
+                <span v-else class="room-players">Esperando jugadores</span>
               </span>
-              <span v-else class="room-players">Esperando jugadores</span>
+              <span class="room-capacity">
+                {{ contarJugadores(p) }} / {{ p.max }}
+                <span class="room-capacity-label">jugadores</span>
+              </span>
             </span>
-            <span class="room-capacity">
-              {{ contarJugadores(p) }} / {{ p.max }}
-              <span class="room-capacity-label">jugadores</span>
-            </span>
+            <span v-if="p.empezada" class="room-status">EN JUEGO</span>
           </button>
         </li>
       </ul>
@@ -233,6 +240,7 @@ const crear = () => router.push('/crear')
 }
 
 .room-entry {
+  position: relative;
   display: flex;
   width: 100%;
   align-items: center;
@@ -258,6 +266,36 @@ const crear = () => router.push('/crear')
 .room-entry:disabled {
   cursor: not-allowed;
   opacity: 0.7;
+}
+
+.room-entry-in-progress:disabled {
+  opacity: 1;
+}
+
+.room-entry-content {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.room-entry-content-blurred {
+  filter: blur(1.2px);
+  opacity: 0.65;
+}
+
+.room-status {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #bf2a23;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 
 .room-info {
@@ -319,6 +357,14 @@ const crear = () => router.push('/crear')
   .room-entry {
     gap: 8px;
     padding: 10px;
+  }
+
+  .room-entry-content {
+    gap: 8px;
+  }
+
+  .room-status {
+    font-size: 12px;
   }
 
   .room-name {

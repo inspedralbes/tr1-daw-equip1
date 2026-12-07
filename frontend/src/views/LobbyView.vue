@@ -69,68 +69,106 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 </script>
 
 <template>
-  <div v-if="store.salaActual">
-    <h1>{{ store.salaActual.titulo }}</h1>
-    <p>Código de la partida: <strong>{{ store.salaActual.codigo }}</strong></p>
-    <p v-if="media.estat === 'denegat'" role="alert">
-      No se ha podido acceder a la cámara ni al micrófono. Podrás seguir en la sala, pero no podrás usar esos dispositivos.
-    </p>
+  <main v-if="store.salaActual" class="lobby-screen">
+    <div class="lobby-backdrop" aria-hidden="true"></div>
+    <section class="lobby-content">
+      <h1>{{ store.salaActual.titulo }}</h1>
+      <p>Código de la partida: <strong>{{ store.salaActual.codigo }}</strong></p>
+      <p v-if="media.estat === 'denegat'" role="alert">
+        No se ha podido acceder a la cámara ni al micrófono. Podrás seguir en la sala, pero no podrás usar esos dispositivos.
+      </p>
 
-    <h2>Elige tu personaje</h2>
-    <p>Los personajes elegidos por otros jugadores no están disponibles.</p>
-    <p v-if="errorSkin" role="alert">{{ errorSkin }}</p>
-    <div class="skins">
+      <h2>Elige tu personaje</h2>
+      <p>Los personajes elegidos por otros jugadores no están disponibles.</p>
+      <p v-if="errorSkin" role="alert">{{ errorSkin }}</p>
+      <div class="skins">
+        <button
+          v-for="skin in store.salaActual.skinsDisponibles"
+          :key="skin"
+          class="skin"
+          :class="{ elegida: miJugador?.skin === skin }"
+          :disabled="seleccionando || (jugadorConSkin(skin) && miJugador?.skin !== skin)"
+          @click="elegirSkin(skin)"
+        >
+          <span class="retrato">
+            <img :src="`/assets/pueblo/personajes/${skin}/D_Idle.png`" :alt="skin" />
+          </span>
+          <span>{{ skin.charAt(0).toUpperCase() + skin.slice(1) }}</span>
+          <small v-if="miJugador?.skin === skin">Tu personaje</small>
+          <small v-else-if="jugadorConSkin(skin)">
+            Elegido por {{ jugadorConSkin(skin).nom }}
+          </small>
+          <small v-else>Disponible</small>
+        </button>
+      </div>
+
+      <h2>Jugadores {{ store.salaActual.jugadores.length }}/{{ store.salaActual.max }}</h2>
+      <ul>
+        <li v-for="j in store.salaActual.jugadores" :key="j.id">
+          {{ j.nom }}
+          <span v-if="j.skin">— {{ j.skin }}</span>
+          <span v-if="j.id === store.salaActual.admin">(anfitrión)</span>
+          <span> — {{ j.listo ? 'Listo' : 'No listo' }}</span>
+        </li>
+      </ul>
+
       <button
-        v-for="skin in store.salaActual.skinsDisponibles"
-        :key="skin"
-        class="skin"
-        :class="{ elegida: miJugador?.skin === skin }"
-        :disabled="seleccionando || (jugadorConSkin(skin) && miJugador?.skin !== skin)"
-        @click="elegirSkin(skin)"
+        :disabled="!miJugador?.skin"
+        @click="store.cambiarEstadoListo(!miJugador.listo)"
       >
-        <span class="retrato">
-          <img :src="`/assets/pueblo/personajes/${skin}/D_Idle.png`" :alt="skin" />
-        </span>
-        <span>{{ skin.charAt(0).toUpperCase() + skin.slice(1) }}</span>
-        <small v-if="miJugador?.skin === skin">Tu personaje</small>
-        <small v-else-if="jugadorConSkin(skin)">
-          Elegido por {{ jugadorConSkin(skin).nom }}
-        </small>
-        <small v-else>Disponible</small>
+        {{ miJugador?.listo ? 'Marcar como no listo' : 'Marcar como listo' }}
       </button>
-    </div>
+      <p v-if="!miJugador?.skin">Elige un personaje antes de marcarte como listo.</p>
 
-    <h2>Jugadores {{ store.salaActual.jugadores.length }}/{{ store.salaActual.max }}</h2>
-    <ul>
-      <li v-for="j in store.salaActual.jugadores" :key="j.id">
-        {{ j.nom }}
-        <span v-if="j.skin">— {{ j.skin }}</span>
-        <span v-if="j.id === store.salaActual.admin">(anfitrión)</span>
-        <span> — {{ j.listo ? 'Listo' : 'No listo' }}</span>
-      </li>
-    </ul>
-
-    <button
-      :disabled="!miJugador?.skin"
-      @click="store.cambiarEstadoListo(!miJugador.listo)"
-    >
-      {{ miJugador?.listo ? 'Marcar como no listo' : 'Marcar como listo' }}
-    </button>
-    <p v-if="!miJugador?.skin">Elige un personaje antes de marcarte como listo.</p>
-
-    <p v-if="errorPartida" role="alert">{{ errorPartida }}</p>
-    <button
-      v-if="esAdmin"
-      :disabled="iniciando || !totsListos"
-      @click="comenzar"
-    >
-      Comenzar
-    </button>
-    <button @click="abandonar">Abandonar</button>
-  </div>
+      <p v-if="errorPartida" role="alert">{{ errorPartida }}</p>
+      <button
+        v-if="esAdmin"
+        :disabled="iniciando || !totsListos"
+        @click="comenzar"
+      >
+        Comenzar
+      </button>
+      <button @click="abandonar">Abandonar</button>
+    </section>
+  </main>
 </template>
 
 <style scoped>
+.lobby-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 28px 20px;
+  color: #f7f5ec;
+  isolation: isolate;
+}
+
+.lobby-backdrop {
+  position: fixed;
+  z-index: -2;
+  inset: -12px;
+  background: url('/assets/pueblo/fondo-salas.png') center / cover;
+  filter: blur(2px) brightness(0.72) saturate(0.78);
+  transform: scale(1.025);
+}
+
+.lobby-screen::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: rgba(27, 33, 59, 0.32);
+  content: '';
+}
+
+.lobby-content {
+  position: relative;
+  z-index: 0;
+  width: min(100%, 980px);
+}
+
 .skins {
   display: flex;
   flex-wrap: wrap;
