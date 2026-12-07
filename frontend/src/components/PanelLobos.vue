@@ -66,7 +66,7 @@ function abstenerme(evento) {
     </ul>
 
     <p v-if="victimaAcordada" class="acuerdo">{{ victimaAcordada }} morirá al amanecer</p>
-    <p v-else class="ayuda">Ve a la puerta de una casa y pulsa E. Si no elegís todos al mismo, no muere nadie.</p>
+    <p v-else class="ayuda">Ve a la casa de un aldeano y pulsa E encima de el. Si no elegís todos al mismo, no muere nadie.</p>
 
     <button type="button" @click="abstenerme">Abstenerse</button>
   </aside>
