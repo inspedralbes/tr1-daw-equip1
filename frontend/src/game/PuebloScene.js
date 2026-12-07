@@ -1,5 +1,6 @@
 // Escena del pueblo. Crea las piezas del juego y controla a mi jugador.
-// Controles: WASD o flechas para andar, E para usar, N para pedir que se haga de día o de noche.
+// Controles: WASD o flechas para andar, E para usar (o atacar siendo lobo),
+// N para pasar a la siguiente fase y M para morir (las dos últimas, para probar).
 import * as Phaser from 'phaser';
 import {
     RUTA_ASSETS,
@@ -10,6 +11,14 @@ import {
     DURACION_DEL_ZOOM,
     VELOCIDAD_ALDEANO,
     VELOCIDAD_LOBO,
+    VELOCIDAD_FANTASMA,
+    DISTANCIA_PARA_ATACAR,
+    TRANSPARENCIA_FANTASMA,
+    COLOR_FANTASMA,
+    ALTURA_FLOTE_FANTASMA,
+    DURACION_FLOTE_FANTASMA,
+    PIES_ALDEANO,
+    TAMANO_FRAME,
 } from './constantes.js';
 import { EVENTOS } from './eventos.js';
 import { estaDentroDeLaZona } from './tiled.js';
@@ -20,8 +29,6 @@ import { Noche } from './Noche.js';
 import { Multijugador } from './Multijugador.js';
 import { dialogoDelTablon, dialogoDelPozo } from './textos.js';
 import { Votacion } from './Votacion.js';
-
-
 
 export class PuebloScene extends Phaser.Scene {
     constructor() {
@@ -54,6 +61,8 @@ export class PuebloScene extends Phaser.Scene {
         this.numeroDeLobo = -1; // si soy lobo: 0, 1... para saber en qué punto de la plaza salgo
         this.esDeNoche = false; // lo dice el servidor
         this.enCama = false;
+        this.estoyMuerto = false; // los lobos me han matado: soy un fantasma
+        this.flote = null; // si soy fantasma: { altura } que un tween sube y baja
         this.dialogoAbierto = false;
         this.momentoParaPoderReabrir = 0;
         this.diaActual = 1;
@@ -120,22 +129,13 @@ export class PuebloScene extends Phaser.Scene {
 
         const camara = this.cameras.main;
         camara.stopFollow();
+        camara.zoomEffect.reset(); // para el zoom poco a poco que pudiera estar a medias
         camara.setZoom(this.calcularZoom()); // primero el zoom
         camara.centerOn(centroX, centroY); // después el centro
     }
 
-    // Pone el zoom de golpe (al empezar y al cambiar el tamaño de la ventana)
-    ajustarZoom() {
-        this.cameras.main.setZoom(this.calcularZoom());
-    }
-
-    // Acerca o aleja la cámara poco a poco (al ir a la cama o al salir de ella)
-    cambiarZoomPocoAPoco() {
-        this.cameras.main.zoomTo(this.calcularZoom(), DURACION_DEL_ZOOM);
-    }
-
     prepararTeclado() {
-        this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,N');
+        this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,N,M');
 
         this.teclas.E.on('down', () => {
             this.usarInteractuable();
@@ -148,9 +148,23 @@ export class PuebloScene extends Phaser.Scene {
                 this.game.events.emit(EVENTOS.PEDIR_CAMBIO_NOCHE);
             }
         });
+
+        // Tecla M: me muero sin esperar a los lobos (para hacer pruebas)
+        this.teclas.M.on('down', () => {
+            if (!this.estoyMuerto) {
+                this.game.events.emit(EVENTOS.PEDIR_MORIR);
+            }
+        });
     }
+
     // Mensajes que llegan desde Vue
     escucharAVue() {
+        const alMorir = () => {
+            this.estoyMuerto = true;
+            this.aplicarMomento();
+            // Ahora que soy fantasma, se vuelven a pintar los demás para ver a los otros fantasmas
+            this.multijugador.sincronizar(this.multijugador.datos);
+        };
         // Las funciones se guardan en variables para poder quitarlas con off()
         const alRecibirMiCasa = (datos) => {
             this.crearMiJugador(datos.casa, datos.nom, datos.personaje);
@@ -158,7 +172,7 @@ export class PuebloScene extends Phaser.Scene {
 
         // Llega cada segundo desde el servidor: { segundos, duracion, esDeNoche, dia }
         const alRecibirTiempo = (datos) => {
-            this.diaActual = datos.dia;   // el pozo da la pista de este día
+            this.diaActual = datos.dia; // el pozo da la pista de este día
             this.noche.ponerOscuridad(this.calcularOscuridad(datos));
         };
 
@@ -185,6 +199,7 @@ export class PuebloScene extends Phaser.Scene {
         this.game.events.on(EVENTOS.MOMENTO, alRecibirMomento);
         this.game.events.on(EVENTOS.DIALOGO_CERRADO, alCerrarDialogo);
         this.game.events.on(EVENTOS.TIEMPO, alRecibirTiempo);
+        this.game.events.on(EVENTOS.ESTOY_MUERTO, alMorir);
 
         // Al cerrar la escena se dejan de escuchar los mensajes
         this.events.once('shutdown', () => {
@@ -193,6 +208,7 @@ export class PuebloScene extends Phaser.Scene {
             this.game.events.off(EVENTOS.MOMENTO, alRecibirMomento);
             this.game.events.off(EVENTOS.DIALOGO_CERRADO, alCerrarDialogo);
             this.game.events.off(EVENTOS.TIEMPO, alRecibirTiempo);
+            this.game.events.off(EVENTOS.ESTOY_MUERTO, alMorir);
             this.multijugador.destruir();
             this.votacion.destruir();
         });
@@ -234,6 +250,7 @@ export class PuebloScene extends Phaser.Scene {
         //Si he entrado de noche, voy directamente a la cama
         this.aplicarMomento();
     }
+
     // Se ejecuta unas 60 veces por segundo
     update() {
         if (this.jugador === null) {
@@ -280,6 +297,9 @@ export class PuebloScene extends Phaser.Scene {
         if (jugador.forma === 'lobo') {
             rapidez = VELOCIDAD_LOBO;
         }
+        if (this.estoyMuerto) {
+            rapidez = VELOCIDAD_FANTASMA;
+        }
         const velocidad = new Phaser.Math.Vector2(x, y);
         velocidad.normalize();
         velocidad.scale(rapidez);
@@ -305,6 +325,11 @@ export class PuebloScene extends Phaser.Scene {
 
         ponerAspecto(jugador, { forma: jugador.forma, direccion: jugador.direccion, andando: andando, durmiendo: false });
 
+        // El fantasma flota: se dibuja unos píxeles por encima de sus pies
+        if (this.flote !== null) {
+            jugador.setOrigin(0.5, (PIES_ALDEANO + this.flote.altura) / TAMANO_FRAME);
+        }
+
         // Más abajo en el mapa = se dibuja delante
         jugador.setDepth(jugador.y);
 
@@ -312,15 +337,24 @@ export class PuebloScene extends Phaser.Scene {
         this.etiqueta.setPosition(jugador.x, jugador.y - 34);
         this.etiqueta.setDepth(jugador.y + 1);
     }
+
     // Resalta el tablón o el pozo si estoy cerca y avisa a Vue del texto del aviso
     comprobarInteractuables() {
         const cercano = this.interactuables.cercanoA(this.jugador.x, this.jugador.y);
         this.interactuables.resaltar(cercano);
 
         let aviso = null;
-        const puedoUsarlo = !this.dialogoAbierto && !this.enCama && this.jugador.forma === 'aldeano';
-        if (cercano !== null && puedoUsarlo) {
-            aviso = cercano.textoBoton;
+        if (this.jugador.forma === 'lobo') {
+            // El lobo no usa el tablón ni el pozo: ataca casas
+            const victima = this.victimaCercana();
+            if (victima !== null) {
+                aviso = 'Atacar a ' + victima.nom;
+            }
+        } else {
+            const puedoUsarlo = !this.dialogoAbierto && !this.enCama && !this.estoyMuerto;
+            if (cercano !== null && puedoUsarlo) {
+                aviso = cercano.textoBoton;
+            }
         }
         // Solo se avisa cuando cambia
         if (aviso !== this.avisoAnterior) {
@@ -334,6 +368,9 @@ export class PuebloScene extends Phaser.Scene {
         if (this.jugador === null) {
             return;
         }
+        if (this.estoyMuerto) {
+            return; // los fantasmas ya no juegan
+        }
         if (this.dialogoAbierto) {
             return;
         }
@@ -341,7 +378,8 @@ export class PuebloScene extends Phaser.Scene {
             return;
         }
         if (this.jugador.forma === 'lobo') {
-            return; // el lobo no puede usar el tablón ni el pozo
+            this.atacar(); // el lobo no usa el tablón ni el pozo: ataca
+            return;
         }
 
         const cercano = this.interactuables.cercanoA(this.jugador.x, this.jugador.y);
@@ -363,6 +401,33 @@ export class PuebloScene extends Phaser.Scene {
         this.dialogoAbierto = true;
         this.jugador.setVelocity(0, 0);
         this.game.events.emit(EVENTOS.ABRIR_DIALOGO, dialogo);
+    }
+
+    // Si soy lobo y estoy junto a la cama de un aldeano vivo, devuelve sus datos.
+    // Si no, devuelve null.
+    victimaCercana() {
+        for (const id in this.multijugador.datos) {
+            const otro = this.multijugador.datos[id];
+            // A los muertos y a los otros lobos no se les puede atacar
+            if (otro.muerto || otro.forma === 'lobo') {
+                continue;
+            }
+            const cama = this.mapa.camaDeCasa(otro.casa);
+            const distancia = Phaser.Math.Distance.Between(this.jugador.x, this.jugador.y, cama.x, cama.y);
+            if (distancia <= DISTANCIA_PARA_ATACAR) {
+                return otro;
+            }
+        }
+        return null;
+    }
+
+    // Tecla E siendo lobo: voto atacar al aldeano de la cama que tengo al lado
+    atacar() {
+        const victima = this.victimaCercana();
+        if (victima === null) {
+            return;
+        }
+        this.game.events.emit(EVENTOS.VOTAR_LOBO, victima.id);
     }
 
     // Un lobo por cada 4 jugadores, como mínimo 1
@@ -412,6 +477,12 @@ export class PuebloScene extends Phaser.Scene {
             return;
         }
 
+        // Si estoy muerto, ni lobo ni cama: sigo como fantasma
+        if (this.estoyMuerto) {
+            this.convertirEnFantasma();
+            return;
+        }
+
         if (this.esDeNoche) {
             if (this.miRol === 'lobo') {
                 this.convertirEnLobo();
@@ -452,6 +523,36 @@ export class PuebloScene extends Phaser.Scene {
         this.etiqueta.setVisible(false);
         this.enfocarMiCasa(); // la cámara se queda en mi casa
         this.game.events.emit(EVENTOS.CAMBIO_FORMA, 'aldeano');
+    }
+
+    // Me han matado: sigo andando por el pueblo, medio transparente, pero ya no juego
+    convertirEnFantasma() {
+        this.enCama = false;
+        this.jugador.body.enable = true;
+        this.jugador.body.checkCollision.none = true; // los fantasmas atraviesan las paredes
+        this.jugador.forma = 'aldeano';
+        ponerAspecto(this.jugador, { forma: 'aldeano', direccion: this.jugador.direccion, andando: false, durmiendo: false });
+        this.jugador.setAlpha(TRANSPARENCIA_FANTASMA);
+        this.jugador.setTint(COLOR_FANTASMA);
+        this.etiqueta.setAlpha(TRANSPARENCIA_FANTASMA);
+
+        // Un tween sube y baja el número this.flote.altura. moverMiJugador() lo usa para dibujarme más arriba.
+        // Solo se crea una vez, aunque esta función se llame cada vez que cambia el momento del día.
+        if (this.flote === null) {
+            this.flote = { altura: 0 };
+            this.tweens.add({
+                targets: this.flote,
+                altura: ALTURA_FLOTE_FANTASMA,
+                duration: DURACION_FLOTE_FANTASMA,
+                yoyo: true,
+                repeat: -1,
+                ease: 'Sine.easeInOut',
+            });
+        }
+        this.etiqueta.setVisible(!this.esDeNoche);
+        this.cameras.main.startFollow(this.jugador, true, 1, 1);
+        this.cambiarZoomPocoAPoco();
+        this.game.events.emit(EVENTOS.CAMBIO_FORMA, 'fantasma');
     }
 
     // Se hace de día: vuelvo a la puerta de mi casa como aldeano

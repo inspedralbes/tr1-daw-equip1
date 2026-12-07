@@ -3,7 +3,6 @@ const { crearEstadoNoche } = require('../state/noche');
 const { crearServidoresIce } = require('../turnCredentials');
 
 const estadosPorPartida = new Map();
-
 // Reloj (setInterval) de cada partida
 const relojesPorPartida = new Map();
 
@@ -30,11 +29,82 @@ function obtenerEstadoNoche(partidaId) {
   return noche;
 }
 
+// Busca un jugador de la partida por su id. Si no está, devuelve null.
+function buscarJugador(partidaId, id) {
+  for (const jugador of estado.listarJugadores(partidaId)) {
+    if (jugador.id === id) {
+      return jugador;
+    }
+  }
+  return null;
+}
+
+// Ids de los lobos de la partida que siguen vivos
+function lobosVivos(partidaId, noche) {
+  const vivos = [];
+  for (const loboId of noche.obtenerLobos()) {
+    const lobo = buscarJugador(partidaId, loboId);
+    if (lobo !== null && !lobo.muerto) {
+      vivos.push(loboId);
+    }
+  }
+  return vivos;
+}
+
+// Manda a cada lobo cómo va la votación de la manada:
+// [{ id, nom, decision: 'pensando' | 'abstenerse' | 'atacar', victima: nombre o null }]
+function enviarVotosALosLobos(io, partidaId, noche) {
+  const lista = [];
+  for (const loboId of noche.obtenerLobos()) {
+    const lobo = buscarJugador(partidaId, loboId);
+    // Los lobos que no están o que han muerto no salen en la lista
+    if (lobo === null || lobo.muerto) {
+      continue;
+    }
+    const voto = noche.votoDe(loboId);
+    let decision = 'atacar';
+    let victima = null;
+    if (voto === undefined) {
+      decision = 'pensando';
+    } else if (voto === null) {
+      decision = 'abstenerse';
+    } else {
+      const elegido = buscarJugador(partidaId, voto);
+      if (elegido !== null) {
+        victima = elegido.nom;
+      }
+    }
+    lista.push({ id: loboId, nom: lobo.nom, decision: decision, victima: victima });
+  }
+
+  for (const loboId of noche.obtenerLobos()) {
+    io.to(loboId).emit('votos', lista);
+  }
+}
+
 // Cambia de día a noche o al revés y avisa a todos los de la partida.
+// Los roles ya vienen repartidos desde el lobby. Al acabar la noche muere la víctima de los lobos, si la hay.
 function cambiarDeMomento(io, partidaId, noche) {
+  // Si se está acabando la noche, se mira si los lobos se han puesto de acuerdo
+  let muerto = null;
+  if (noche.obtenerEsDeNoche()) {
+    const victima = buscarJugador(partidaId, noche.victimaDeLaNoche(lobosVivos(partidaId, noche)));
+    if (victima !== null) {
+      victima.muerto = true;
+      muerto = { id: victima.id, nom: victima.nom };
+    }
+  }
+  noche.borrarVotos();
+
   const esDeNoche = noche.cambiarMomento();
   io.to(partidaId).emit('momento', { esDeNoche });
   io.to(partidaId).emit('tiempo', noche.obtenerTiempo());
+
+  if (esDeNoche) {
+    enviarVotosALosLobos(io, partidaId, noche); // empieza la votación: todos «pensando»
+  } else {
+    io.to(partidaId).emit('amanecer', { muerto: muerto }); // muerto es null si no ha muerto nadie
+  }
 }
 
 // Empieza la cuenta atrás de una partida: cada segundo resta 1 y avisa a todos.
@@ -178,6 +248,11 @@ function registrarPueblo(io) {
         });
       }
 
+      // Si entra un lobo de noche, que vea cómo va la votación
+      if (noche.obtenerEsDeNoche()) {
+        enviarVotosALosLobos(io, partidaId, noche);
+      }
+
       socket.to(partidaId).emit('jugadorNuevo', jugador);
       emitirCompanerosLobo(io, partidaId);
     });
@@ -190,7 +265,8 @@ function registrarPueblo(io) {
         socket.to(partidaId).emit('jugadorMovido', jugadorActualizado);
       }
     });
-
+    
+    // Voz: se reenvían las señales de WebRTC entre jugadores de la misma partida
     socket.on('voice:ice-servers', (responder) => {
       if (typeof responder !== 'function') return;
       if (!jugador || !partidaId || !socket.data.partidaEmpezada) {
@@ -241,11 +317,42 @@ function registrarPueblo(io) {
       );
     });
 
+    // Tecla N: salta a la siguiente fase sin esperar (para hacer pruebas)
     socket.on('noche:cambiar', () => {
       if (!jugador) return;
       cambiarDeMomento(io, partidaId, noche);
     });
 
+    // Tecla M: me muero sin esperar a los lobos (para hacer pruebas)
+    socket.on('prueba:morir', () => {
+      if (!jugador) return;
+      jugador.muerto = true;
+      // Los demás reciben mis datos con muerto = true y dejan de verme
+      socket.to(partidaId).emit('jugadorMovido', jugador);
+    });
+
+    // Un lobo vota a quién atacar esta noche: { victimaId } (null = se abstiene)
+    socket.on('lobo:votar', (datos) => {
+      if (!jugador) return;
+      // Solo pueden votar los lobos vivos, y solo de noche
+      if (!noche.obtenerEsDeNoche() || noche.rolDe(socket.id) !== 'lobo' || jugador.muerto) {
+        return;
+      }
+
+      const victimaId = datos.victimaId;
+      if (victimaId !== null) {
+        // La víctima tiene que existir, estar viva y no ser un lobo
+        const victima = buscarJugador(partidaId, victimaId);
+        if (victima === null || victima.muerto || noche.rolDe(victimaId) === 'lobo') {
+          return;
+        }
+      }
+
+      noche.votar(socket.id, victimaId);
+      enviarVotosALosLobos(io, partidaId, noche);
+    });
+
+    // Chat de la partida
     socket.on('chat:enviar', (text) => {
       if (!jugador || typeof text !== 'string') return;
 

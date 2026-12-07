@@ -7,7 +7,7 @@ export const RUTA_ASSETS = '/assets/pueblo/';
 export const ZOOM = 2.5;
 
 // Zoom cuando estoy en la cama (más cerca)
-export const ZOOM_EN_CAMA = 5;
+export const ZOOM_EN_CAMA = 7;
 
 // Milisegundos que tarda la cámara en acercarse o alejarse
 export const DURACION_DEL_ZOOM = 800;
@@ -19,6 +19,8 @@ export const CASAS = ['personaje1', 'personaje2', 'personaje3', 'personaje4', 'p
 // Velocidad en píxeles por segundo
 export const VELOCIDAD_ALDEANO = 70;
 export const VELOCIDAD_LOBO = 95;
+
+export const VELOCIDAD_FANTASMA = 130;
 
 // Cada dibujo de los personajes mide 48 x 48 píxeles
 export const TAMANO_FRAME = 48;
@@ -48,6 +50,18 @@ export const MILISEGUNDOS_ENTRE_ENVIOS = 80;
 // Segundos antes de la noche en los que el pueblo se va oscureciendo (atardecer)
 export const SEGUNDOS_DE_ATARDECER = 15;
 
+// Píxeles a los que el lobo tiene que estar de la puerta de una casa para poder atacar
+export const DISTANCIA_PARA_ATACAR = 24;
+
+// Transparencia de los jugadores muertos (0 invisible, 1 normal)
+export const TRANSPARENCIA_FANTASMA = 0.4;
+
+// Color con el que se tiñe al fantasma (blanco azulado)
+export const COLOR_FANTASMA = 0xbfe6ff;
+
+// El fantasma flota: cuántos píxeles sube y cuántos milisegundos tarda en subir
+export const ALTURA_FLOTE_FANTASMA = 3;
+export const DURACION_FLOTE_FANTASMA = 900;
 // Distancias de voz en píxeles del mapa
 export const DISTANCIA_VOZ_NORMAL = 40;
 export const DISTANCIA_VOZ_MAXIMA = 200;

@@ -7,9 +7,11 @@ export const EVENTOS = {
     MOVIMIENTO_LOCAL: 'movimiento-local',       // mi jugador ha cambiado de posición o de estado
     CAMBIO_ZONA: 'cambio-zona',                 // he entrado o salido de una casa o de la plaza
     PEDIR_CAMBIO_NOCHE: 'pedir-cambio-noche',   // se ha pulsado N: hay que pedírselo al servidor
+    PEDIR_MORIR: 'pedir-morir',                 // se ha pulsado M: quiero morirme para probar
     CAMBIO_FORMA: 'cambio-forma',               // he pasado a lobo o a aldeano
     AVISO_CERCANO: 'aviso-cercano',             // tengo cerca algo que se usa con E
     ABRIR_DIALOGO: 'abrir-dialogo',             // hay que abrir la ventana del tablón o del pozo
+    VOTAR_LOBO: 'votar-lobo',                   // soy lobo y he pulsado E en una puerta: id de la víctima
 
     //De Vue a Phaser
     MI_CASA: 'red:mi-casa',                     // el servidor me ha dado casa
@@ -19,4 +21,5 @@ export const EVENTOS = {
     MOMENTO: 'red:momento',                       // el servidor dice si es de día o de noche
     TIEMPO: 'red:tiempo',                       // segundos que quedan, duración de la fase y día
     DIALOGO_CERRADO: 'dialogo-cerrado',         // se ha cerrado la ventana
+    ESTOY_MUERTO: 'red:estoy-muerto',           // los lobos me han matado: soy un fantasma
 };

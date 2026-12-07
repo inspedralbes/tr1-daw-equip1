@@ -1,6 +1,14 @@
 // Los personajes de los demás jugadores.
 // Aquí no se usa Socket.IO: los datos llegan desde Vue con game.events.
-import { CASAS, ZOOM_EN_CAMA, MILISEGUNDOS_ENTRE_ENVIOS } from './constantes.js';
+import {
+    CASAS,
+    ZOOM_EN_CAMA,
+    MILISEGUNDOS_ENTRE_ENVIOS,
+    TRANSPARENCIA_FANTASMA,
+    COLOR_FANTASMA,
+    ALTURA_FLOTE_FANTASMA,
+    DURACION_FLOTE_FANTASMA,
+} from './constantes.js';
 import { EVENTOS } from './eventos.js';
 import { ponerAspecto } from './Personajes.js';
 
@@ -11,6 +19,7 @@ export class Multijugador {
         this.escena = escena;
         this.mapa = mapa;
         this.remotos = new Map(); // id del jugador y su { grupo, sprite, nombre }
+        this.datos = {}; // la última lista de los demás, tal como llega del servidor
         this.companerosLobo = new Set();
         this.ultimoEstadoEnviado = '';
 
@@ -32,11 +41,13 @@ export class Multijugador {
     // Recibe la lista completa de los demás: { id: { id, nom, casa, x, y, dir, andando, forma, durmiendo } }
     // y deja la pantalla igual que la lista.
     sincronizar(jugadores) {
+        this.datos = jugadores;
         // Borrar los que ya no están en la lista
         for (const [id, remoto] of this.remotos) {
             const sigueEnLaLista = jugadores[id] !== undefined;
             if (!sigueEnLaLista) {
                 this.escena.tweens.killTweensOf(remoto.grupo);
+                this.escena.tweens.killTweensOf(remoto.sprite); // también el tween de flotar
                 remoto.grupo.destroy();
                 this.remotos.delete(id);
             }
@@ -56,32 +67,32 @@ export class Multijugador {
     // Crea un container con el personaje y su nombre, para moverlos juntos
 
     crear(datos) {
-            // 'personaje2' + '-Idle-D' --> da 'personaje2-Idle-D'
-            const personaje = datos.personaje || CASAS[datos.casa];
-            const sprite = this.escena.add.sprite(0, 0, personaje + '-Idle-D');
-            sprite.personaje = personaje;
+        // 'personaje2' + '-Idle-D' --> da 'personaje2-Idle-D'
+        const personaje = datos.personaje || CASAS[datos.casa];
+        const sprite = this.escena.add.sprite(0, 0, personaje + '-Idle-D');
+        sprite.personaje = personaje;
 
-            const nombre = this.escena.add.text(0, ALTURA_DEL_NOMBRE, datos.nom, {
-                fontFamily: 'sans-serif',
-                fontSize: '7px',
-                color: '#ffffff',
-                backgroundColor: '#1e2547',
-                padding: { x: 2, y: 1 },
-            });
-            nombre.setOrigin(0.5, 1);
-            nombre.setResolution(ZOOM_EN_CAMA); // se dibuja con más detalle para que con el zoom se vea nítido
-            // Si todavía no se ha movido (x es null), aparece en la puerta de su casa
-            let posicion = datos;
-            if (datos.x === null) {
-                posicion = this.mapa.spawnDeCasa(datos.casa);
-            }
-            const grupo = this.escena.add.container(posicion.x, posicion.y, [sprite, nombre]);
-
-            const remoto = { grupo: grupo, sprite: sprite, nombre: nombre };
-            this.remotos.set(datos.id, remoto);
-            return remoto;
+        const nombre = this.escena.add.text(0, ALTURA_DEL_NOMBRE, datos.nom, {
+            fontFamily: 'sans-serif',
+            fontSize: '7px',
+            color: '#ffffff',
+            backgroundColor: '#1e2547',
+            padding: { x: 2, y: 1 },
+        });
+        nombre.setOrigin(0.5, 1);
+        nombre.setResolution(ZOOM_EN_CAMA); // se dibuja con más detalle para que con el zoom se vea nítido
+        // Si todavía no se ha movido (x es null), aparece en la puerta de su casa
+        let posicion = datos;
+        if (datos.x === null) {
+            posicion = this.mapa.spawnDeCasa(datos.casa);
         }
-        // Pone el nombre, la posición, la animación y la profundidad de un jugador remoto
+        const grupo = this.escena.add.container(posicion.x, posicion.y, [sprite, nombre]);
+
+        const remoto = { grupo: grupo, sprite: sprite, nombre: nombre };
+        this.remotos.set(datos.id, remoto);
+        return remoto;
+    }
+    // Pone el nombre, la posición, la animación y la profundidad de un jugador remoto
     actualizar(remoto, datos) {
         remoto.nombre.setText(datos.nom);
         this.aplicarColorNombre(remoto, datos.id);
@@ -106,6 +117,29 @@ export class Multijugador {
             durmiendo: datos.durmiendo,
         });
 
+        // Los muertos son fantasmas: medio transparentes, teñidos de azul y flotando
+        if (datos.muerto) {
+            remoto.grupo.setAlpha(TRANSPARENCIA_FANTASMA);
+            remoto.sprite.setTint(COLOR_FANTASMA);
+
+            // El tween se crea solo una vez: si ya flota, no se crea otro
+            if (!remoto.flotando) {
+                remoto.flotando = true;
+                this.escena.tweens.add({
+                    targets: remoto.sprite,
+                    y: -ALTURA_FLOTE_FANTASMA, // el sprite sube dentro de su grupo
+                    duration: DURACION_FLOTE_FANTASMA,
+                    yoyo: true, // al llegar arriba vuelve abajo
+                    repeat: -1, // y así siempre
+                    ease: 'Sine.easeInOut', // suave al subir y al bajar
+                });
+            }
+            // Solo los fantasmas ven a los fantasmas: si yo estoy vivo no lo veo
+            remoto.grupo.setVisible(this.escena.estoyMuerto);
+        } else {
+            remoto.grupo.setAlpha(1);
+            remoto.grupo.setVisible(true);
+        }
         // El nombre no se ve si duerme ni si es de noche
         const nombreVisible = !datos.durmiendo && !this.escena.esDeNoche;
         remoto.nombre.setVisible(nombreVisible);
