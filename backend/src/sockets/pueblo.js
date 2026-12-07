@@ -1,5 +1,6 @@
 const estado = require('../state/jugadores');
 const { crearEstadoNoche } = require('../state/noche');
+const { crearServidoresIce } = require('../turnCredentials');
 
 const estadosPorPartida = new Map();
 // Reloj (setInterval) de cada partida
@@ -264,8 +265,29 @@ function registrarPueblo(io) {
         socket.to(partidaId).emit('jugadorMovido', jugadorActualizado);
       }
     });
-
+    
     // Voz: se reenvían las señales de WebRTC entre jugadores de la misma partida
+    socket.on('voice:ice-servers', (responder) => {
+      if (typeof responder !== 'function') return;
+      if (!jugador || !partidaId || !socket.data.partidaEmpezada) {
+        responder({ error: 'partida-no-activa' });
+        return;
+      }
+
+      try {
+        const iceServers = crearServidoresIce({
+          configuration: process.env.TURN_ICE_SERVERS,
+          secret: process.env.TURN_SHARED_SECRET,
+          identity: socket.id,
+        });
+        responder({ iceServers });
+      } catch (error) {
+        console.error('No se pudo crear la configuración ICE:', error.message);
+        responder({ error: 'configuracion-ice-no-valida', mensaje: error.message });
+      }
+    });
+
+    // Tecla N: salta a la siguiente fase sin esperar (para hacer pruebas)
     socket.on('voice:offer', (datos) => {
       reenviarSenal(
         'voice:offer',

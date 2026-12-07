@@ -28,6 +28,7 @@ import { Interactuables } from './Interactuables.js';
 import { Noche } from './Noche.js';
 import { Multijugador } from './Multijugador.js';
 import { dialogoDelTablon, dialogoDelPozo } from './textos.js';
+import { Votacion } from './Votacion.js';
 
 export class PuebloScene extends Phaser.Scene {
     constructor() {
@@ -50,6 +51,7 @@ export class PuebloScene extends Phaser.Scene {
         this.interactuables = new Interactuables(this, this.mapa);
         this.noche = new Noche(this, this.mapa);
         this.multijugador = new Multijugador(this, this.mapa);
+        this.votacion = new Votacion(this, this.mapa);
 
         // Estado de mi jugador
         this.jugador = null; // se crea cuando el servidor me da casa
@@ -208,6 +210,7 @@ export class PuebloScene extends Phaser.Scene {
             this.game.events.off(EVENTOS.TIEMPO, alRecibirTiempo);
             this.game.events.off(EVENTOS.ESTOY_MUERTO, alMorir);
             this.multijugador.destruir();
+            this.votacion.destruir();
         });
     }
 

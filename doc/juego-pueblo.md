@@ -37,13 +37,13 @@ distancia en el mapa: el radio máximo inicial es de 200 píxeles y el volumen e
 completo a 40 píxeles o menos. Se pueden ajustar ambos valores en
 `frontend/src/game/constantes.js`.
 
-El audio se transmite entre navegadores con WebRTC; Socket.IO solo intercambia
-la señalización. El lobby comprueba los permisos, pero detiene esas pistas; el
-flujo real de audio se obtiene al entrar en la partida. Para conexiones entre redes diferentes configura
-`VITE_WEBRTC_ICE_SERVERS` con servidores STUN/TURN antes de iniciar Vite o
-compilar el frontend. El valor debe ser una lista JSON; consulta
-`frontend/README.md`. No incluyas credenciales TURN permanentes porque la
-configuración queda visible en el navegador. El micrófono necesita HTTPS en
+El audio se transmite entre navegadores con WebRTC; Socket.IO intercambia la
+señalización y entrega la configuración ICE. El lobby comprueba los permisos,
+pero detiene esas pistas; el flujo real de audio se obtiene al entrar en la
+partida. Para conexiones entre redes diferentes configura `TURN_ICE_SERVERS`
+con URL STUN/TURN en el `.env` del servidor; consulta `frontend/README.md`.
+El backend genera credenciales TURN temporales a partir de `TURN_SHARED_SECRET`,
+por lo que no incluyas credenciales en esa lista. El micrófono necesita HTTPS en
 producción o al acceder desde otro ordenador; `localhost` suele estar permitido
 durante el desarrollo.
 

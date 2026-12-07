@@ -15,24 +15,6 @@ function describirError(error) {
     return error?.message || 'No se ha podido iniciar la voz.';
 }
 
-function obtenerServidoresIce() {
-    const configuracion = import.meta.env.VITE_WEBRTC_ICE_SERVERS;
-    if (!configuracion) {
-        return [];
-    }
-
-    let servidores;
-    try {
-        servidores = JSON.parse(configuracion);
-    } catch {
-        throw new Error('VITE_WEBRTC_ICE_SERVERS debe contener una lista JSON válida.');
-    }
-    if (!Array.isArray(servidores)) {
-        throw new Error('VITE_WEBRTC_ICE_SERVERS debe ser una lista JSON.');
-    }
-    return servidores;
-}
-
 export function useVoice(miId, jugadoresRemotos) {
     const microfonoActivo = ref(false);
     const activando = ref(false);
@@ -44,6 +26,42 @@ export function useVoice(miId, jugadoresRemotos) {
     let terminado = false;
     let posicionLocal = null;
     let escuchandoGesto = false;
+    let servidoresIce = null;
+    let solicitudServidoresIce = null;
+
+    function obtenerServidoresIce() {
+        if (servidoresIce !== null) return Promise.resolve(servidoresIce);
+        if (solicitudServidoresIce !== null) return solicitudServidoresIce;
+
+        solicitudServidoresIce = new Promise((resolve, reject) => {
+            if (!socket.connected) {
+                reject(new Error('No hay conexión con el servidor para obtener la configuración ICE.'));
+                return;
+            }
+
+            socket.timeout(5000).emit('voice:ice-servers', (error, respuesta) => {
+                if (error) {
+                    reject(new Error('El servidor no respondió a la solicitud de configuración ICE.'));
+                    return;
+                }
+                if (respuesta?.error) {
+                    reject(new Error(respuesta.mensaje || 'El servidor no pudo configurar STUN/TURN.'));
+                    return;
+                }
+                if (!Array.isArray(respuesta?.iceServers)) {
+                    reject(new Error('El servidor devolvió una configuración ICE no válida.'));
+                    return;
+                }
+                servidoresIce = respuesta.iceServers;
+                resolve(servidoresIce);
+            });
+        }).catch((error) => {
+            solicitudServidoresIce = null;
+            throw error;
+        });
+
+        return solicitudServidoresIce;
+    }
 
     function actualizarVocesRecibidas() {
         vocesRecibidas.value = [...pares.values()]
@@ -153,7 +171,7 @@ export function useVoice(miId, jugadoresRemotos) {
 
         let pc;
         try {
-            pc = new RTCPeerConnection({ iceServers: obtenerServidoresIce() });
+            pc = new RTCPeerConnection({ iceServers: servidoresIce });
         } catch (error) {
             errorVoz.value = describirError(error);
             return null;
@@ -244,6 +262,12 @@ export function useVoice(miId, jugadoresRemotos) {
 
     async function recibirOferta({ from, description }) {
         if (typeof from !== 'string' || !description) return;
+        try {
+            await obtenerServidoresIce();
+        } catch (error) {
+            errorVoz.value = describirError(error);
+            return;
+        }
         const par = crearPar(from);
         if (!par) return;
 
@@ -279,6 +303,12 @@ export function useVoice(miId, jugadoresRemotos) {
 
     async function recibirCandidato({ from, candidate }) {
         if (typeof from !== 'string' || !candidate) return;
+        try {
+            await obtenerServidoresIce();
+        } catch (error) {
+            errorVoz.value = describirError(error);
+            return;
+        }
         const par = crearPar(from);
         if (!par) return;
 
@@ -309,9 +339,16 @@ export function useVoice(miId, jugadoresRemotos) {
         }
 
         if (miId.value) {
-            for (const id of idsActuales) {
-                crearPar(id);
-            }
+            void obtenerServidoresIce()
+                .then(() => {
+                    if (terminado || !miId.value) return;
+                    for (const id of Object.keys(jugadoresRemotos.value)) {
+                        crearPar(id);
+                    }
+                })
+                .catch((error) => {
+                    errorVoz.value = describirError(error);
+                });
         }
         actualizarGanancias();
         actualizarConexiones();

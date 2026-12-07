@@ -6,6 +6,8 @@ services:
     environment:
       NODE_ENV: development
       PORT: ${BACKEND_PORT:-3000}
+      TURN_SHARED_SECRET: ${TURN_SHARED_SECRET:-}
+      TURN_ICE_SERVERS: ${TURN_ICE_SERVERS:-[]}
     ports:
       - "${BACKEND_HOST_PORT:-3000}:${BACKEND_PORT:-3000}"
     volumes:
@@ -19,7 +21,6 @@ services:
     environment:
       DOCKER_DEV: "true"
       VITE_SOCKET_URL: ${VITE_SOCKET_URL:-http://localhost:3000}
-      VITE_WEBRTC_ICE_SERVERS: ${VITE_WEBRTC_ICE_SERVERS:-}
     ports:
       - "${FRONTEND_PORT:-5173}:5173"
     volumes:

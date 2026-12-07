@@ -5,7 +5,6 @@ services:
       dockerfile: Dockerfile.prod
       args:
         VITE_SOCKET_URL: ${VITE_SOCKET_URL:-}
-        VITE_WEBRTC_ICE_SERVERS: ${VITE_WEBRTC_ICE_SERVERS:-}
       pull: true
     image: thevillage-frontend-build:24.23.0
     pull_policy: build
@@ -31,9 +30,31 @@ services:
     environment:
       NODE_ENV: production
       PORT: ${BACKEND_PORT:?Configure BACKEND_PORT in the root .env file}
+      TURN_SHARED_SECRET: ${TURN_SHARED_SECRET:?Configure TURN_SHARED_SECRET in the root .env file}
+      TURN_ICE_SERVERS: ${TURN_ICE_SERVERS:-[]}
     ports:
       - "127.0.0.1:${BACKEND_PORT:?Configure BACKEND_PORT in the root .env file}:${BACKEND_PORT:?Configure BACKEND_PORT in the root .env file}"
     depends_on:
       frontend-build:
         condition: service_completed_successfully
+    restart: unless-stopped
+
+  coturn:
+    image: coturn/coturn:4.6.2
+    command:
+      - -n
+      - --log-file=stdout
+      - --no-cli
+      - --realm=pixel-plaza
+      - --use-auth-secret
+      - --static-auth-secret=${TURN_SHARED_SECRET:?Configure TURN_SHARED_SECRET in the root .env file}
+      - --min-port=49160
+      - --max-port=49200
+      - --fingerprint
+      - --no-multicast-peers
+      - --no-loopback-peers
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+      - "49160-49200:49160-49200/udp"
     restart: unless-stopped
