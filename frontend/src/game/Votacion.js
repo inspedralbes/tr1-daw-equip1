@@ -1,10 +1,9 @@
 // La parte del juego (Phaser) de la votación:
 //  - Teletransporta a mi jugador a su sitio del octógono de la plaza y lo deja fijo.
-//  - Pone en modo espectador al jugador eliminado.
-// Los mensajes llegan directamente del servidor. El panel con los contadores está en VotacionUI.vue.
+// La muerte del más votado no se hace aquí: llega por el evento 'amanecer' y la gestiona
+// el mismo código que cuando matan los lobos (useRealtime -> PlazaView -> alMorir de PuebloScene).
+// El panel con los contadores y el desplegable está en VotacionUI.vue.
 import { socket } from '../socket.js';
-
-const TRANSPARENCIA_ESPECTADOR = 0.4;
 
 // Centro de la plaza (el pozo). Todos miran hacia aquí.
 const CENTRO = { x: 560, y: 392 };
@@ -30,18 +29,12 @@ export class Votacion {
         this.alRecibirFase = (datos) => {
             if (datos.fase === 'debate') {
                 this.irALaPlaza(datos.orden);
-            } else if (datos.fase === 'dia') {
+            } else if (datos.fase === 'noche' || datos.fase === 'dia') {
                 this.soltar();
-            }
-        };
-        this.alRecibirResultado = (datos) => {
-            if (datos.eliminado !== null) {
-                this.ponerEspectador(datos.eliminado.id);
             }
         };
 
         socket.on('votacion:fase', this.alRecibirFase);
-        socket.on('votacion:resultado', this.alRecibirResultado);
     }
 
     // "orden" es la lista de ids de los jugadores vivos. Mi posición en la lista
@@ -50,7 +43,7 @@ export class Votacion {
         const jugador = this.escena.jugador;
         const posicion = orden.indexOf(socket.id);
         if (jugador === null || posicion === -1) {
-            return; // si no estoy en la lista (espectador), me quedo donde estoy
+            return; // si no estoy en la lista (estoy muerto), me quedo donde estoy
         }
 
         const punto = PUNTOS_PLAZA[posicion];
@@ -78,7 +71,7 @@ export class Votacion {
         return dy > 0 ? 'abajo' : 'arriba';
     }
 
-    // Vuelve el día: ya me puedo mover otra vez
+    // Se acaba la votación: ya me puedo mover otra vez
     soltar() {
         if (this.estoyFijo) {
             this.escena.dialogoAbierto = false;
@@ -86,26 +79,8 @@ export class Votacion {
         }
     }
 
-    // El jugador eliminado se ve transparente, como un fantasma
-    ponerEspectador(id) {
-        const escena = this.escena;
-
-        if (id === socket.id) {
-            // Soy yo: me vuelvo transparente y atravieso las paredes para poder mirar
-            escena.jugador.setAlpha(TRANSPARENCIA_ESPECTADOR);
-            escena.etiqueta.setAlpha(TRANSPARENCIA_ESPECTADOR);
-            escena.jugador.body.checkCollision.none = true;
-        } else {
-            const remoto = escena.multijugador.remotos.get(id);
-            if (remoto !== undefined) {
-                remoto.grupo.setAlpha(TRANSPARENCIA_ESPECTADOR);
-            }
-        }
-    }
-
     // Se llama al cerrar la escena
     destruir() {
         socket.off('votacion:fase', this.alRecibirFase);
-        socket.off('votacion:resultado', this.alRecibirResultado);
     }
 }

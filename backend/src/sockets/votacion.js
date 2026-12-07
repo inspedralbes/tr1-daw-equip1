@@ -5,7 +5,7 @@
 //   aviso   -> "Serás redirigido a la plaza", 5 s
 //   debate  -> todos teletransportados a la plaza, quietos
 //   votando -> se abre el desplegable para votar
-//   resultado -> se dice quién ha sido el más votado
+//   resultado -> el más votado muere (mismo evento 'amanecer' que usan los lobos)
 //   (debate + votando + resultado = 60 s, el último minuto del día)
 //   noche   -> 30 s de espera, aquí no se hace nada (la noche ya está programada aparte)
 //
@@ -44,12 +44,19 @@ function registrarVotacion(io) {
       }
     });
 
-    // Un jugador envía su voto
+    // Un jugador envía su voto: el id del votado, o null si se abstiene
     socket.on('votacion:votar', (idVotado) => {
       const votacion = votaciones.get(partidaId);
       if (!votacion || votacion.fase !== 'votando') return;
-      if (idVotado === socket.id) return;               // no puedes votarte a ti mismo
-      if (!estado.listarJugadores(partidaId).some((j) => j.id === idVotado)) return;
+
+      const vivos = listarVivos(partidaId);
+      if (!vivos.some((j) => j.id === socket.id)) return; // un muerto no vota
+
+      // Si no se abstiene, tiene que votar a otro jugador vivo
+      if (idVotado !== null) {
+        if (idVotado === socket.id) return;               // no puedes votarte a ti mismo
+        if (!vivos.some((j) => j.id === idVotado)) return;
+      }
 
       votacion.votos.set(socket.id, idVotado);
     });
@@ -67,6 +74,11 @@ function registrarVotacion(io) {
     socket.on('player:leave', alSalir);
     socket.on('disconnect', alSalir);
   });
+}
+
+// Jugadores de la partida que no están muertos
+function listarVivos(partidaId) {
+  return estado.listarJugadores(partidaId).filter((j) => !j.muerto);
 }
 
 // Cambia de fase: avisa a todos y programa la siguiente
@@ -97,8 +109,8 @@ function avisarPlaza(io, partidaId) {
 }
 
 function irAPlaza(io, partidaId) {
-  // "orden" son los ids de los jugadores: el primero va al sitio 0, el segundo al 1...
-  const orden = estado.listarJugadores(partidaId).map((j) => j.id);
+  // "orden" son los ids de los vivos: el primero va al sitio 0, el segundo al 1...
+  const orden = listarVivos(partidaId).map((j) => j.id);
   cambiarFase(io, partidaId, 'debate', SEGUNDOS_DEBATE, { orden }, abrirVotacion);
 }
 
@@ -107,7 +119,7 @@ function abrirVotacion(io, partidaId) {
   if (!votacion) return;
 
   votacion.votos.clear();
-  const candidatos = estado.listarJugadores(partidaId).map((j) => ({ id: j.id, nom: j.nom }));
+  const candidatos = listarVivos(partidaId).map((j) => ({ id: j.id, nom: j.nom }));
   cambiarFase(io, partidaId, 'votando', SEGUNDOS_VOTO, { candidatos }, contarVotos);
 }
 
@@ -115,9 +127,12 @@ function contarVotos(io, partidaId) {
   const votacion = votaciones.get(partidaId);
   if (!votacion) return;
 
-  // Cuántos votos tiene cada jugador
+  // Cuántos votos tiene cada jugador. Las abstenciones (null) no cuentan para nadie.
   const cuenta = new Map();
   for (const idVotado of votacion.votos.values()) {
+    if (idVotado === null) {
+      continue;
+    }
     cuenta.set(idVotado, (cuenta.get(idVotado) || 0) + 1);
   }
 
@@ -135,17 +150,21 @@ function contarVotos(io, partidaId) {
     }
   }
 
-  let masVotado = null;
+  let eliminado = null;
   if (idGanador !== null && !empate) {
-    const jugador = estado.listarJugadores(partidaId).find((j) => j.id === idGanador);
+    const jugador = listarVivos(partidaId).find((j) => j.id === idGanador);
     if (jugador) {
-      // Aquí se conectará más adelante el estado de muerto
-      masVotado = { id: jugador.id, nom: jugador.nom };
+      // Igual que cuando los lobos matan en pueblo.js: se marca como muerto y se manda
+      // el evento 'amanecer' con { muerto }. El cliente (alAmanecer en useRealtime.js)
+      // ya sabe convertir a ese jugador en fantasma. "porVotacion" evita el cartel de amanecer.
+      jugador.muerto = true;
+      eliminado = { id: jugador.id, nom: jugador.nom };
+      io.to(partidaId).emit('amanecer', { muerto: eliminado, porVotacion: true });
     }
   }
 
   votacion.fase = 'resultado';
-  io.to(partidaId).emit('votacion:resultado', { masVotado });
+  io.to(partidaId).emit('votacion:resultado', { eliminado });
   votacion.temporizador = setTimeout(() => empezarNoche(io, partidaId), SEGUNDOS_RESULTADO * 1000);
 }
 

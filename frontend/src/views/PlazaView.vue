@@ -103,7 +103,11 @@ watch(tiempo, (nuevo, anterior) => {
 
 // Ha acabado la noche: cartel con el día y con quién ha muerto
 watch(amanecer, (datos) => {
-  let texto = "Amanece · Día " + tiempo.value.dia + "\n";
+  if (datos.porVotacion) {
+    return;
+  }
+  let texto = 'Amanece · Día ' + tiempo.value.dia + '\n';
+
   if (datos.muerto === null) {
     texto = texto + "Esta noche no ha muerto nadie";
   } else if (datos.muerto.id === miId.value) {
