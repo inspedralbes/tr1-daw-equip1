@@ -44,30 +44,71 @@ const crear = () => router.push('/crear')
 </script>
 
 <template>
-  <div>
-    <form @submit.prevent="unirse">
-      <input v-model="codigo" placeholder="Código" />
-      <button type="submit">Unirse</button>
-    </form>
+  <main class="rooms-screen">
+    <div class="rooms-backdrop" aria-hidden="true"></div>
+    <section class="rooms-content">
+      <form @submit.prevent="unirse">
+        <input v-model="codigo" placeholder="Código" />
+        <button type="submit">Unirse</button>
+      </form>
 
-    <h2>Partidas públicas</h2>
+      <h2>Partidas públicas</h2>
 
-    <p v-if="partidasPublicas.length === 0">No hay partidas públicas disponibles</p>
+      <p v-if="partidasPublicas.length === 0">No hay partidas públicas disponibles</p>
 
-    <ul v-else>
-      <li v-for="p in partidasPublicas" :key="p.id">
-        <button
-          :disabled="contarJugadores(p) >= p.max"
-          @click="entrar(p.id)"
-        >
-          {{ p.titulo }} ({{ contarJugadores(p) }}/{{ p.max }})
-          <span v-if="nombresJugadores(p)"> · {{ nombresJugadores(p) }}</span>
-        </button>
-      </li>
-    </ul>
+      <ul v-else>
+        <li v-for="p in partidasPublicas" :key="p.id">
+          <button
+            :disabled="contarJugadores(p) >= p.max"
+            @click="entrar(p.id)"
+          >
+            {{ p.titulo }} ({{ contarJugadores(p) }}/{{ p.max }})
+            <span v-if="nombresJugadores(p)"> · {{ nombresJugadores(p) }}</span>
+          </button>
+        </li>
+      </ul>
 
-    <div>
-      <button @click="crear">Crear</button>
-    </div>
-  </div>
+      <div>
+        <button @click="crear">Crear</button>
+      </div>
+    </section>
+  </main>
 </template>
+
+<style scoped>
+.rooms-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 24px;
+  color: #f7f5ec;
+  isolation: isolate;
+}
+
+.rooms-backdrop {
+  position: fixed;
+  z-index: -2;
+  inset: -12px;
+  background: url('/assets/pueblo/fondo-salas.png') center / cover;
+  filter: blur(2px) brightness(0.72) saturate(0.78);
+  transform: scale(1.025);
+}
+
+.rooms-screen::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: rgba(27, 33, 59, 0.32);
+  content: '';
+}
+
+.rooms-content {
+  position: relative;
+  z-index: 0;
+  width: min(100%, 760px);
+  text-shadow: 1px 2px #1b213b;
+}
+</style>
