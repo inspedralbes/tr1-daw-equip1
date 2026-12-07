@@ -18,6 +18,9 @@ import {
   DURACION_FLOTE_FANTASMA,
   PIES_ALDEANO,
   TAMANO_FRAME,
+  ESTILO_NOMBRE,
+  COLOR_MI_NOMBRE,
+  COLOR_NOMBRE_LOBO,
 } from "./constantes.js";
 import { EVENTOS } from "./eventos.js";
 import { estaDentroDeLaZona } from "./tiled.js";
@@ -184,7 +187,7 @@ export class PuebloScene extends Phaser.Scene {
       this.miRol = datos.rol;
       this.numeroDeLobo = datos.numeroDeLobo;
       if (this.etiqueta !== null) {
-        this.etiqueta.setColor(this.miRol === "lobo" ? "#ff4d4d" : "#ffe88c");
+        this.etiqueta.setColor(this.colorDeMiNombre());
       }
       this.aplicarMomento();
     };
@@ -218,6 +221,14 @@ export class PuebloScene extends Phaser.Scene {
     });
   }
 
+  // Color de mi nombre: rojo si soy lobo, dorado si soy aldeano
+  colorDeMiNombre() {
+    if (this.miRol === "lobo") {
+      return COLOR_NOMBRE_LOBO;
+    }
+    return COLOR_MI_NOMBRE;
+  }
+
   // Crea mi personaje en la puerta de mi casa
   crearMiJugador(numeroDeCasa, nom, personajeElegido) {
     if (this.jugador !== null) {
@@ -245,17 +256,11 @@ export class PuebloScene extends Phaser.Scene {
     this.jugador.setCollideWorldBounds(true); // no sale del mapa
     this.physics.add.collider(this.jugador, this.mapa.paredes);
 
-    this.etiqueta = this.add.text(inicio.x, inicio.y, nom + " (tú)", {
-      fontFamily: "Arial, sans-serif",
-      fontSize: "12px",
-      color: this.miRol === "lobo" ? "#ff4d4d" : "#ffe88c",
-      backgroundColor: "#1e2547",
-      padding: { x: 2, y: 1 },
-    });
+    this.etiqueta = this.add.text(inicio.x, inicio.y, nom, ESTILO_NOMBRE);
+    this.etiqueta.setColor(this.colorDeMiNombre());
     this.etiqueta.setOrigin(0.5, 1);
-    this.etiqueta.setResolution(ZOOM);
-    this.etiqueta.setOrigin(0.5, 1);
-    this.etiqueta.setScale(0.5); // texto grande reducido a la mitad para que con el zoom se vea nítido.
+    this.etiqueta.setResolution(ZOOM_EN_CAMA); // se dibuja con más detalle para que con el zoom se vea nítido
+    this.etiqueta.setScale(0.5); // letra grande reducida a la mitad: con el zoom queda fina
 
     // 1: la cámara va pegada al jugador (con menos de 1 tiembla al moverse)
     this.cameras.main.startFollow(this.jugador, true, 1, 1);
@@ -280,6 +285,7 @@ export class PuebloScene extends Phaser.Scene {
 
   moverMiJugador() {
     const jugador = this.jugador;
+    this.etiqueta.setPosition(jugador.x, jugador.y - 28);
 
     // En la cama no se mueve
     if (this.enCama) {
