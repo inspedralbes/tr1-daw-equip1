@@ -141,4 +141,132 @@ async function crearPartida() {
   font-size: clamp(18px, 4vw, 26px);
   text-shadow: 2px 2px 0 var(--sand);
 }
+
+.create-heading > p:last-child {
+  margin-top: 8px;
+  color: #66523e;
+  font-size: 17px;
+}
+
+.create-form {
+  display: grid;
+  gap: 18px;
+}
+
+.create-field {
+  display: grid;
+  gap: 7px;
+}
+
+.create-field label {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.create-field input,
+.create-field select {
+  box-sizing: border-box;
+  width: 100%;
+  height: 56px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: #e8dcc1;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.create-field input::placeholder {
+  color: #756a5b;
+}
+
+.create-field input:focus-visible,
+.create-field select:focus-visible,
+.create-submit:focus-visible {
+  outline: 3px solid var(--sand);
+  outline-offset: 3px;
+}
+
+.create-code {
+  padding: 12px 14px;
+  border: 2px solid var(--wood);
+  background: #eee5d0;
+  color: #66523e;
+}
+
+.create-code p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.create-code strong {
+  padding: 4px 10px;
+  border: 2px solid var(--ink);
+  background: var(--cream);
+  box-shadow: 2px 2px 0 var(--wood);
+  color: var(--ink);
+  font-size: 20px;
+  letter-spacing: 0.12em;
+}
+
+.create-submit {
+  justify-self: center;
+  min-width: 210px;
+  margin-top: 8px;
+  padding: 11px 20px;
+  border: 3px solid var(--ink);
+  background: var(--brick);
+  box-shadow: 0 4px 0 var(--ink);
+  color: var(--cream);
+  cursor: pointer;
+  font: inherit;
+  font-size: 19px;
+  font-weight: 600;
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+
+.create-submit:hover {
+  filter: brightness(1.1);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--ink);
+}
+
+.create-submit:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+@media (max-width: 520px) {
+  .create-screen {
+    align-items: start;
+    padding: 20px 14px;
+  }
+
+  .create-panel {
+    padding: 24px 18px;
+    border-width: 6px;
+  }
+
+  .create-code p {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .create-submit {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .create-submit {
+    transition: none;
+  }
+}
 </style>
