@@ -122,6 +122,7 @@ test('eventos de partidas', async (t) => {
         titulo: publica.titulo,
         tipo: 'publica',
         max: 6,
+        empezada: false,
         jugadores: ['Jugador'],
       },
     ])
@@ -162,6 +163,7 @@ test('eventos de partidas', async (t) => {
     const io = new FakeIO()
     const anfitrion = conectar(io, 'anfitrion-start')
     const visitante = conectar(io, 'visitante-start')
+    const espectador = conectar(io, 'espectador-start')
     const sala = crear(anfitrion)
     emitirRespuesta(visitante, 'partidas:unirse', { id: sala.id }, 'Visitante')
 
@@ -183,6 +185,28 @@ test('eventos de partidas', async (t) => {
     assert.deepEqual(emitirRespuesta(anfitrion, 'partidas:comenzar'), { ok: true })
     assert.equal(anfitrion.data.partidaEmpezada, true)
     assert.equal(visitante.data.partidaEmpezada, true)
+    const listaEnJuego = io.events
+      .filter((event) => event.event === 'partidas:lista')
+      .at(-1).args[0]
+    assert.deepEqual(listaEnJuego, [
+      {
+        id: sala.id,
+        titulo: sala.titulo,
+        tipo: 'publica',
+        max: sala.max,
+        empezada: true,
+        jugadores: ['Jugador', 'Visitante'],
+      },
+    ])
+    assert.deepEqual(
+      emitirRespuesta(
+        espectador,
+        'partidas:unirse',
+        { id: sala.id },
+        'Espectador',
+      ),
+      { error: 'La partida ya ha comenzado' },
+    )
     const asignaciones = io.events.filter(
       (event) => event.event === 'partida:rolAsignado',
     )
@@ -197,6 +221,7 @@ test('eventos de partidas', async (t) => {
       io.events.some((event) => event.event === 'sala:comenzada'),
     )
 
+    espectador.trigger('disconnect')
     visitante.trigger('disconnect')
     anfitrion.trigger('disconnect')
   })

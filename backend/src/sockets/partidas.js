@@ -40,12 +40,13 @@ function repartirRoles(partida, io) {
 
 function listaPublica() {
     return partidas
-        .filter(p => p.tipo === "publica" && !p.empezada)
+        .filter(p => p.tipo === "publica")
         .map(p => ({
             id: p.id,
             titulo: p.titulo,
             tipo: p.tipo,
             max: p.max,
+            empezada: p.empezada,
             jugadores: p.jugadores.map(jugador => jugador.nom)
         }))
 }
