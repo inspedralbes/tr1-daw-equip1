@@ -27,6 +27,10 @@ function jugadorConSkin(skin) {
   return store.salaActual.jugadores.find(j => j.skin === skin)
 }
 
+function nombrePersonaje(skin) {
+  return skin.replace('personaje', 'Personaje ')
+}
+
 async function elegirSkin(skin) {
   errorSkin.value = ''
   seleccionando.value = true
@@ -84,9 +88,9 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
         No se ha podido acceder a la cámara ni al micrófono. Podrás seguir en la sala, pero no podrás usar esos dispositivos.
       </p>
 
-      <h2>Elige tu personaje</h2>
-      <p>Los personajes elegidos por otros jugadores no están disponibles.</p>
-      <p v-if="errorSkin" role="alert">{{ errorSkin }}</p>
+      <h2 class="skin-heading">Elige tu personaje</h2>
+      <p class="skin-description">Los personajes elegidos por otros jugadores no están disponibles.</p>
+      <p v-if="errorSkin" class="lobby-alert" role="alert">{{ errorSkin }}</p>
       <div class="skins">
         <button
           v-for="skin in store.salaActual.skinsDisponibles"
@@ -97,14 +101,17 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
           @click="elegirSkin(skin)"
         >
           <span class="retrato">
-            <img :src="`/assets/pueblo/personajes/${skin}/D_Idle.png`" :alt="skin" />
+            <img
+              :src="`/assets/pueblo/personajes/${skin}/D_Idle.png`"
+              :alt="nombrePersonaje(skin)"
+            />
           </span>
-          <span>{{ skin.charAt(0).toUpperCase() + skin.slice(1) }}</span>
-          <small v-if="miJugador?.skin === skin">Tu personaje</small>
-          <small v-else-if="jugadorConSkin(skin)">
+          <span class="skin-name">{{ nombrePersonaje(skin) }}</span>
+          <small v-if="miJugador?.skin === skin" class="skin-state">Tu personaje</small>
+          <small v-else-if="jugadorConSkin(skin)" class="skin-state">
             Elegido por {{ jugadorConSkin(skin).nom }}
           </small>
-          <small v-else>Disponible</small>
+          <small v-else class="skin-state">Disponible</small>
         </button>
       </div>
 
@@ -259,28 +266,63 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 .button-start { background: var(--brick); }
 .button-leave { background: var(--wood); }
 
+.skin-heading {
+  margin-bottom: 4px;
+  color: var(--cream);
+  text-shadow: 2px 2px 2px var(--ink);
+}
+
+.skin-description {
+  margin-bottom: 12px;
+  color: var(--cream);
+  text-shadow: 1px 2px var(--ink);
+}
+
 .skins {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 12px;
   margin: 1rem 0;
 }
 
 .skin {
   display: grid;
   justify-items: center;
-  gap: 0.25rem;
-  min-width: 6rem;
-  padding: 0.5rem;
+  align-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 142px;
+  padding: 10px 6px;
+  border: 5px solid var(--wood);
+  outline: 2px solid var(--ink);
+  background: #e8dcc1;
+  box-shadow: inset 0 0 0 3px #ead9b5, inset 0 0 0 5px var(--sand), 0 4px 0 var(--ink);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.skin:not(:disabled):hover {
+  transform: translateY(-2px);
+  background: var(--cream);
 }
 
 .skin:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  filter: grayscale(0.7);
+  opacity: 0.62;
 }
 
 .skin.elegida {
-  outline: 2px solid #42b983;
+  border-color: var(--forest);
+  background: #f0e5cc;
+  box-shadow: inset 0 0 0 3px var(--sand), inset 0 0 0 5px var(--forest), 0 4px 0 var(--ink);
+}
+
+.skin:focus-visible {
+  outline: 3px solid var(--sand);
+  outline-offset: 3px;
 }
 
 .retrato {
@@ -294,5 +336,23 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
   width: auto;
   height: 48px;
   max-width: none;
+}
+
+.skin-name,
+.skin-state {
+  display: block;
+  width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.skin-name {
+  font-weight: 600;
+}
+
+.skin-state {
+  color: #66523e;
+  font-size: 12px;
 }
 </style>
