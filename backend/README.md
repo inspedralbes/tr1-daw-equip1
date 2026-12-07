@@ -11,6 +11,11 @@ npm start
 
 En desenvolupament, executa `npm run dev`. El servidor escolta al port `3000` per defecte; es pot canviar amb la variable d'entorn `PORT`.
 
+## Proves
+
+Executa `npm test` des de `backend/` per provar els esdeveniments de les partides
+i l'estat dels jugadors i de la nit.
+
 ## Selecció de skins al lobby
 
 Cada sala publica `skinsDisponibles` con las skins `personaje1`, `personaje2`,

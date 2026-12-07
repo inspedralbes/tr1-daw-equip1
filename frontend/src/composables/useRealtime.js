@@ -3,8 +3,10 @@
 import { ref, shallowRef } from 'vue';
 import { socket as salaSocket } from '@/socket';
 import { MILISEGUNDOS_ENTRE_ENVIOS } from '@/game/constantes.js';
+import { useChatStore } from '@/stores/chat';
 
 export function useRealtime() {
+    const tiempo = ref(null); // { segundos, duracion, esDeNoche, dia }: llega cada segundo
     const estadoRed = ref('Sin conectar'); // texto que se muestra en el panel
     const miId = ref(null);
     const miCasa = ref(null); // número de casa, de 0 a 7
@@ -12,6 +14,7 @@ export function useRealtime() {
     const miRol = ref(null); // { rol: 'lobo' o 'aldeano', numeroDeLobo }
     const esDeNoche = ref(false);
     const companerosLobo = shallowRef([]);
+    const chat = useChatStore();
 
     // Los demás jugadores: { id: { id, nom, casa, x, y, dir, andando, forma, durmiendo } }
     // Con shallowRef, Vue solo detecta el cambio si se cambia el objeto entero. Por eso se hacen copias.
@@ -61,9 +64,13 @@ export function useRealtime() {
         // Un jugador ha entrado o se ha movido
         const alRecibirJugador = (jugador) => guardarJugador(jugador);
 
+        const alRecibirTiempo = (datos) => {
+            tiempo.value = datos;
+        };
+
         // Un jugador se ha ido
         const alSalirJugador = (id) => {
-            const copia = {...jugadoresRemotos.value };
+            const copia = { ...jugadoresRemotos.value };
             delete copia[id];
             jugadoresRemotos.value = copia;
         };
@@ -81,6 +88,11 @@ export function useRealtime() {
         // Llega a todos: si ahora es de día o de noche
         const alRecibirMomento = (datos) => {
             esDeNoche.value = datos.esDeNoche;
+        };
+
+        // Llega a todos los de mi partida: un mensaje del chat
+        const alRecibirMensaje = (mensaje) => {
+            chat.afegirMissatge(mensaje);
         };
 
         const alLlenarseSala = () => {
@@ -107,6 +119,8 @@ export function useRealtime() {
             salaLlena: alLlenarseSala,
             personajeNoDisponible: alNoDisponible,
             entradaRechazada: alRechazarEntrada,
+            'chat:mensaje': alRecibirMensaje,
+            tiempo: alRecibirTiempo,
         };
         for (const [evento, manejador] of Object.entries(manejadores)) {
             socket.on(evento, manejador);
@@ -121,7 +135,7 @@ export function useRealtime() {
         if (jugador === null || jugador.id === miId.value) {
             return;
         }
-        const copia = {...jugadoresRemotos.value };
+        const copia = { ...jugadoresRemotos.value };
         copia[jugador.id] = jugador;
         jugadoresRemotos.value = copia;
     }
@@ -155,6 +169,14 @@ export function useRealtime() {
         socket.emit('noche:cambiar');
     }
 
+    function enviarMensaje(text) {
+        if (socket === null || !socket.connected) {
+            return;
+        }
+        socket.emit('chat:enviar', text);
+    }
+    
+
     function desconectar() {
         clearTimeout(temporizador);
         if (socket !== null) {
@@ -167,7 +189,7 @@ export function useRealtime() {
         }
     }
 
-    return {
+        return {
         estadoRed,
         miId,
         miCasa,
@@ -176,9 +198,11 @@ export function useRealtime() {
         esDeNoche,
         companerosLobo,
         jugadoresRemotos,
+        tiempo,
         conectar,
         enviarMovimiento,
         pedirCambioDeMomento,
+        enviarMensaje,
         desconectar,
     };
 }

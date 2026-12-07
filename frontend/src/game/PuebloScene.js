@@ -5,6 +5,7 @@ import {
     RUTA_ASSETS,
     CASAS,
     ZOOM,
+    SEGUNDOS_DE_ATARDECER,
     ZOOM_EN_CAMA,
     DURACION_DEL_ZOOM,
     VELOCIDAD_ALDEANO,
@@ -134,26 +135,33 @@ export class PuebloScene extends Phaser.Scene {
     }
 
     prepararTeclado() {
-            this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,N');
+        this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,N');
 
-            this.teclas.E.on('down', () => {
-                this.usarInteractuable();
+        this.teclas.E.on('down', () => {
+            this.usarInteractuable();
 
-            });
+        });
 
-            //'down' salta una vez cada vez que se pulsa la tecla
-            this.teclas.N.on('down', () => {
-                if (!this.dialogoAbierto) {
-                    this.game.events.emit(EVENTOS.PEDIR_CAMBIO_NOCHE);
-                }
-            });
-        }
-        // Mensajes que llegan desde Vue
+        //'down' salta una vez cada vez que se pulsa la tecla
+        this.teclas.N.on('down', () => {
+            if (!this.dialogoAbierto) {
+                this.game.events.emit(EVENTOS.PEDIR_CAMBIO_NOCHE);
+            }
+        });
+    }
+    // Mensajes que llegan desde Vue
     escucharAVue() {
         // Las funciones se guardan en variables para poder quitarlas con off()
         const alRecibirMiCasa = (datos) => {
             this.crearMiJugador(datos.casa, datos.nom, datos.personaje);
         };
+
+        // Llega cada segundo desde el servidor: { segundos, duracion, esDeNoche, dia }
+        const alRecibirTiempo = (datos) => {
+            this.diaActual = datos.dia;   // el pozo da la pista de este día
+            this.noche.ponerOscuridad(this.calcularOscuridad(datos));
+        };
+
         const alRecibirMiRol = (datos) => {
             this.miRol = datos.rol;
             this.numeroDeLobo = datos.numeroDeLobo;
@@ -176,6 +184,7 @@ export class PuebloScene extends Phaser.Scene {
         this.game.events.on(EVENTOS.MI_ROL, alRecibirMiRol);
         this.game.events.on(EVENTOS.MOMENTO, alRecibirMomento);
         this.game.events.on(EVENTOS.DIALOGO_CERRADO, alCerrarDialogo);
+        this.game.events.on(EVENTOS.TIEMPO, alRecibirTiempo);
 
         // Al cerrar la escena se dejan de escuchar los mensajes
         this.events.once('shutdown', () => {
@@ -183,6 +192,7 @@ export class PuebloScene extends Phaser.Scene {
             this.game.events.off(EVENTOS.MI_ROL, alRecibirMiRol);
             this.game.events.off(EVENTOS.MOMENTO, alRecibirMomento);
             this.game.events.off(EVENTOS.DIALOGO_CERRADO, alCerrarDialogo);
+            this.game.events.off(EVENTOS.TIEMPO, alRecibirTiempo);
             this.multijugador.destruir();
             this.votacion.destruir();
         });
@@ -190,41 +200,41 @@ export class PuebloScene extends Phaser.Scene {
 
     // Crea mi personaje en la puerta de mi casa
     crearMiJugador(numeroDeCasa, nom, personajeElegido) {
-            if (this.jugador !== null) {
-                return;
-            }
-            this.miCasa = numeroDeCasa;
-            const inicio = this.mapa.spawnDeCasa(numeroDeCasa);
-            const personaje = personajeElegido || CASAS[numeroDeCasa];
-
-            //Sprite con física para poder moverlo y que choque
-            this.jugador = this.physics.add.sprite(inicio.x, inicio.y, personaje + '-Idle-D');
-            this.jugador.personaje = personaje;
-            this.jugador.direccion = 'abajo';
-            this.jugador.forma = 'aldeano';
-            ponerAspecto(this.jugador, { forma: 'aldeano', direccion: 'abajo', andando: false, durmiendo: false });
-            this.jugador.setCollideWorldBounds(true); // no sale del mapa
-            this.physics.add.collider(this.jugador, this.mapa.paredes);
-
-            this.etiqueta = this.add.text(inicio.x, inicio.y, nom + ' (tú)', {
-                fontFamily: 'sans-serif',
-                fontSize: '12px',
-                color: this.miRol === 'lobo' ? '#ff4d4d' : '#ffe88c',
-                backgroundColor: '#1e2547',
-                padding: { x: 2, y: 1 },
-            });
-            this.etiqueta.setOrigin(0.5, 1);
-            this.etiqueta.setResolution(ZOOM);
-            this.etiqueta.setOrigin(0.5, 1);
-            this.etiqueta.setScale(0.5); // texto grande reducido a la mitad para que con el zoom se vea nítido.
-
-            // 1: la cámara va pegada al jugador (con menos de 1 tiembla al moverse)
-            this.cameras.main.startFollow(this.jugador, true, 1, 1);
-
-            //Si he entrado de noche, voy directamente a la cama
-            this.aplicarMomento();
+        if (this.jugador !== null) {
+            return;
         }
-        // Se ejecuta unas 60 veces por segundo
+        this.miCasa = numeroDeCasa;
+        const inicio = this.mapa.spawnDeCasa(numeroDeCasa);
+        const personaje = personajeElegido || CASAS[numeroDeCasa];
+
+        //Sprite con física para poder moverlo y que choque
+        this.jugador = this.physics.add.sprite(inicio.x, inicio.y, personaje + '-Idle-D');
+        this.jugador.personaje = personaje;
+        this.jugador.direccion = 'abajo';
+        this.jugador.forma = 'aldeano';
+        ponerAspecto(this.jugador, { forma: 'aldeano', direccion: 'abajo', andando: false, durmiendo: false });
+        this.jugador.setCollideWorldBounds(true); // no sale del mapa
+        this.physics.add.collider(this.jugador, this.mapa.paredes);
+
+        this.etiqueta = this.add.text(inicio.x, inicio.y, nom + ' (tú)', {
+            fontFamily: 'Arial, sans-serif',
+            fontSize: '12px',
+            color: this.miRol === 'lobo' ? '#ff4d4d' : '#ffe88c',
+            backgroundColor: '#1e2547',
+            padding: { x: 2, y: 1 },
+        });
+        this.etiqueta.setOrigin(0.5, 1);
+        this.etiqueta.setResolution(ZOOM);
+        this.etiqueta.setOrigin(0.5, 1);
+        this.etiqueta.setScale(0.5); // texto grande reducido a la mitad para que con el zoom se vea nítido.
+
+        // 1: la cámara va pegada al jugador (con menos de 1 tiembla al moverse)
+        this.cameras.main.startFollow(this.jugador, true, 1, 1);
+
+        //Si he entrado de noche, voy directamente a la cama
+        this.aplicarMomento();
+    }
+    // Se ejecuta unas 60 veces por segundo
     update() {
         if (this.jugador === null) {
             return;
@@ -239,70 +249,70 @@ export class PuebloScene extends Phaser.Scene {
     }
 
     moverMiJugador() {
-            const jugador = this.jugador;
+        const jugador = this.jugador;
 
-            // En la cama no se mueve
-            if (this.enCama) {
-                jugador.setDepth(jugador.y + 20);
-                return;
-            }
-
-            // Teclas pulsadas: -1 izquierda o arriba, 1 derecha o abajo, 0 nada
-            let x = 0;
-            let y = 0;
-            if (!this.dialogoAbierto) {
-                if (this.teclas.A.isDown || this.teclas.LEFT.isDown) {
-                    x = -1;
-                }
-                if (this.teclas.D.isDown || this.teclas.RIGHT.isDown) {
-                    x = 1;
-                }
-                if (this.teclas.W.isDown || this.teclas.UP.isDown) {
-                    y = -1;
-                }
-                if (this.teclas.S.isDown || this.teclas.DOWN.isDown) {
-                    y = 1;
-                }
-            }
-
-            // normalize() hace que en diagonal no vaya más rápido
-            let rapidez = VELOCIDAD_ALDEANO;
-            if (jugador.forma === 'lobo') {
-                rapidez = VELOCIDAD_LOBO;
-            }
-            const velocidad = new Phaser.Math.Vector2(x, y);
-            velocidad.normalize();
-            velocidad.scale(rapidez);
-            jugador.setVelocity(velocidad.x, velocidad.y);
-
-            // Dirección a la que mira. Si está quieto, mantiene la última.
-            const andando = x !== 0 || y !== 0;
-            if (andando) {
-                if (Math.abs(x) > Math.abs(y)) {
-                    if (x > 0) {
-                        jugador.direccion = 'derecha';
-                    } else {
-                        jugador.direccion = 'izquierda';
-                    }
-                } else {
-                    if (y > 0) {
-                        jugador.direccion = 'abajo';
-                    } else {
-                        jugador.direccion = 'arriba';
-                    }
-                }
-            }
-
-            ponerAspecto(jugador, { forma: jugador.forma, direccion: jugador.direccion, andando: andando, durmiendo: false });
-
-            // Más abajo en el mapa = se dibuja delante
-            jugador.setDepth(jugador.y);
-
-            // El nombre va encima de la cabeza
-            this.etiqueta.setPosition(jugador.x, jugador.y - 34);
-            this.etiqueta.setDepth(jugador.y + 1);
+        // En la cama no se mueve
+        if (this.enCama) {
+            jugador.setDepth(jugador.y + 20);
+            return;
         }
-        // Resalta el tablón o el pozo si estoy cerca y avisa a Vue del texto del aviso
+
+        // Teclas pulsadas: -1 izquierda o arriba, 1 derecha o abajo, 0 nada
+        let x = 0;
+        let y = 0;
+        if (!this.dialogoAbierto) {
+            if (this.teclas.A.isDown || this.teclas.LEFT.isDown) {
+                x = -1;
+            }
+            if (this.teclas.D.isDown || this.teclas.RIGHT.isDown) {
+                x = 1;
+            }
+            if (this.teclas.W.isDown || this.teclas.UP.isDown) {
+                y = -1;
+            }
+            if (this.teclas.S.isDown || this.teclas.DOWN.isDown) {
+                y = 1;
+            }
+        }
+
+        // normalize() hace que en diagonal no vaya más rápido
+        let rapidez = VELOCIDAD_ALDEANO;
+        if (jugador.forma === 'lobo') {
+            rapidez = VELOCIDAD_LOBO;
+        }
+        const velocidad = new Phaser.Math.Vector2(x, y);
+        velocidad.normalize();
+        velocidad.scale(rapidez);
+        jugador.setVelocity(velocidad.x, velocidad.y);
+
+        // Dirección a la que mira. Si está quieto, mantiene la última.
+        const andando = x !== 0 || y !== 0;
+        if (andando) {
+            if (Math.abs(x) > Math.abs(y)) {
+                if (x > 0) {
+                    jugador.direccion = 'derecha';
+                } else {
+                    jugador.direccion = 'izquierda';
+                }
+            } else {
+                if (y > 0) {
+                    jugador.direccion = 'abajo';
+                } else {
+                    jugador.direccion = 'arriba';
+                }
+            }
+        }
+
+        ponerAspecto(jugador, { forma: jugador.forma, direccion: jugador.direccion, andando: andando, durmiendo: false });
+
+        // Más abajo en el mapa = se dibuja delante
+        jugador.setDepth(jugador.y);
+
+        // El nombre va encima de la cabeza
+        this.etiqueta.setPosition(jugador.x, jugador.y - 34);
+        this.etiqueta.setDepth(jugador.y + 1);
+    }
+    // Resalta el tablón o el pozo si estoy cerca y avisa a Vue del texto del aviso
     comprobarInteractuables() {
         const cercano = this.interactuables.cercanoA(this.jugador.x, this.jugador.y);
         this.interactuables.resaltar(cercano);
@@ -366,19 +376,32 @@ export class PuebloScene extends Phaser.Scene {
 
     // Mira en qué zona estoy y avisa a Vue cuando cambia
     comprobarZona() {
-            let zonaActual = 'exterior';
-            for (const zona of this.mapa.zonas) {
-                if (estaDentroDeLaZona(this.jugador.x, this.jugador.y, zona)) {
-                    zonaActual = zona.name;
-                }
-            }
-            if (zonaActual !== this.zonaAnterior) {
-                this.zonaAnterior = zonaActual;
-                this.game.events.emit(EVENTOS.CAMBIO_ZONA, zonaActual);
+        let zonaActual = 'exterior';
+        for (const zona of this.mapa.zonas) {
+            if (estaDentroDeLaZona(this.jugador.x, this.jugador.y, zona)) {
+                zonaActual = zona.name;
             }
         }
-        // Pone el día o la noche que ha dicho el servidor y coloca a mi jugador:
-        // de noche, el lobo va a la plaza y el aldeano a la cama; de día, todos a su puerta.
+        if (zonaActual !== this.zonaAnterior) {
+            this.zonaAnterior = zonaActual;
+            this.game.events.emit(EVENTOS.CAMBIO_ZONA, zonaActual);
+        }
+    }
+
+    // Oscuridad del pueblo, de 0 a 1: de noche 1; de día 0, salvo en el atardecer,
+    // que va subiendo de 0 a 1 en los últimos SEGUNDOS_DE_ATARDECER segundos.
+    calcularOscuridad(tiempo) {
+        if (tiempo.esDeNoche) {
+            return 1;
+        }
+        if (tiempo.segundos > SEGUNDOS_DE_ATARDECER) {
+            return 0;
+        }
+        return 1 - tiempo.segundos / SEGUNDOS_DE_ATARDECER;
+    }
+
+    // Pone el día o la noche que ha dicho el servidor y coloca a mi jugador:
+    // de noche, el lobo va a la plaza y el aldeano a la cama; de día, todos a su puerta.
     aplicarMomento() {
         this.noche.ponerNoche(this.esDeNoche);
         // De noche no se ven los nombres de los demás

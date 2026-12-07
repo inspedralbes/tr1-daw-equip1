@@ -97,6 +97,7 @@ onBeforeUnmount(() => {
     <p class="ayuda-teclas">E / Enter: siguiente · Esc: cerrar</p>
   </div>
 </template>
+
 <style scoped>
 .dialogo {
   position: absolute;

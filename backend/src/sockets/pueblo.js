@@ -3,6 +3,9 @@ const { crearEstadoNoche } = require('../state/noche');
 
 const estadosPorPartida = new Map();
 
+// Reloj (setInterval) de cada partida
+const relojesPorPartida = new Map();
+
 function emitirCompanerosLobo(io, partidaId) {
   const lobos = estado.listarJugadores(partidaId).filter(({ id }) => {
     const socket = io.sockets.sockets.get(id);
@@ -26,11 +29,80 @@ function obtenerEstadoNoche(partidaId) {
   return noche;
 }
 
+// Cambia de día a noche o al revés y avisa a todos los de la partida.
+function cambiarDeMomento(io, partidaId, noche) {
+  const esDeNoche = noche.cambiarMomento();
+  io.to(partidaId).emit('momento', { esDeNoche });
+  io.to(partidaId).emit('tiempo', noche.obtenerTiempo());
+}
+
+// Empieza la cuenta atrás de una partida: cada segundo resta 1 y avisa a todos.
+// Cuando llega a 0, cambia de día a noche o al revés.
+function empezarReloj(io, partidaId, noche) {
+  // Si ya tiene reloj, no se crea otro
+  if (relojesPorPartida.has(partidaId)) {
+    return;
+  }
+
+  const reloj = setInterval(() => {
+    const segundos = noche.restarSegundo();
+    if (segundos <= 0) {
+      cambiarDeMomento(io, partidaId, noche);
+    } else {
+      io.to(partidaId).emit('tiempo', noche.obtenerTiempo());
+    }
+  }, 1000);
+
+  relojesPorPartida.set(partidaId, reloj);
+}
+
+// Para la cuenta atrás de una partida (cuando ya no queda nadie)
+function pararReloj(partidaId) {
+  const reloj = relojesPorPartida.get(partidaId);
+  if (reloj) {
+    clearInterval(reloj);
+    relojesPorPartida.delete(partidaId);
+  }
+}
+
+function describirSenalValida(descripcion, tipo) {
+  return (
+    descripcion !== null &&
+    typeof descripcion === 'object' &&
+    descripcion.type === tipo &&
+    typeof descripcion.sdp === 'string' &&
+    descripcion.sdp.length > 0 &&
+    descripcion.sdp.length <= 100_000
+  );
+}
+
 function registrarPueblo(io) {
   io.on('connection', (socket) => {
     let jugador = null;
     let partidaId = null;
     let noche = null;
+
+    function reenviarSenal(evento, datos, validar) {
+      const destinoId = datos?.to;
+      const destino = typeof destinoId === 'string' && destinoId.length <= 128
+        ? io.sockets.sockets.get(destinoId)
+        : null;
+      const destinoActivo = destino &&
+        jugador &&
+        partidaId &&
+        socket.data.partidaEmpezada &&
+        destino.data.partidaEmpezada &&
+        String(destino.data.partidaId) === partidaId &&
+        estado.listarJugadores(partidaId).some(({ id }) => id === destinoId);
+
+      if (!destinoActivo || !validar(datos)) {
+        socket.emit('voice:error', { codigo: 'senal-no-valida' });
+        return;
+      }
+
+      const { to, ...senal } = datos;
+      destino.emit(evento, { from: socket.id, ...senal });
+    }
 
     function quitarJugador() {
       if (!jugador) return;
@@ -43,6 +115,7 @@ function registrarPueblo(io) {
 
       if (estado.contarJugadores(idPartida) === 0) {
         estadosPorPartida.delete(idPartida);
+        pararReloj(idPartida);
       } else {
         emitirCompanerosLobo(io, idPartida);
       }
@@ -93,6 +166,10 @@ function registrarPueblo(io) {
         esDeNoche: noche.obtenerEsDeNoche(),
       });
 
+      // La cuenta atrás empieza con el primer jugador. Al que entra se le envía ya el tiempo.
+      empezarReloj(io, partidaId, noche);
+      socket.emit('tiempo', noche.obtenerTiempo());
+
       if (noche.rolDe(socket.id) !== null) {
         socket.emit('tuRol', {
           rol: noche.rolDe(socket.id),
@@ -113,11 +190,48 @@ function registrarPueblo(io) {
       }
     });
 
+    // Tecla N: salta a la siguiente fase sin esperar (para hacer pruebas)
+    socket.on('voice:offer', (datos) => {
+      reenviarSenal(
+        'voice:offer',
+        datos,
+        ({ description }) => describirSenalValida(description, 'offer'),
+      );
+    });
+
+    socket.on('voice:answer', (datos) => {
+      reenviarSenal(
+        'voice:answer',
+        datos,
+        ({ description }) => describirSenalValida(description, 'answer'),
+      );
+    });
+
+    socket.on('voice:ice-candidate', (datos) => {
+      reenviarSenal(
+        'voice:ice-candidate',
+        datos,
+        ({ candidate }) => (
+          candidate !== null &&
+          typeof candidate === 'object' &&
+          typeof candidate.candidate === 'string' &&
+          candidate.candidate.length <= 2048
+        ),
+      );
+    });
+
     socket.on('noche:cambiar', () => {
       if (!jugador) return;
+      cambiarDeMomento(io, partidaId, noche);
+    });
 
-      const esDeNoche = noche.cambiarMomento();
-      io.to(partidaId).emit('momento', { esDeNoche });
+    socket.on('chat:enviar', (text) => {
+      if (!jugador || typeof text !== 'string') return;
+
+      const missatge = text.trim().slice(0, 200);
+      if (!missatge) return;
+
+      io.to(partidaId).emit('chat:mensaje', { nom: jugador.nom, text: missatge });
     });
 
     socket.on('player:leave', quitarJugador);
