@@ -46,17 +46,31 @@ const crear = () => router.push('/crear')
 <template>
   <main class="rooms-screen">
     <div class="rooms-backdrop" aria-hidden="true"></div>
-    <section class="rooms-content">
-      <form @submit.prevent="unirse">
-        <input v-model="codigo" placeholder="Código" />
-        <button type="submit">Unirse</button>
+    <section class="rooms-content" aria-labelledby="rooms-title">
+      <header class="rooms-heading">
+        <p class="rooms-eyebrow">PLAZA CENTRAL</p>
+        <h1 id="rooms-title">Salas del pueblo</h1>
+        <p class="rooms-intro">Elige una partida y que empiece la historia.</p>
+      </header>
+
+      <form class="join-form" @submit.prevent="unirse">
+        <label for="room-code">¿Tienes un código?</label>
+        <div class="join-controls">
+          <input id="room-code" v-model="codigo" placeholder="Escribe el código" />
+          <button class="button button-green" type="submit">Unirse</button>
+        </div>
       </form>
 
-      <h2>Partidas públicas</h2>
+      <h2 class="section-heading">
+        Partidas públicas
+        <span class="room-count">{{ partidasPublicas.length }}</span>
+      </h2>
 
-      <p v-if="partidasPublicas.length === 0">No hay partidas públicas disponibles</p>
+      <p v-if="partidasPublicas.length === 0" class="empty-state">
+        No hay partidas públicas disponibles
+      </p>
 
-      <ul v-else>
+      <ul v-else class="room-list">
         <li v-for="p in partidasPublicas" :key="p.id">
           <button
             :disabled="contarJugadores(p) >= p.max"
@@ -68,9 +82,12 @@ const crear = () => router.push('/crear')
         </li>
       </ul>
 
-      <div>
-        <button @click="crear">Crear</button>
-      </div>
+      <footer class="rooms-footer">
+        <p>¿No encuentras tu partida?</p>
+        <button class="button button-red" type="button" @click="crear">
+          Crear una sala
+        </button>
+      </footer>
     </section>
   </main>
 </template>
@@ -109,6 +126,117 @@ const crear = () => router.push('/crear')
   position: relative;
   z-index: 0;
   width: min(100%, 760px);
+  color: #f7f5ec;
+  font-family: 'Pixelify Sans', 'Courier New', monospace;
+}
+
+.rooms-heading {
+  margin-bottom: 24px;
+  text-align: center;
+  text-shadow: 2px 2px 2px #1b213b;
+}
+
+.rooms-eyebrow {
+  color: #d6aa69;
+  font-family: 'Press Start 2P', 'Courier New', monospace;
+  font-size: 10px;
+}
+
+.rooms-heading h1 {
+  font-family: 'Press Start 2P', 'Courier New', monospace;
+  font-size: clamp(18px, 4vw, 26px);
+}
+
+.rooms-intro {
+  font-size: 18px;
+}
+
+.join-form {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.join-form label {
+  display: block;
+  margin-bottom: 8px;
   text-shadow: 1px 2px #1b213b;
+}
+
+.join-controls {
+  display: flex;
+  gap: 10px;
+}
+
+.join-controls input {
+  min-width: 0;
+  flex: 1;
+  padding: 10px 12px;
+  border: 2px solid #1b213b;
+  background: #f7f5ec;
+  color: #1b213b;
+  font: inherit;
+}
+
+.button {
+  padding: 9px 18px;
+  border: 3px solid #1b213b;
+  box-shadow: 0 4px 0 #1b213b;
+  color: #f7f5ec;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.button-green { background: #4c8237; }
+
+.button-red { min-width: 190px; background: #bf2a23; }
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 28px 0 12px;
+  text-shadow: 1px 2px #1b213b;
+}
+
+.room-count {
+  padding: 2px 8px;
+  border: 2px solid #8a5028;
+  background: #f7f5ec;
+  color: #1b213b;
+  text-shadow: none;
+}
+
+.empty-state {
+  padding: 14px;
+  border: 1px dashed #d6aa69;
+  text-align: center;
+  text-shadow: 1px 2px #1b213b;
+}
+
+.room-list {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.rooms-footer {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-top: 24px;
+  text-align: center;
+  text-shadow: 1px 2px #1b213b;
+}
+
+@media (max-width: 520px) {
+  .join-controls {
+    flex-direction: column;
+  }
+
+  .join-controls .button {
+    width: 100%;
+  }
 }
 </style>
