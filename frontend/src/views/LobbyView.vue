@@ -72,9 +72,15 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
   <main v-if="store.salaActual" class="lobby-screen">
     <div class="lobby-backdrop" aria-hidden="true"></div>
     <section class="lobby-content">
-      <h1>{{ store.salaActual.titulo }}</h1>
-      <p>Código de la partida: <strong>{{ store.salaActual.codigo }}</strong></p>
-      <p v-if="media.estat === 'denegat'" role="alert">
+      <header class="lobby-heading">
+        <p class="lobby-eyebrow">PLAZA CENTRAL · SALA DE ESPERA</p>
+        <h1>{{ store.salaActual.titulo }}</h1>
+        <p class="lobby-code">
+          Código de la partida
+          <strong>{{ store.salaActual.codigo }}</strong>
+        </p>
+      </header>
+      <p v-if="media.estat === 'denegat'" class="lobby-alert" role="alert">
         No se ha podido acceder a la cámara ni al micrófono. Podrás seguir en la sala, pero no podrás usar esos dispositivos.
       </p>
 
@@ -113,28 +119,39 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
       </ul>
 
       <button
+        class="lobby-button button-ready"
         :disabled="!miJugador?.skin"
         @click="store.cambiarEstadoListo(!miJugador.listo)"
       >
         {{ miJugador?.listo ? 'Marcar como no listo' : 'Marcar como listo' }}
       </button>
-      <p v-if="!miJugador?.skin">Elige un personaje antes de marcarte como listo.</p>
+      <p v-if="!miJugador?.skin" class="lobby-hint">
+        Elige un personaje antes de marcarte como listo.
+      </p>
 
-      <p v-if="errorPartida" role="alert">{{ errorPartida }}</p>
+      <p v-if="errorPartida" class="lobby-alert" role="alert">{{ errorPartida }}</p>
       <button
         v-if="esAdmin"
+        class="lobby-button button-start"
         :disabled="iniciando || !totsListos"
         @click="comenzar"
       >
         Comenzar
       </button>
-      <button @click="abandonar">Abandonar</button>
+      <button class="lobby-button button-leave" @click="abandonar">Abandonar</button>
     </section>
   </main>
 </template>
 
 <style scoped>
 .lobby-screen {
+  --ink: #1b213b;
+  --wood: #8a5028;
+  --forest: #4c8237;
+  --brick: #bf2a23;
+  --sand: #d6aa69;
+  --cream: #f7f5ec;
+
   position: fixed;
   inset: 0;
   z-index: 1;
@@ -142,7 +159,8 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
   place-items: center;
   overflow-y: auto;
   padding: 28px 20px;
-  color: #f7f5ec;
+  color: var(--cream);
+  font-family: 'Pixelify Sans', 'Courier New', monospace;
   isolation: isolate;
 }
 
@@ -168,6 +186,78 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
   z-index: 0;
   width: min(100%, 980px);
 }
+
+.lobby-heading {
+  margin-bottom: 24px;
+  color: var(--cream);
+  text-align: center;
+  text-shadow: 2px 2px 2px var(--ink);
+}
+
+.lobby-eyebrow {
+  color: var(--sand);
+  font-family: 'Press Start 2P', 'Courier New', monospace;
+  font-size: 10px;
+}
+
+.lobby-heading h1 {
+  font-family: 'Press Start 2P', 'Courier New', monospace;
+  font-size: clamp(18px, 4vw, 28px);
+}
+
+.lobby-code {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.lobby-code strong {
+  min-width: 5ch;
+  padding: 4px 10px;
+  border: 2px solid var(--wood);
+  background: var(--cream);
+  box-shadow: 2px 2px 0 var(--ink);
+  color: var(--ink);
+  font-size: 20px;
+  text-shadow: none;
+}
+
+.lobby-alert,
+.lobby-hint {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 3px solid var(--brick);
+  background: #f0e5cc;
+  color: #76251e;
+  text-align: center;
+}
+
+.lobby-hint {
+  border-color: var(--sand);
+  color: var(--ink);
+}
+
+.lobby-button {
+  padding: 10px 16px;
+  border: 3px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+  color: var(--cream);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.lobby-button:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.7);
+  opacity: 0.65;
+}
+
+.button-ready { background: var(--forest); }
+.button-start { background: var(--brick); }
+.button-leave { background: var(--wood); }
 
 .skins {
   display: flex;

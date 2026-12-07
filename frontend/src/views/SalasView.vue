@@ -203,6 +203,28 @@ const crear = () => router.push('/crear')
   cursor: pointer;
   font: inherit;
   font-weight: 600;
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+
+.button:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #1b213b;
+}
+
+.button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #1b213b;
+}
+
+.button:focus-visible {
+  outline: 3px solid #d6aa69;
+  outline-offset: 3px;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
 }
 
 .button-green { background: #4c8237; }
@@ -369,6 +391,12 @@ const crear = () => router.push('/crear')
 
   .room-name {
     font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    transition: none;
   }
 }
 </style>
