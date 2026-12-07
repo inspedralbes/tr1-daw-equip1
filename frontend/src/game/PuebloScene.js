@@ -128,6 +128,7 @@ export class PuebloScene extends Phaser.Scene {
 
         const camara = this.cameras.main;
         camara.stopFollow();
+        camara.zoomEffect.reset(); // para el zoom poco a poco que pudiera estar a medias
         camara.setZoom(this.calcularZoom()); // primero el zoom
         camara.centerOn(centroX, centroY); // después el centro
     }
@@ -143,28 +144,28 @@ export class PuebloScene extends Phaser.Scene {
     }
 
     prepararTeclado() {
-        this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,N,M');
+            this.teclas = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,N,M');
 
-        this.teclas.E.on('down', () => {
-            this.usarInteractuable();
+            this.teclas.E.on('down', () => {
+                this.usarInteractuable();
 
-        });
+            });
 
-        //'down' salta una vez cada vez que se pulsa la tecla
-        this.teclas.N.on('down', () => {
-            if (!this.dialogoAbierto) {
-                this.game.events.emit(EVENTOS.PEDIR_CAMBIO_NOCHE);
-            }
-        });
+            //'down' salta una vez cada vez que se pulsa la tecla
+            this.teclas.N.on('down', () => {
+                if (!this.dialogoAbierto) {
+                    this.game.events.emit(EVENTOS.PEDIR_CAMBIO_NOCHE);
+                }
+            });
 
-        // Tecla M: me muero sin esperar a los lobos (para hacer pruebas)
-        this.teclas.M.on('down', () => {
-            if (!this.estoyMuerto) {
-                this.game.events.emit(EVENTOS.PEDIR_MORIR);
-            }
-        });
-    }
-    // Mensajes que llegan desde Vue
+            // Tecla M: me muero sin esperar a los lobos (para hacer pruebas)
+            this.teclas.M.on('down', () => {
+                if (!this.estoyMuerto) {
+                    this.game.events.emit(EVENTOS.PEDIR_MORIR);
+                }
+            });
+        }
+        // Mensajes que llegan desde Vue
     escucharAVue() {
         const alMorir = () => {
             this.estoyMuerto = true;
@@ -179,7 +180,7 @@ export class PuebloScene extends Phaser.Scene {
 
         // Llega cada segundo desde el servidor: { segundos, duracion, esDeNoche, dia }
         const alRecibirTiempo = (datos) => {
-            this.diaActual = datos.dia;   // el pozo da la pista de este día
+            this.diaActual = datos.dia; // el pozo da la pista de este día
             this.noche.ponerOscuridad(this.calcularOscuridad(datos));
         };
 
@@ -219,41 +220,41 @@ export class PuebloScene extends Phaser.Scene {
 
     // Crea mi personaje en la puerta de mi casa
     crearMiJugador(numeroDeCasa, nom, personajeElegido) {
-        if (this.jugador !== null) {
-            return;
+            if (this.jugador !== null) {
+                return;
+            }
+            this.miCasa = numeroDeCasa;
+            const inicio = this.mapa.spawnDeCasa(numeroDeCasa);
+            const personaje = personajeElegido || CASAS[numeroDeCasa];
+
+            //Sprite con física para poder moverlo y que choque
+            this.jugador = this.physics.add.sprite(inicio.x, inicio.y, personaje + '-Idle-D');
+            this.jugador.personaje = personaje;
+            this.jugador.direccion = 'abajo';
+            this.jugador.forma = 'aldeano';
+            ponerAspecto(this.jugador, { forma: 'aldeano', direccion: 'abajo', andando: false, durmiendo: false });
+            this.jugador.setCollideWorldBounds(true); // no sale del mapa
+            this.physics.add.collider(this.jugador, this.mapa.paredes);
+
+            this.etiqueta = this.add.text(inicio.x, inicio.y, nom + ' (tú)', {
+                fontFamily: 'sans-serif',
+                fontSize: '12px',
+                color: '#ffe88c',
+                backgroundColor: '#1e2547',
+                padding: { x: 2, y: 1 },
+            });
+            this.etiqueta.setOrigin(0.5, 1);
+            this.etiqueta.setResolution(ZOOM);
+            this.etiqueta.setOrigin(0.5, 1);
+            this.etiqueta.setScale(0.5); // texto grande reducido a la mitad para que con el zoom se vea nítido.
+
+            // 1: la cámara va pegada al jugador (con menos de 1 tiembla al moverse)
+            this.cameras.main.startFollow(this.jugador, true, 1, 1);
+
+            //Si he entrado de noche, voy directamente a la cama
+            this.aplicarMomento();
         }
-        this.miCasa = numeroDeCasa;
-        const inicio = this.mapa.spawnDeCasa(numeroDeCasa);
-        const personaje = personajeElegido || CASAS[numeroDeCasa];
-
-        //Sprite con física para poder moverlo y que choque
-        this.jugador = this.physics.add.sprite(inicio.x, inicio.y, personaje + '-Idle-D');
-        this.jugador.personaje = personaje;
-        this.jugador.direccion = 'abajo';
-        this.jugador.forma = 'aldeano';
-        ponerAspecto(this.jugador, { forma: 'aldeano', direccion: 'abajo', andando: false, durmiendo: false });
-        this.jugador.setCollideWorldBounds(true); // no sale del mapa
-        this.physics.add.collider(this.jugador, this.mapa.paredes);
-
-        this.etiqueta = this.add.text(inicio.x, inicio.y, nom + ' (tú)', {
-            fontFamily: 'sans-serif',
-            fontSize: '12px',
-            color: '#ffe88c',
-            backgroundColor: '#1e2547',
-            padding: { x: 2, y: 1 },
-        });
-        this.etiqueta.setOrigin(0.5, 1);
-        this.etiqueta.setResolution(ZOOM);
-        this.etiqueta.setOrigin(0.5, 1);
-        this.etiqueta.setScale(0.5); // texto grande reducido a la mitad para que con el zoom se vea nítido.
-
-        // 1: la cámara va pegada al jugador (con menos de 1 tiembla al moverse)
-        this.cameras.main.startFollow(this.jugador, true, 1, 1);
-
-        //Si he entrado de noche, voy directamente a la cama
-        this.aplicarMomento();
-    }
-    // Se ejecuta unas 60 veces por segundo
+        // Se ejecuta unas 60 veces por segundo
     update() {
         if (this.jugador === null) {
             return;
@@ -268,79 +269,79 @@ export class PuebloScene extends Phaser.Scene {
     }
 
     moverMiJugador() {
-        const jugador = this.jugador;
+            const jugador = this.jugador;
 
-        // En la cama no se mueve
-        if (this.enCama) {
-            jugador.setDepth(jugador.y + 20);
-            return;
-        }
+            // En la cama no se mueve
+            if (this.enCama) {
+                jugador.setDepth(jugador.y + 20);
+                return;
+            }
 
-        // Teclas pulsadas: -1 izquierda o arriba, 1 derecha o abajo, 0 nada
-        let x = 0;
-        let y = 0;
-        if (!this.dialogoAbierto) {
-            if (this.teclas.A.isDown || this.teclas.LEFT.isDown) {
-                x = -1;
-            }
-            if (this.teclas.D.isDown || this.teclas.RIGHT.isDown) {
-                x = 1;
-            }
-            if (this.teclas.W.isDown || this.teclas.UP.isDown) {
-                y = -1;
-            }
-            if (this.teclas.S.isDown || this.teclas.DOWN.isDown) {
-                y = 1;
-            }
-        }
-
-        // normalize() hace que en diagonal no vaya más rápido
-        let rapidez = VELOCIDAD_ALDEANO;
-        if (jugador.forma === 'lobo') {
-            rapidez = VELOCIDAD_LOBO;
-        }
-        if (this.estoyMuerto) {
-            rapidez = VELOCIDAD_FANTASMA;
-        }
-        const velocidad = new Phaser.Math.Vector2(x, y);
-        velocidad.normalize();
-        velocidad.scale(rapidez);
-        jugador.setVelocity(velocidad.x, velocidad.y);
-
-        // Dirección a la que mira. Si está quieto, mantiene la última.
-        const andando = x !== 0 || y !== 0;
-        if (andando) {
-            if (Math.abs(x) > Math.abs(y)) {
-                if (x > 0) {
-                    jugador.direccion = 'derecha';
-                } else {
-                    jugador.direccion = 'izquierda';
+            // Teclas pulsadas: -1 izquierda o arriba, 1 derecha o abajo, 0 nada
+            let x = 0;
+            let y = 0;
+            if (!this.dialogoAbierto) {
+                if (this.teclas.A.isDown || this.teclas.LEFT.isDown) {
+                    x = -1;
                 }
-            } else {
-                if (y > 0) {
-                    jugador.direccion = 'abajo';
-                } else {
-                    jugador.direccion = 'arriba';
+                if (this.teclas.D.isDown || this.teclas.RIGHT.isDown) {
+                    x = 1;
+                }
+                if (this.teclas.W.isDown || this.teclas.UP.isDown) {
+                    y = -1;
+                }
+                if (this.teclas.S.isDown || this.teclas.DOWN.isDown) {
+                    y = 1;
                 }
             }
+
+            // normalize() hace que en diagonal no vaya más rápido
+            let rapidez = VELOCIDAD_ALDEANO;
+            if (jugador.forma === 'lobo') {
+                rapidez = VELOCIDAD_LOBO;
+            }
+            if (this.estoyMuerto) {
+                rapidez = VELOCIDAD_FANTASMA;
+            }
+            const velocidad = new Phaser.Math.Vector2(x, y);
+            velocidad.normalize();
+            velocidad.scale(rapidez);
+            jugador.setVelocity(velocidad.x, velocidad.y);
+
+            // Dirección a la que mira. Si está quieto, mantiene la última.
+            const andando = x !== 0 || y !== 0;
+            if (andando) {
+                if (Math.abs(x) > Math.abs(y)) {
+                    if (x > 0) {
+                        jugador.direccion = 'derecha';
+                    } else {
+                        jugador.direccion = 'izquierda';
+                    }
+                } else {
+                    if (y > 0) {
+                        jugador.direccion = 'abajo';
+                    } else {
+                        jugador.direccion = 'arriba';
+                    }
+                }
+            }
+
+            ponerAspecto(jugador, { forma: jugador.forma, direccion: jugador.direccion, andando: andando, durmiendo: false });
+
+            // El fantasma flota: se dibuja unos píxeles por encima de sus pies
+            if (this.flote !== null) {
+                jugador.setOrigin(0.5, (PIES_ALDEANO + this.flote.altura) / TAMANO_FRAME);
+            }
+
+            // Más abajo en el mapa = se dibuja delante
+            jugador.setDepth(jugador.y);
+
+            // El nombre va encima de la cabeza
+            this.etiqueta.setPosition(jugador.x, jugador.y - 34);
+            this.etiqueta.setDepth(jugador.y + 1);
         }
-
-        ponerAspecto(jugador, { forma: jugador.forma, direccion: jugador.direccion, andando: andando, durmiendo: false });
-
-        // El fantasma flota: se dibuja unos píxeles por encima de sus pies
-        if (this.flote !== null) {
-            jugador.setOrigin(0.5, (PIES_ALDEANO + this.flote.altura) / TAMANO_FRAME);
-        }
-
-        // Más abajo en el mapa = se dibuja delante
-        jugador.setDepth(jugador.y);
-
-        // El nombre va encima de la cabeza
-        this.etiqueta.setPosition(jugador.x, jugador.y - 34);
-        this.etiqueta.setDepth(jugador.y + 1);
-    }
-    // Resalta el tablón o el pozo si estoy cerca y avisa a Vue del texto del aviso
-    // Resalta el tablón o el pozo si estoy cerca y avisa a Vue del texto del aviso
+        // Resalta el tablón o el pozo si estoy cerca y avisa a Vue del texto del aviso
+        // Resalta el tablón o el pozo si estoy cerca y avisa a Vue del texto del aviso
     comprobarInteractuables() {
         const cercano = this.interactuables.cercanoA(this.jugador.x, this.jugador.y);
         this.interactuables.resaltar(cercano);
