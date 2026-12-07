@@ -8,7 +8,10 @@ import RelojDelDia from '@/components/RelojDelDia.vue';
 import { ref, computed, watch, onBeforeUnmount } from 'vue';
 import PhaserCanvas from '@/components/PhaserCanvas.vue';
 import DialogoPueblo from '@/components/DialogoPueblo.vue';
+import ChatPanel from '@/components/ChatPanel.vue';
+import { useChatStore } from '@/stores/chat';
 import { useRealtime } from '@/composables/useRealtime.js';
+import { useVoice } from '@/composables/useVoice.js';
 import { useUserStore } from '@/stores/user';
 import { CASAS } from '@/game/constantes.js';
 import PanelLobos from '@/components/PanelLobos.vue';
@@ -25,7 +28,11 @@ const {
   estadoRed, miId, miCasa, miPersonaje, miRol, esDeNoche, jugadoresRemotos, tiempo,
   votosDeLosLobos, amanecer, estoyMuerto,
   conectar, enviarMovimiento, pedirCambioDeMomento, votarComoLobo, morirParaProbar, desconectar,
+  estadoRed, miCasa, miPersonaje, miRol, esDeNoche, companerosLobo, jugadoresRemotos,
+  tiempo, conectar, enviarMovimiento, pedirCambioDeMomento, desconectar, enviarMensaje,
+  miId,
 } = useRealtime();
+const { actualizarPosicionLocal } = useVoice(miId, jugadoresRemotos);
 
 // Texto del cartel grande que sale al cambiar de fase (null = no se ve)
 const cartel = ref(null);
@@ -88,6 +95,8 @@ const zona = ref('exterior');
 const forma = ref('aldeano');
 const aviso = ref(null);         // texto del aviso de la tecla E, o null
 const dialogo = ref(null);       // ventana abierta, o null
+const mostrarRol = ref(false);
+let temporizadorRol = null;
 
 // Panel de información de la derecha
 const panelAbierto = ref(false);
@@ -102,9 +111,20 @@ const momentoDelDia = computed(() => {
 
 const nombreDeMiRol = computed(() => {
   if (miRol.value === null) {
-    return 'Se sabrá la primera noche';
+    return 'Esperando asignación';
   }
-  return miRol.value.rol;
+  return miRol.value.rol === 'lobo' ? 'Licántropo' : 'Persona';
+});
+
+watch(miRol, (rol) => {
+  if (temporizadorRol) clearTimeout(temporizadorRol);
+  mostrarRol.value = Boolean(rol);
+  if (rol) {
+    temporizadorRol = setTimeout(() => {
+      mostrarRol.value = false;
+      temporizadorRol = null;
+    }, 2000);
+  }
 });
 
 const miEstado = computed(() => {
@@ -164,8 +184,14 @@ watch(jugadoresRemotos, (jugadores) => {
   lienzo.value.enviarJugadores(jugadores);
 });
 
+// Solo los licántropos reciben del servidor los IDs de sus compañeros
+watch(companerosLobo, (ids) => {
+  lienzo.value.enviarCompanerosLobo(ids);
+});
+
 // Me he movido: lo envío al servidor
 function alMoverme(estado) {
+  actualizarPosicionLocal(estado.x, estado.y);
   enviarMovimiento(estado);
 }
 
@@ -178,9 +204,19 @@ function alCerrarDialogo() {
   lienzo.value.avisarDialogoCerrado();   // Phaser vuelve a dejar andar
 }
 
+// Si cliquem fora del xat (al mapa), treiem el focus de l'input
+// perquè les tecles WASD tornin a moure el personatge.
+function soltarFoco(event) {
+  if (event.target.closest('.xat')) return;
+  document.activeElement?.blur();
+}
+
 // Al salir de la pantalla se cierra la conexión
 onBeforeUnmount(() => {
   desconectar();
+  if (temporizadorRol) clearTimeout(temporizadorRol);
+  if (temporizadorDelCartel) clearTimeout(temporizadorDelCartel);
+  useChatStore().netejar();
 });
 </script>
 
@@ -190,11 +226,38 @@ onBeforeUnmount(() => {
       @cambio-zona="zona = $event" @pedir-cambio-noche="pedirCambioDeMomento" @cambio-forma="forma = $event"
       @aviso-cercano="aviso = $event" @abrir-dialogo="alAbrirDialogo" @votar-lobo="votarComoLobo"
       @pedir-morir="morirParaProbar" />
+  <main class="pantalla" @mousedown="soltarFoco">
+    <PhaserCanvas
+      ref="lienzo"
+      @escena-lista="alEstarLaEscenaLista"
+      @movimiento-local="alMoverme"
+      @cambio-zona="zona = $event"
+      @pedir-cambio-noche="pedirCambioDeMomento"
+      @cambio-forma="forma = $event"
+      @aviso-cercano="aviso = $event"
+      @abrir-dialogo="alAbrirDialogo"
+    />
+
+    <div
+      v-if="mostrarRol"
+      class="revelacion-rol"
+      :class="{ 'rol-lobo': miRol?.rol === 'lobo' }"
+      role="status"
+      aria-live="polite"
+    >
+      <img src="/assets/pueblo/ui/panel_rol.jpg" alt="" />
+      <div class="texto-rol">
+        <span>Tu rol es</span>
+        <strong>{{ miRol?.rol === 'lobo' ? 'LICÁNTROPO' : 'PERSONA' }}</strong>
+      </div>
+    </div>
+
     <RelojDelDia v-if="tiempo" :tiempo="tiempo" />
     <PanelLobos v-if="verPanelDeLobos" :votos="votosDeLosLobos" :mi-id="miId" @abstenerse="votarComoLobo(null)" />
     <p v-if="cartel" class="cartel">{{ cartel }}</p>
     <p v-if="aviso && !dialogo" class="aviso">[E] {{ aviso }}</p>
     <DialogoPueblo v-if="dialogo" :dialogo="dialogo" @cerrar="alCerrarDialogo" />
+      <ChatPanel @enviar="enviarMensaje" />
 
     <!-- Botón para abrir y cerrar el panel -->
     <button type="button" class="boton-panel" :class="{ 'con-panel': panelAbierto }" @click="abrirOCerrarPanel">
@@ -271,6 +334,62 @@ onBeforeUnmount(() => {
   font-family: monospace;
   font-size: 16px;
   border-radius: 4px;
+}
+
+.revelacion-rol {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  z-index: 3;
+  width: min(520px, calc(100% - 32px));
+  aspect-ratio: 2000 / 640;
+  transform: translateX(-50%);
+  animation: aparecer-rol 180ms ease-out;
+}
+
+.revelacion-rol img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.texto-rol {
+  position: absolute;
+  inset: 20% 8%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #382315;
+  font-family: 'Pixelify Sans', monospace;
+  text-align: center;
+  text-shadow: 1px 1px #fff0cf;
+}
+
+.texto-rol span {
+  font-size: clamp(14px, 2.5vw, 18px);
+}
+
+.texto-rol strong {
+  font-size: clamp(21px, 4vw, 32px);
+  letter-spacing: 0.06em;
+}
+
+.rol-lobo .texto-rol strong {
+  color: #8e2525;
+}
+
+@keyframes aparecer-rol {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
 }
 
 /* Botón pegado al borde derecho. Cuando el panel está abierto se mueve a su izquierda. */

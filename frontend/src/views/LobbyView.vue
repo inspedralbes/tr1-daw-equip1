@@ -2,17 +2,21 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { usePartidasStore } from '@/stores/partidas'
+import { useMediaStore } from '@/stores/media'
 import { socket } from '@/socket'
 
 const router = useRouter()
 const store = usePartidasStore()
+const media = useMediaStore()
 
 const esAdmin = computed(() => store.salaActual?.admin === socket.id)
 const miJugador = computed(() =>
   store.salaActual?.jugadores.find(j => j.id === socket.id)
 )
 const errorSkin = ref('')
+const errorPartida = ref('')
 const seleccionando = ref(false)
+const iniciando = ref(false)
 const totsListos = computed(() =>
   Boolean(store.salaActual?.jugadores.length) &&
   store.salaActual.jugadores.every((j) => j.skin && j.listo)
@@ -31,14 +35,33 @@ async function elegirSkin(skin) {
   if (respuesta.error) errorSkin.value = respuesta.error
 }
 
+async function comenzar() {
+  errorPartida.value = ''
+  iniciando.value = true
+  const respuesta = await store.comenzar()
+  iniciando.value = false
+  if (respuesta?.error) errorPartida.value = respuesta.error
+}
+
 function abandonar() {
   store.abandonar()
   router.push('/salas')
 }
 
+async function activarDispositius() {
+  try {
+    const nouStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+    nouStream.getTracks().forEach((pista) => pista.stop())
+    media.guardarEstat('concedit')
+  } catch (error) {
+    media.guardarEstat('denegat')
+  }
+}
+
 onMounted(() => {
   // si recargan la página se pierde la sala: volver a /salas
   if (!store.salaActual) return router.replace('/salas')
+  if (media.estat === 'pendent') activarDispositius()
   socket.on('sala:comenzada', irAPlaza)
 })
 
@@ -49,6 +72,9 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
   <div v-if="store.salaActual">
     <h1>{{ store.salaActual.titulo }}</h1>
     <p>Código de la partida: <strong>{{ store.salaActual.codigo }}</strong></p>
+    <p v-if="media.estat === 'denegat'" role="alert">
+      No se ha podido acceder a la cámara ni al micrófono. Podrás seguir en la sala, pero no podrás usar esos dispositivos.
+    </p>
 
     <h2>Elige tu personaje</h2>
     <p>Los personajes elegidos por otros jugadores no están disponibles.</p>
@@ -92,7 +118,12 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
     </button>
     <p v-if="!miJugador?.skin">Elige un personaje antes de marcarte como listo.</p>
 
-    <button v-if="esAdmin" :disabled="!totsListos" @click="store.comenzar()">
+    <p v-if="errorPartida" role="alert">{{ errorPartida }}</p>
+    <button
+      v-if="esAdmin"
+      :disabled="iniciando || !totsListos"
+      @click="comenzar"
+    >
       Comenzar
     </button>
     <button @click="abandonar">Abandonar</button>

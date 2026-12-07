@@ -3,6 +3,7 @@
 import { ref, shallowRef } from 'vue';
 import { socket as salaSocket } from '@/socket';
 import { MILISEGUNDOS_ENTRE_ENVIOS } from '@/game/constantes.js';
+import { useChatStore } from '@/stores/chat';
 
 export function useRealtime() {
     const tiempo = ref(null); // { segundos, duracion, esDeNoche, dia }: llega cada segundo
@@ -15,6 +16,8 @@ export function useRealtime() {
     const votosDeLosLobos = ref(null); // solo si soy lobo: [{ id, nom, decision, victima }]
     const amanecer = ref(null); // llega al acabar cada noche: { muerto } (muerto es null si no murió nadie)
     const estoyMuerto = ref(false);
+    const companerosLobo = shallowRef([]); // solo si soy lobo: ids de los otros lobos
+    const chat = useChatStore();
 
     // Los demás jugadores: { id: { id, nom, casa, x, y, dir, andando, forma, durmiendo } }
     // Con shallowRef, Vue solo detecta el cambio si se cambia el objeto entero. Por eso se hacen copias.
@@ -41,6 +44,8 @@ export function useRealtime() {
             miId.value = null;
             miCasa.value = null;
             miPersonaje.value = null;
+            miRol.value = null;
+            companerosLobo.value = [];
         };
 
         // Respuesta a player:join: mi id, mi casa, la lista de todos los jugadores y si es de noche
@@ -78,6 +83,11 @@ export function useRealtime() {
             miRol.value = datos;
         };
 
+        // El servidor solo envía esta lista a los jugadores lobo
+        const alRecibirCompanerosLobo = ({ ids }) => {
+            companerosLobo.value = ids;
+        };
+
         // Llega a todos: si ahora es de día o de noche
         const alRecibirMomento = (datos) => {
             esDeNoche.value = datos.esDeNoche;
@@ -107,6 +117,11 @@ export function useRealtime() {
             }
         };
 
+        // Llega a todos los de mi partida: un mensaje del chat
+        const alRecibirMensaje = (mensaje) => {
+            chat.afegirMissatge(mensaje);
+        };
+
         const alLlenarseSala = () => {
             estadoRed.value = 'La sala está llena';
         };
@@ -126,10 +141,12 @@ export function useRealtime() {
             jugadorMovido: alRecibirJugador,
             jugadorSale: alSalirJugador,
             tuRol: alRecibirRol,
+            companerosLobo: alRecibirCompanerosLobo,
             momento: alRecibirMomento,
             salaLlena: alLlenarseSala,
             personajeNoDisponible: alNoDisponible,
             entradaRechazada: alRechazarEntrada,
+            'chat:mensaje': alRecibirMensaje,
             tiempo: alRecibirTiempo,
             votos: alRecibirVotos,
             amanecer: alAmanecer,
@@ -198,6 +215,14 @@ export function useRealtime() {
         estoyMuerto.value = true;
     }
 
+    // Envía un mensaje al chat de mi partida
+    function enviarMensaje(text) {
+        if (socket === null || !socket.connected) {
+            return;
+        }
+        socket.emit('chat:enviar', text);
+    }
+
     function desconectar() {
         clearTimeout(temporizador);
         if (socket !== null) {
@@ -217,6 +242,7 @@ export function useRealtime() {
         miPersonaje,
         miRol,
         esDeNoche,
+        companerosLobo,
         jugadoresRemotos,
         tiempo,
         votosDeLosLobos,
@@ -227,6 +253,7 @@ export function useRealtime() {
         morirParaProbar,
         enviarMovimiento,
         pedirCambioDeMomento,
+        enviarMensaje,
         desconectar,
     };
 }

@@ -62,3 +62,6 @@ export const COLOR_FANTASMA = 0xbfe6ff;
 // El fantasma flota: cuántos píxeles sube y cuántos milisegundos tarda en subir
 export const ALTURA_FLOTE_FANTASMA = 3;
 export const DURACION_FLOTE_FANTASMA = 900;
+// Distancias de voz en píxeles del mapa
+export const DISTANCIA_VOZ_NORMAL = 40;
+export const DISTANCIA_VOZ_MAXIMA = 200;

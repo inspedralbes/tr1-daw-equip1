@@ -20,6 +20,7 @@ export class Multijugador {
         this.mapa = mapa;
         this.remotos = new Map(); // id del jugador y su { grupo, sprite, nombre }
         this.datos = {}; // la última lista de los demás, tal como llega del servidor
+        this.companerosLobo = new Set();
         this.ultimoEstadoEnviado = '';
 
         // Se guarda la función para poder quitarla después con off()
@@ -27,6 +28,14 @@ export class Multijugador {
             this.sincronizar(jugadores);
         };
         escena.game.events.on(EVENTOS.JUGADORES_REMOTOS, this.alRecibirJugadores);
+
+        this.alRecibirCompanerosLobo = (ids) => {
+            this.companerosLobo = new Set(ids);
+            for (const [id, remoto] of this.remotos) {
+                this.aplicarColorNombre(remoto, id);
+            }
+        };
+        escena.game.events.on(EVENTOS.COMPANEROS_LOBO, this.alRecibirCompanerosLobo);
     }
 
     // Recibe la lista completa de los demás: { id: { id, nom, casa, x, y, dir, andando, forma, durmiendo } }
@@ -38,6 +47,7 @@ export class Multijugador {
             const sigueEnLaLista = jugadores[id] !== undefined;
             if (!sigueEnLaLista) {
                 this.escena.tweens.killTweensOf(remoto.grupo);
+                this.escena.tweens.killTweensOf(remoto.sprite); // también el tween de flotar
                 remoto.grupo.destroy();
                 this.remotos.delete(id);
             }
@@ -85,6 +95,7 @@ export class Multijugador {
     // Pone el nombre, la posición, la animación y la profundidad de un jugador remoto
     actualizar(remoto, datos) {
         remoto.nombre.setText(datos.nom);
+        this.aplicarColorNombre(remoto, datos.id);
 
         // Si ha cambiado de sitio, se mueve poco a poco con un tween en lugar de saltar
         const haCambiadoDeSitio = datos.x !== null && (datos.x !== remoto.grupo.x || datos.y !== remoto.grupo.y);
@@ -145,6 +156,10 @@ export class Multijugador {
         remoto.grupo.setDepth(profundidad);
     }
 
+    aplicarColorNombre(remoto, id) {
+        remoto.nombre.setColor(this.companerosLobo.has(id) ? '#ff4d4d' : '#ffffff');
+    }
+
     // Enseña u oculta los nombres de todos los demás. De noche no se ven.
     mostrarNombres(visibles) {
         for (const remoto of this.remotos.values()) {
@@ -174,6 +189,7 @@ export class Multijugador {
     // Deja de escuchar a Vue y borra los personajes. Se llama al cerrar la escena.
     destruir() {
         this.escena.game.events.off(EVENTOS.JUGADORES_REMOTOS, this.alRecibirJugadores);
+        this.escena.game.events.off(EVENTOS.COMPANEROS_LOBO, this.alRecibirCompanerosLobo);
         for (const remoto of this.remotos.values()) {
             this.escena.tweens.killTweensOf(remoto.grupo);
             remoto.grupo.destroy();

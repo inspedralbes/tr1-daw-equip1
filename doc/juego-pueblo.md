@@ -26,14 +26,32 @@ Los demás tienen que abrir `http://IP_DE_TU_ORDENADOR:5173/plaza`. El juego se 
 |---|---|
 | WASD / flechas | Moverse |
 | E | Usar el tablón (cómo jugar) o el pozo (pista del día) |
-| N | Cambiar entre día y noche. De noche te conviertes en lobo (y al amanecer vuelves a ser aldeano) |
+| N | Cambiar entre día y noche. De noche, solo los jugadores con rol de licántropo se transforman |
 | C | Ir a tu cama (te tumbas a dormir) / volver a tu puerta |
+
+## Voz por proximidad
+
+Al entrar en la partida, el micrófono se activa automáticamente y no hay un
+control para silenciarlo. El volumen de cada jugador remoto depende de su
+distancia en el mapa: el radio máximo inicial es de 200 píxeles y el volumen es
+completo a 40 píxeles o menos. Se pueden ajustar ambos valores en
+`frontend/src/game/constantes.js`.
+
+El audio se transmite entre navegadores con WebRTC; Socket.IO solo intercambia
+la señalización. El lobby comprueba los permisos, pero detiene esas pistas; el
+flujo real de audio se obtiene al entrar en la partida. Para conexiones entre redes diferentes configura
+`VITE_WEBRTC_ICE_SERVERS` con servidores STUN/TURN antes de iniciar Vite o
+compilar el frontend. El valor debe ser una lista JSON; consulta
+`frontend/README.md`. No incluyas credenciales TURN permanentes porque la
+configuración queda visible en el navegador. El micrófono necesita HTTPS en
+producción o al acceder desde otro ordenador; `localhost` suele estar permitido
+durante el desarrollo.
 
 ## Personajes
 
 Son los **Pixel Citizens** de Craftpix (dibujos de 48×48), en `frontend/public/assets/pueblo/personajes/`: una carpeta por aldeano (`tu`, `marta`, `pol`, `laia`, `iker`, `nora`, `alex`, `julia`) y otra para el `lobo`. Cada una tiene `D_` (de frente), `S_` (de lado: los aldeanos miran a la izquierda y el lobo a la derecha; para el otro lado se voltean) y `U_` (de espaldas), en `Idle` y `Walk`, más `Sleep` para la cama. La licencia está en `personajes/LICENCIA_craftpix.txt`.
 
-De momento **todos** se convierten en lobo de noche, para poder probarlo. Cuando haya roles, en `PuebloScene.js` cambia `CASAS_DE_LOS_LOBOS` para dejar solo las 2 casas de los lobos.
+Al comenzar una partida, cada jugador recibe en privado su rol: con 6 jugadores hay 1 licántropo y con 8 hay 2. La tarjeta del rol aparece al entrar al mapa y desaparece a los dos segundos. De noche, solo los jugadores con rol de licántropo se transforman.
 
 ## Carpetas (solo lo del juego)
 

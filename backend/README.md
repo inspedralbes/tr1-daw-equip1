@@ -11,6 +11,11 @@ npm start
 
 En desenvolupament, executa `npm run dev`. El servidor escolta al port `3000` per defecte; es pot canviar amb la variable d'entorn `PORT`.
 
+## Proves
+
+Executa `npm test` des de `backend/` per provar els esdeveniments de les partides
+i l'estat dels jugadors i de la nit.
+
 ## Selecció de skins al lobby
 
 Cada sala publica `skinsDisponibles` con las skins `personaje1`, `personaje2`,
@@ -26,6 +31,24 @@ mostrar cuáles están ocupadas.
   integrantes de la sala.
 - Al abandonar o desconectarse un jugador, se elimina de la sala y su skin queda
   libre en la actualización siguiente.
+
+## Roles de la partida
+
+Al comenzar una partida, el servidor asigna los roles de forma aleatoria: las
+partidas completas de 6 jugadores reciben 1 lobo y las de 8 reciben 2. En las
+salas incompletas se asigna al menos un lobo, escalando según el tamaño de la
+sala. Cada jugador recibe en privado `partida:rolAsignado` con `{ partidaId,
+rol }` (`persona` o `lobo`); el rol no se publica en los datos compartidos de la
+sala.
+
+Al entrar en el mapa, el servidor vuelve a comunicar el rol privado mediante
+`tuRol` (`aldeano` o `lobo`, junto con `numeroDeLobo`) para que el cliente pueda
+mostrar la tarjeta inicial y ubicar a los lobos en sus spawns nocturnos. El
+cambio de día/noche usa la asignación del inicio y no vuelve a sortear roles.
+Además, cada licántropo recibe en privado `companerosLobo` con `{ ids }`, que
+contiene los IDs de los demás licántropos conectados a esa partida. La lista se
+actualiza cuando un jugador entra o sale; no se incluyen roles en los eventos
+públicos de jugadores.
 
 ## Personaje en el juego
 
