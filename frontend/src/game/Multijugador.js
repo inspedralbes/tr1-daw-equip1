@@ -4,10 +4,9 @@ import {
     CASAS,
     ZOOM_EN_CAMA,
     MILISEGUNDOS_ENTRE_ENVIOS,
-    TRANSPARENCIA_FANTASMA,
-    COLOR_FANTASMA,
     ALTURA_FLOTE_FANTASMA,
     DURACION_FLOTE_FANTASMA,
+    TRANSPARENCIA_FANTASMA,
 } from './constantes.js';
 import { EVENTOS } from './eventos.js';
 import { ponerAspecto } from './Personajes.js';
@@ -120,7 +119,6 @@ export class Multijugador {
         // Los muertos son fantasmas: medio transparentes, teñidos de azul y flotando
         if (datos.muerto) {
             remoto.grupo.setAlpha(TRANSPARENCIA_FANTASMA);
-            remoto.sprite.setTint(COLOR_FANTASMA);
 
             // El tween se crea solo una vez: si ya flota, no se crea otro
             if (!remoto.flotando) {

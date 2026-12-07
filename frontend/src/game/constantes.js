@@ -54,7 +54,7 @@ export const SEGUNDOS_DE_ATARDECER = 15;
 export const DISTANCIA_PARA_ATACAR = 24;
 
 // Transparencia de los jugadores muertos (0 invisible, 1 normal)
-export const TRANSPARENCIA_FANTASMA = 0.4;
+export const TRANSPARENCIA_FANTASMA = 0.8;
 
 // Color con el que se tiñe al fantasma (blanco azulado)
 export const COLOR_FANTASMA = 0xbfe6ff;

@@ -11,11 +11,14 @@ import {
   LADO_DEL_DIBUJO_LOBO,
   ANCHO_CAJA_CHOQUE,
   ALTO_CAJA_CHOQUE,
+  TRANSPARENCIA_FANTASMA,
 } from "./constantes.js";
 
 const VISTAS = ["D", "S", "U"];
 const ACCIONES = ["Idle", "Walk"];
 const DIBUJOS_POR_SEGUNDO = { Idle: 6, Walk: 10, Sleep: 3 };
+// Los fantasmas se mueven más despacio: la cola serpentea con calma
+const DIBUJOS_POR_SEGUNDO_FANTASMA = { Idle: 3, Walk: 5 };
 
 // Los 8 aldeanos y el lobo
 const ASPECTOS = [...CASAS, "lobo"];
@@ -44,16 +47,22 @@ export function cargarPersonajes(escena) {
       tamano,
     );
   }
-}
 
-// Hojas de fantasma de cada aldeano, por ejemplo "personaje2-Fantasma-Walk-S"
-for (const aldeano of CASAS) {
-  for (const accion of ACCIONES) {
-    for (const vista of VISTAS) {
-      const clave = aldeano + "-Fantasma-" + accion + "-" + vista;
-      const ruta =
-        "personajes/" + aldeano + "/Fantasma_" + vista + "_" + accion + ".png";
-      escena.load.spritesheet(clave, ruta, tamano);
+  // Hojas de fantasma de cada aldeano, por ejemplo "personaje2-Fantasma-Walk-S"
+  for (const aldeano of CASAS) {
+    for (const accion of ACCIONES) {
+      for (const vista of VISTAS) {
+        const clave = aldeano + "-Fantasma-" + accion + "-" + vista;
+        const ruta =
+          "personajes/" +
+          aldeano +
+          "/Fantasma_" +
+          vista +
+          "_" +
+          accion +
+          ".png";
+        escena.load.spritesheet(clave, ruta, tamano);
+      }
     }
   }
 }
@@ -83,19 +92,19 @@ export function crearAnimaciones(escena) {
       repeat: -1,
     });
   }
-}
 
-// Animaciones de fantasma: igual que las normales, con "-Fantasma" en la clave
-for (const aldeano of CASAS) {
-  for (const accion of ACCIONES) {
-    for (const vista of VISTAS) {
-      const clave = aldeano + "-Fantasma-" + accion + "-" + vista;
-      escena.anims.create({
-        key: clave,
-        frames: escena.anims.generateFrameNumbers(clave),
-        frameRate: DIBUJOS_POR_SEGUNDO[accion],
-        repeat: -1,
-      });
+  // Animaciones de fantasma: igual que las normales, con "-Fantasma" en la clave
+  for (const aldeano of CASAS) {
+    for (const accion of ACCIONES) {
+      for (const vista of VISTAS) {
+        const clave = aldeano + "-Fantasma-" + accion + "-" + vista;
+        escena.anims.create({
+          key: clave,
+          frames: escena.anims.generateFrameNumbers(clave),
+          frameRate: DIBUJOS_POR_SEGUNDO_FANTASMA[accion],
+          repeat: -1,
+        });
+      }
     }
   }
 }
@@ -131,7 +140,6 @@ export function ponerAspecto(sprite, estado) {
     pies = PIES_LOBO;
     ladoDelDibujo = LADO_DEL_DIBUJO_LOBO;
   }
-
   // Fantasma: el mismo aldeano, pero con sus hojas de fantasma
   if (estado.forma === "fantasma") {
     aspecto = sprite.personaje + "-Fantasma";
