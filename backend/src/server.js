@@ -4,8 +4,19 @@ const { Server } = require("socket.io")
 
 const app = express()
 const server = http.createServer(app)
+const allowedOrigins = process.env.CORS_ORIGIN
+    ? process.env.CORS_ORIGIN.split(",")
+    : [
+        "https://thevillage.daw.inspedralbes.cat",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+      ]
+
 const io = new Server(server, {
-    cors: { origin: "*" }
+    cors: {
+        origin: allowedOrigins,
+        methods: ["GET", "POST"]
+    }
 })
 
 const { registrarPartidas } = require("./sockets/partidas")
