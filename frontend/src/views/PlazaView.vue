@@ -11,6 +11,7 @@ import PhaserCanvas from "@/components/PhaserCanvas.vue";
 import DialogoPueblo from "@/components/DialogoPueblo.vue";
 import VotacionUI from "@/components/VotacionUI.vue";
 import ChatPanel from "@/components/ChatPanel.vue";
+import VideosDebate from "@/components/VideosDebate.vue";
 import { useChatStore } from "@/stores/chat";
 import { useRealtime } from "@/composables/useRealtime.js";
 import { useVoice } from "@/composables/useVoice.js";
@@ -48,8 +49,7 @@ const {
   desconectar,
   enviarMensaje,
 } = useRealtime();
-const { actualizarPosicionLocal } = useVoice(miId, jugadoresRemotos);
-
+const { actualizarPosicionLocal, videoVisible, videoLocal, videosRemotos } = useVoice(miId, jugadoresRemotos);
 const router = useRouter();
 
 // Fin de la partida: título grande según quién ha ganado
@@ -332,6 +332,12 @@ onBeforeUnmount(() => {
       @cerrar="alCerrarDialogo"
     />
     <VotacionUI />
+        <VideosDebate
+      v-if="videoVisible"
+      :video-local="videoLocal"
+      :videos-remotos="videosRemotos"
+      :jugadores="jugadoresRemotos"
+    />
     <ChatPanel @enviar="enviarMensaje" />
 
     <!-- Botón para abrir y cerrar el panel -->
