@@ -2,61 +2,271 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { usePartidasStore } from '@/stores/partidas'
+import { useUserStore } from '@/stores/user'
 
 const router = useRouter()
 const store = usePartidasStore()
+const user = useUserStore()
 
-const maxPersonas = ref(6)
+const maxPersonas = ref(8)
+const tamanosPartida = [6, 8]
 const tipo = ref('publica')
-const codigo = Math.random().toString(36).substring(2, 7).toUpperCase()
+const codigo = String(Math.floor(1000 + Math.random() * 9000))
 const titulo = ref('')
 
-function crearPartida() {
+async function crearPartida() {
   if (!titulo.value.trim()) return alert('Pon un título a la partida')
+  if (!tamanosPartida.includes(Number(maxPersonas.value))) {
+    return alert('Las partidas deben ser de 6 u 8 jugadores')
+  }
 
-  store.agregar({
-    titulo: titulo.value.trim(),
-    max: maxPersonas.value,
-    tipo: tipo.value,
-    codigo
-  })
+  const respuesta = await store.crear(
+    { titulo: titulo.value.trim(), max: Number(maxPersonas.value), tipo: tipo.value, codigo },
+    user.nom
+  )
+  if (respuesta.error) return alert(respuesta.error)
 
-  router.push('/salas')
+  router.push('/lobby')
 }
-
 </script>
 
 <template>
-  <div>
-    <h1>Crear partida</h1>
+  <main class="create-screen">
+    <div class="create-backdrop" aria-hidden="true"></div>
+    <section class="create-panel" aria-labelledby="create-title">
+      <header class="create-heading">
+        <p class="create-eyebrow">PLAZA CENTRAL</p>
+        <h1 id="create-title">Crear una sala</h1>
+        <p>Prepara la partida y reúne a tus vecinos.</p>
+      </header>
 
-     <div>
-      <label>Título de la partida</label>
-      <input v-model="titulo" type="text" placeholder="Partida de Juan" />
-    </div>
+      <form class="create-form" @submit.prevent="crearPartida">
+        <div class="create-field">
+          <label for="titulo-partida">Título de la partida</label>
+          <input id="titulo-partida" v-model="titulo" type="text" placeholder="Partida de Juan" />
+        </div>
 
-    <div>
-      <label>Máximo de personas:</label>
-      <input v-model="maxPersonas" type="number" min="6" max="8" />
-    </div>
+        <div class="create-field">
+          <label for="max-personas">Máximo de personas:</label>
+          <select id="max-personas" v-model.number="maxPersonas">
+            <option v-for="tamano in tamanosPartida" :key="tamano" :value="tamano">
+              {{ tamano }} jugadores
+            </option>
+          </select>
+        </div>
 
-    <div>
-      <label>Tipo:</label>
-      <select v-model="tipo">
-        <option value="publica">Pública</option>
-        <option value="privada">Privada</option>
-      </select>
-    </div>
+        <div class="create-field">
+          <label for="tipo-partida">Tipo:</label>
+          <select id="tipo-partida" v-model="tipo">
+            <option value="publica">Pública</option>
+            <option value="privada">Privada</option>
+          </select>
+        </div>
 
-    <div v-if="tipo === 'privada'">
-      <p>Código de la partida: <strong>{{ codigo }}</strong></p>
-    </div>
+        <div v-if="tipo === 'privada'" class="create-code">
+          <p>Código de la partida: <strong>{{ codigo }}</strong></p>
+        </div>
 
-
-  <div>
-    <button @click="crearPartida">Crear partida</button>
-  </div>
-  </div>
-
-
+        <button class="create-submit" type="submit">Crear partida</button>
+      </form>
+    </section>
+  </main>
 </template>
+
+<style scoped>
+.create-screen {
+  --ink: #1b213b;
+  --wood: #8a5028;
+  --forest: #4c8237;
+  --brick: #bf2a23;
+  --sand: #d6aa69;
+  --cream: #f7f5ec;
+
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 28px 20px;
+  color: var(--ink);
+  font-family: 'Pixelify Sans', 'Courier New', monospace;
+  isolation: isolate;
+}
+
+.create-backdrop {
+  position: fixed;
+  z-index: -2;
+  inset: -12px;
+  background: url('/assets/pueblo/fondo-salas.png') center / cover;
+  filter: blur(2px) brightness(0.72) saturate(0.78);
+  transform: scale(1.025);
+}
+
+.create-screen::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: rgba(27, 33, 59, 0.32);
+  content: '';
+}
+
+.create-panel {
+  width: min(100%, 620px);
+  padding: clamp(24px, 5vw, 42px);
+  border: 8px solid var(--wood);
+  outline: 2px solid var(--ink);
+  background: var(--cream);
+  box-shadow:
+    inset 0 0 0 4px #ead9b5,
+    inset 0 0 0 7px var(--sand),
+    0 7px 0 var(--ink),
+    0 18px 42px rgba(27, 33, 59, 0.4);
+}
+
+.create-heading {
+  margin-bottom: 26px;
+  text-align: center;
+}
+
+.create-eyebrow {
+  color: var(--forest);
+  font-family: 'Press Start 2P', 'Courier New', monospace;
+  font-size: 10px;
+}
+
+.create-heading h1 {
+  color: var(--ink);
+  font-family: 'Press Start 2P', 'Courier New', monospace;
+  font-size: clamp(18px, 4vw, 26px);
+  text-shadow: 2px 2px 0 var(--sand);
+}
+
+.create-heading > p:last-child {
+  margin-top: 8px;
+  color: #66523e;
+  font-size: 17px;
+}
+
+.create-form {
+  display: grid;
+  gap: 18px;
+}
+
+.create-field {
+  display: grid;
+  gap: 7px;
+}
+
+.create-field label {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.create-field input,
+.create-field select {
+  box-sizing: border-box;
+  width: 100%;
+  height: 56px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 12px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: #e8dcc1;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.create-field input::placeholder {
+  color: #756a5b;
+}
+
+.create-field input:focus-visible,
+.create-field select:focus-visible,
+.create-submit:focus-visible {
+  outline: 3px solid var(--sand);
+  outline-offset: 3px;
+}
+
+.create-code {
+  padding: 12px 14px;
+  border: 2px solid var(--wood);
+  background: #eee5d0;
+  color: #66523e;
+}
+
+.create-code p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.create-code strong {
+  padding: 4px 10px;
+  border: 2px solid var(--ink);
+  background: var(--cream);
+  box-shadow: 2px 2px 0 var(--wood);
+  color: var(--ink);
+  font-size: 20px;
+  letter-spacing: 0.12em;
+}
+
+.create-submit {
+  justify-self: center;
+  min-width: 210px;
+  margin-top: 8px;
+  padding: 11px 20px;
+  border: 3px solid var(--ink);
+  background: var(--brick);
+  box-shadow: 0 4px 0 var(--ink);
+  color: var(--cream);
+  cursor: pointer;
+  font: inherit;
+  font-size: 19px;
+  font-weight: 600;
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+
+.create-submit:hover {
+  filter: brightness(1.1);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--ink);
+}
+
+.create-submit:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+@media (max-width: 520px) {
+  .create-screen {
+    align-items: start;
+    padding: 20px 14px;
+  }
+
+  .create-panel {
+    padding: 24px 18px;
+    border-width: 6px;
+  }
+
+  .create-code p {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .create-submit {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .create-submit {
+    transition: none;
+  }
+}
+</style>

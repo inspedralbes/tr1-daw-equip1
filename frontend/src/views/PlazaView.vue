@@ -1,30 +1,766 @@
+<!--
+  Pantalla del juego. Une el juego (PhaserCanvas), la conexión con el servidor (useRealtime)
+  y la ventana del tablón y del pozo (DialogoPueblo).
+  El juego ocupa toda la pantalla y la información de la partida está en un panel desplegable.
+-->
 <script setup>
-import JuegoPueblo from '@/juego/JuegoPueblo.vue'
+import RelojDelDia from "@/components/RelojDelDia.vue";
+import { ref, computed, watch, onBeforeUnmount } from "vue";
+import { useRouter } from "vue-router";
+import PhaserCanvas from "@/components/PhaserCanvas.vue";
+import DialogoPueblo from "@/components/DialogoPueblo.vue";
+import VotacionUI from "@/components/VotacionUI.vue";
+import ChatPanel from "@/components/ChatPanel.vue";
+import { useChatStore } from "@/stores/chat";
+import { useRealtime } from "@/composables/useRealtime.js";
+import { useVoice } from "@/composables/useVoice.js";
+import { useUserStore } from "@/stores/user";
+import PanelLobos from "@/components/PanelLobos.vue";
+import { CASAS } from "@/game/constantes.js";
+
+// Mi nombre, guardado en el login
+const usuario = useUserStore();
+let miNombre = usuario.nom;
+if (miNombre === "") {
+  miNombre = "Anónimo"; // si se entra en la página sin pasar por el login
+}
+
+// Conexión con el servidor
+const {
+  estadoRed,
+  miId,
+  miCasa,
+  miPersonaje,
+  miRol,
+  esDeNoche,
+  companerosLobo,
+  jugadoresRemotos,
+  tiempo,
+  votosDeLosLobos,
+  amanecer,
+  estoyMuerto,
+  finDePartida,
+  conectar,
+  enviarMovimiento,
+  pedirCambioDeMomento,
+  votarComoLobo,
+  morirParaProbar,
+  desconectar,
+  enviarMensaje,
+} = useRealtime();
+const { actualizarPosicionLocal } = useVoice(miId, jugadoresRemotos);
+
+const router = useRouter();
+
+// Fin de la partida: título grande según quién ha ganado
+const tituloDelFinal = computed(() => {
+  if (finDePartida.value.ganador === "lobos") {
+    return "Ganan los lobos";
+  }
+  return "Ganan los aldeanos";
+});
+
+// ¿He ganado yo? Gano si mi bando es el que ha ganado (aunque esté muerto)
+const heGanado = computed(() => {
+  let miBando = "aldeanos";
+  if (miRol.value !== null && miRol.value.rol === "lobo") {
+    miBando = "lobos";
+  }
+  return miBando === finDePartida.value.ganador;
+});
+
+// Botón del final: vuelvo a la lista de salas (al salir de esta pantalla se cierra la conexión)
+function volverALasSalas() {
+  router.push("/salas");
+}
+
+// Texto del cartel grande que sale al cambiar de fase (null = no se ve)
+const cartel = ref(null);
+let temporizadorDelCartel = null;
+
+// Enseña el cartel 3 segundos y luego lo quita
+function mostrarCartel(texto) {
+  cartel.value = texto;
+  clearTimeout(temporizadorDelCartel);
+  temporizadorDelCartel = setTimeout(() => {
+    cartel.value = null;
+  }, 3000);
+}
+
+// Cada vez que llega un tiempo nuevo (una vez por segundo)
+watch(tiempo, (nuevo, anterior) => {
+  // Se lo pasamos a Phaser para que oscurezca el pueblo
+  lienzo.value.ponerTiempo(nuevo);
+
+  // Cartel solo si acaba de hacerse de noche. El del amanecer sale con el mensaje "amanecer".
+  if (anterior === null || nuevo.esDeNoche === anterior.esDeNoche) {
+    return;
+  }
+  if (nuevo.esDeNoche) {
+    mostrarCartel("Cae la noche");
+  }
+});
+
+// Ha acabado la noche: cartel con el día y con quién ha muerto
+watch(amanecer, (datos) => {
+  if (datos.porVotacion) {
+    return;
+  }
+  let texto = 'Amanece · Día ' + tiempo.value.dia + '\n';
+
+  if (datos.muerto === null) {
+    texto = texto + "Esta noche no ha muerto nadie";
+  } else if (datos.muerto.id === miId.value) {
+    texto = texto + "Los lobos te han matado";
+  } else {
+    texto = texto + datos.muerto.nom + " ha muerto esta noche";
+  }
+  mostrarCartel(texto);
+});
+
+// Me han matado: Phaser me convierte en fantasma
+watch(estoyMuerto, (muerto) => {
+  if (muerto) {
+    lienzo.value.avisarQueEstoyMuerto();
+  }
+});
+
+// El panel de la manada solo lo ven los lobos vivos, de noche
+const verPanelDeLobos = computed(() => {
+  if (!esDeNoche.value || estoyMuerto.value || votosDeLosLobos.value === null) {
+    return false;
+  }
+  return miRol.value !== null && miRol.value.rol === "lobo";
+});
+
+// Datos que manda Phaser para mostrarlos en pantalla
+const lienzo = ref(null); // el componente PhaserCanvas
+const zona = ref("exterior");
+const forma = ref("aldeano");
+const aviso = ref(null); // texto del aviso de la tecla E, o null
+const dialogo = ref(null); // ventana abierta, o null
+const mostrarRol = ref(false);
+let temporizadorRol = null;
+
+// Panel de información de la derecha
+const panelAbierto = ref(false);
+
+// Textos y números para el panel
+const momentoDelDia = computed(() => {
+  if (esDeNoche.value) {
+    return "Noche";
+  }
+  return "Día";
+});
+
+const nombreDeMiRol = computed(() => {
+  if (miRol.value === null) {
+    return "Esperando asignación";
+  }
+  return miRol.value.rol === "lobo" ? "Licántropo" : "Persona";
+});
+
+watch(miRol, (rol) => {
+  if (temporizadorRol) clearTimeout(temporizadorRol);
+  mostrarRol.value = Boolean(rol);
+  if (rol) {
+    temporizadorRol = setTimeout(() => {
+      mostrarRol.value = false;
+      temporizadorRol = null;
+    }, 2000);
+  }
+});
+
+const miEstado = computed(() => {
+  if (estoyMuerto.value) {
+    return "Muerto (fantasma)";
+  }
+  return "Vivo";
+});
+
+const nombreDeMiCasa = computed(() => {
+  if (miCasa.value === null) {
+    return "-";
+  }
+  return miCasa.value + " (" + CASAS[miCasa.value] + ")";
+});
+
+const numeroDeJugadores = computed(() => {
+  return Object.keys(jugadoresRemotos.value).length + 1; // los demás y yo
+});
+
+function abrirOCerrarPanel(evento) {
+  panelAbierto.value = !panelAbierto.value;
+  // Se quita el foco del botón para que el Enter del juego no lo vuelva a pulsar
+  evento.currentTarget.blur();
+}
+
+// Phaser ha cargado el mapa: me conecto al servidor
+function alEstarLaEscenaLista() {
+  conectar();
+}
+
+// El servidor me ha dado casa: Phaser crea mi jugador
+watch([miCasa, miPersonaje], ([casa, personaje]) => {
+  if (casa !== null && personaje !== null) {
+    lienzo.value.ponerMiCasa(casa, miNombre, personaje);
+  }
+});
+
+// El servidor me ha dicho mi rol: se lo paso a Phaser
+watch(miRol, (datos) => {
+  if (datos !== null) {
+    lienzo.value.ponerMiRol(datos);
+  }
+});
+
+// El servidor dice si es de día o de noche: se lo paso a Phaser
+watch(esDeNoche, (noche) => {
+  // Si se hace de noche con la ventana abierta, se cierra
+  if (dialogo.value !== null) {
+    alCerrarDialogo();
+  }
+  lienzo.value.ponerMomento(noche);
+});
+
+// Ha cambiado la lista de los demás: se la paso a Phaser
+watch(jugadoresRemotos, (jugadores) => {
+  lienzo.value.enviarJugadores(jugadores);
+});
+
+// Solo los licántropos reciben del servidor los IDs de sus compañeros
+watch(companerosLobo, (ids) => {
+  lienzo.value.enviarCompanerosLobo(ids);
+});
+
+// Me he movido: lo envío al servidor
+function alMoverme(estado) {
+  actualizarPosicionLocal(estado.x, estado.y);
+  enviarMovimiento(estado);
+}
+
+function alAbrirDialogo(datos) {
+  dialogo.value = datos;
+}
+
+function alCerrarDialogo() {
+  dialogo.value = null;
+  lienzo.value.avisarDialogoCerrado(); // Phaser vuelve a dejar andar
+}
+
+// Si cliquem fora del xat (al mapa), treiem el focus de l'input
+// perquè les tecles WASD tornin a moure el personatge.
+function soltarFoco(event) {
+  if (event.target.closest(".xat")) return;
+  document.activeElement?.blur();
+}
+
+// Al salir de la pantalla se cierra la conexión
+onBeforeUnmount(() => {
+  desconectar();
+  if (temporizadorRol) clearTimeout(temporizadorRol);
+  if (temporizadorDelCartel) clearTimeout(temporizadorDelCartel);
+  useChatStore().netejar();
+});
 </script>
 
 <template>
-  <main class="plaza">
-    <h1>El Pueblo Duerme</h1>
-    <JuegoPueblo />
-    <p class="ayuda">WASD / flechas: moverse · E: usar tablón / pozo · N: día/noche (de noche eres lobo) · C: ir a la cama</p>
+  <main class="pantalla" @mousedown="soltarFoco">
+    <PhaserCanvas
+      ref="lienzo"
+      @escena-lista="alEstarLaEscenaLista"
+      @movimiento-local="alMoverme"
+      @cambio-zona="zona = $event"
+      @pedir-cambio-noche="pedirCambioDeMomento"
+      @cambio-forma="forma = $event"
+      @aviso-cercano="aviso = $event"
+      @abrir-dialogo="alAbrirDialogo"
+      @votar-lobo="votarComoLobo"
+      @pedir-morir="morirParaProbar"
+    />
+
+    <div
+      v-if="mostrarRol"
+      class="revelacion-rol"
+      :class="{ 'rol-lobo': miRol?.rol === 'lobo' }"
+      role="status"
+      aria-live="polite"
+    >
+      <img src="/assets/pueblo/ui/panel_rol.jpg" alt="" />
+      <div class="texto-rol">
+        <span>Tu rol es</span>
+        <strong>{{ miRol?.rol === "lobo" ? "LICÁNTROPO" : "PERSONA" }}</strong>
+      </div>
+    </div>
+
+    <RelojDelDia v-if="tiempo" :tiempo="tiempo" />
+    <PanelLobos
+      v-if="verPanelDeLobos"
+      :votos="votosDeLosLobos"
+      :mi-id="miId"
+      @abstenerse="votarComoLobo(null)"
+    />
+    <p v-if="cartel" class="cartel">{{ cartel }}</p>
+
+       <!-- Fin de la partida: tapa todo el juego. La clase cambia los colores según quién gana -->
+    <div v-if="finDePartida" class="fin-partida" :class="'gana-' + finDePartida.ganador">
+      <div class="fin-caja">
+        <!-- Sol si gana el pueblo, luna si ganan los lobos (los colores del reloj) -->
+        <div class="astro"></div>
+
+        <h2>{{ tituloDelFinal }}</h2>
+        <p v-if="heGanado" class="mi-resultado ganado">¡Has ganado!</p>
+        <p v-else class="mi-resultado perdido">Has perdido</p>
+
+        <div v-if="finDePartida.lobos.length > 0" class="lobos">
+          <p>Los lobos eran</p>
+          <div class="fila-lobos">
+            <div v-for="nombre in finDePartida.lobos" :key="nombre" class="lobo">
+              <div class="sprite-lobo"></div>
+              <span>{{ nombre }}</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" @click="volverALasSalas">Volver a las salas</button>
+      </div>
+    </div>
+    <p v-if="aviso && !dialogo" class="aviso">[E] {{ aviso }}</p>
+    <DialogoPueblo
+      v-if="dialogo"
+      :dialogo="dialogo"
+      @cerrar="alCerrarDialogo"
+    />
+    <VotacionUI />
+    <ChatPanel @enviar="enviarMensaje" />
+
+    <!-- Botón para abrir y cerrar el panel -->
+    <button
+      type="button"
+      class="boton-panel"
+      :class="{ 'con-panel': panelAbierto }"
+      @click="abrirOCerrarPanel"
+    >
+      <span v-if="panelAbierto">Cerrar ▶</span>
+      <span v-else>◀ Partida</span>
+    </button>
+
+    <!-- Panel con la información de la partida -->
+    <aside class="panel" :class="{ abierto: panelAbierto }">
+      <h1>El Pueblo Duerme</h1>
+
+      <section>
+        <h2>Tú</h2>
+        <p><strong>Nombre:</strong> {{ miNombre }}</p>
+        <p><strong>Casa:</strong> {{ nombreDeMiCasa }}</p>
+        <p><strong>Zona:</strong> {{ zona }}</p>
+        <p><strong>Rol:</strong> {{ nombreDeMiRol }}</p>
+        <p><strong>Estado:</strong> {{ miEstado }}</p>
+        <p><strong>Forma:</strong> {{ forma }}</p>
+      </section>
+
+      <section>
+        <h2>Partida</h2>
+        <p><strong>Momento:</strong> {{ momentoDelDia }}</p>
+        <p><strong>Red:</strong> {{ estadoRed }}</p>
+      </section>
+
+      <section>
+        <h2>Jugadores ({{ numeroDeJugadores }})</h2>
+        <ul>
+          <li>{{ miNombre }} (tú)</li>
+          <li v-for="jugador in jugadoresRemotos" :key="jugador.id">
+            {{ jugador.nom }} · casa {{ jugador.casa }}
+          </li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Controles</h2>
+        <p class="controles">
+          WASD / flechas: andar<br />
+          E: usar el tablón o el pozo<br />
+          E de noche, siendo lobo, junto a una cama: atacar<br />
+          N: pasar ya a la siguiente fase (para probar)<br />
+          M: morir y ser fantasma (para probar)<br />
+          De noche: los lobos salen en la plaza y los aldeanos duermen
+        </p>
+      </section>
+    </aside>
   </main>
 </template>
 
 <style scoped>
-.plaza {
+
+/* ===== Fin de la partida ===== */
+
+/* Capa que tapa todo el juego y aparece poco a poco */
+.fin-partida {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: aparecer-fondo 0.6s ease-out;
+}
+
+/* Fondo según quién gana: rojo sangre o azul de amanecer */
+.gana-lobos {
+  background: rgba(45, 6, 12, 0.85);
+}
+
+.gana-aldeanos {
+  background: rgba(18, 22, 45, 0.75);
+}
+
+/* La caja del centro entra creciendo, con un pequeño rebote */
+.fin-caja {
+  min-width: 340px;
+  padding: 0 36px 26px;
+  text-align: center;
+  border: 4px solid;
+  border-radius: 8px;
+  /* Doble borde pixelado: una línea oscura por fuera y una sombra plana debajo */
+  box-shadow: 0 0 0 4px #1a1010, 0 12px 0 rgba(0, 0, 0, 0.35);
+  font-family: 'Pixelify Sans', monospace;
+  font-size: 18px;
+  animation: entrar-caja 0.6s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.gana-aldeanos .fin-caja {
+  background: #f2e6c8;
+  color: #2a1e14;
+  border-color: #c99a2e;
+}
+
+.gana-lobos .fin-caja {
+  background: #2b1416;
+  color: #f2e6c8;
+  border-color: #8c2a2a;
+}
+
+/* El sol o la luna: sale por encima de la caja y flota */
+.astro {
+  width: 64px;
+  height: 64px;
+  margin: -36px auto 10px;
+  border-radius: 50%;
+  animation: flotar 1.6s ease-in-out infinite alternate;
+}
+
+.gana-aldeanos .astro {
+  background: #ffd84a;
+  /* Dos anillos transparentes hacen de rayos */
+  box-shadow: 0 0 0 8px rgba(255, 216, 74, 0.35), 0 0 0 16px rgba(255, 216, 74, 0.15);
+}
+
+.gana-lobos .astro {
+  background: #b9bcc6;
+  box-shadow: 0 0 0 8px rgba(185, 188, 198, 0.25), 0 0 0 16px rgba(185, 188, 198, 0.1);
+}
+
+.fin-caja h2 {
+  margin: 10px 0 12px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 18px;
+  line-height: 1.6;
+  /* Sombra de 2 píxeles sin difuminar: queda pixelada */
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.gana-aldeanos h2 {
+  color: #8a5a00;
+}
+
+.gana-lobos h2 {
+  color: #ff8a7a;
+}
+
+/* Etiqueta de "¡Has ganado!" o "Has perdido" */
+.mi-resultado {
+  display: inline-block;
+  margin: 0 0 14px;
+  padding: 4px 14px;
+  border-radius: 4px;
+  font-size: 20px;
+}
+
+.ganado {
+  background: #2f7a2f;
+  color: #eaf3de;
+}
+
+.perdido {
+  background: #8e2525;
+  color: #fcebeb;
+}
+
+.lobos p {
+  margin: 4px 0;
+  font-size: 15px;
+  opacity: 0.85;
+}
+
+.fila-lobos {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+.lobo {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 24px;
+  font-size: 15px;
 }
-h1 {
-  margin: 0;
-  font-size: 28px;
+
+/* El lobo de verdad: la hoja D_Idle.png tiene 4 dibujos de 48x48. Se ve al doble y se anima. */
+.sprite-lobo {
+  width: 96px;
+  height: 96px;
+  background-image: url('/assets/pueblo/personajes/lobo/D_Idle.png');
+  background-size: 384px 96px; /* 4 dibujos x 96 px */
+  image-rendering: pixelated; /* que no se vea borroso al agrandarlo */
+  animation: lobo-quieto 0.8s steps(4) infinite;
 }
-.ayuda {
+
+/* Si gana el pueblo, los lobos salen en gris: derrotados */
+.gana-aldeanos .sprite-lobo {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+.fin-caja button {
+  margin-top: 16px;
+  padding: 10px 16px;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 11px;
+  color: #2a1e14;
+  background: #f2c14e;
+  border: 3px solid #2a1e14;
+  border-radius: 6px;
+  box-shadow: 0 4px 0 #2a1e14; /* botón "gordo", como de recreativa */
+  cursor: pointer;
+}
+
+/* Al pasar el ratón sube un poco; al pulsarlo se hunde */
+.fin-caja button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #2a1e14;
+}
+
+.fin-caja button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #2a1e14;
+}
+
+@keyframes aparecer-fondo {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes entrar-caja {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes flotar {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-6px);
+  }
+}
+
+/* Recorre los 4 dibujos de la hoja: de 0 a -384 px en 4 saltos */
+@keyframes lobo-quieto {
+  to {
+    background-position: -384px 0;
+  }
+}
+
+/* El juego ocupa toda la ventana */
+.pantalla {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #1b2238;
+}
+
+.aviso {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
   margin: 0;
-  font-size: 14px;
-  opacity: 0.8;
+  padding: 6px 12px;
+  background: #1e2547;
+  color: #ffe88c;
+  font-family: monospace;
+  font-size: 16px;
+  border-radius: 4px;
+}
+
+.revelacion-rol {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  z-index: 3;
+  width: min(520px, calc(100% - 32px));
+  aspect-ratio: 2000 / 640;
+  transform: translateX(-50%);
+  animation: aparecer-rol 180ms ease-out;
+}
+
+.revelacion-rol img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.texto-rol {
+  position: absolute;
+  inset: 20% 8%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #382315;
+  font-family: "Pixelify Sans", monospace;
+  text-align: center;
+  text-shadow: 1px 1px #fff0cf;
+}
+
+.texto-rol span {
+  font-size: clamp(14px, 2.5vw, 18px);
+}
+
+.texto-rol strong {
+  font-size: clamp(21px, 4vw, 32px);
+  letter-spacing: 0.06em;
+}
+
+.rol-lobo .texto-rol strong {
+  color: #8e2525;
+}
+
+@keyframes aparecer-rol {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* Botón pegado al borde derecho. Cuando el panel está abierto se mueve a su izquierda. */
+.boton-panel {
+  position: absolute;
+  top: 16px;
+  right: 0;
+  z-index: 2;
+  padding: 8px 14px;
+  font-family: "Pixelify Sans", monospace;
+  font-size: 16px;
+  color: #2a1e14;
+  background: #f2c14e;
+  border: 3px solid #2a1e14;
+  border-right: none;
+  border-radius: 6px 0 0 6px;
+  cursor: pointer;
+  transition: right 0.3s;
+}
+
+.boton-panel.con-panel {
+  right: 300px;
+}
+
+/* Panel escondido fuera de la pantalla, a la derecha */
+.panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  width: 300px;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 20px;
+  overflow-y: auto;
+  background: #f2e6c8;
+  color: #2a1e14;
+  border-left: 4px solid #4a2e1c;
+  font-family: "Pixelify Sans", monospace;
+  font-size: 15px;
+  transform: translateX(100%);
+  transition: transform 0.3s;
+}
+
+/* Panel abierto: vuelve a su sitio */
+.panel.abierto {
+  transform: translateX(0);
+}
+
+.panel h1 {
+  margin: 0 0 12px;
+  font-size: 24px;
+}
+
+.panel h2 {
+  margin: 16px 0 6px;
+  font-size: 18px;
+  color: #7a3b1e;
+}
+
+.panel p {
+  margin: 4px 0;
+}
+
+.panel ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.controles {
+  color: #5a4a3a;
+}
+
+/* Cartel de pergamino en el centro de la pantalla */
+.cartel {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  margin: 0;
+  padding: 14px 28px;
+  background: #f2e6c8;
+  color: #4a2e1c;
+  border: 4px solid #4a2e1c;
+  border-radius: 6px;
+  font-family: "Pixelify Sans", sans-serif;
+  font-size: 26px;
+  pointer-events: none;
+  text-align: center;
+  white-space: pre-line;
+  /* le dice al navegador que respete el salto de linea ('\n') */
 }
 </style>

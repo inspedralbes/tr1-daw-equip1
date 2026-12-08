@@ -7,7 +7,12 @@ const store = useUserStore()
 const router = useRouter()
 
 const nom = ref('')
-const avatarTriat = ref('')
+
+const colorsAvatar = [
+  '#c0392b', '#d35400', '#b7791f', '#1e8449',
+  '#117a8b', '#1f618d', '#6c3483', '#a93f76'
+]
+
 const error = ref('')
 
 function entrar() {
@@ -18,19 +23,244 @@ function entrar() {
   }
 
   error.value = ''
-  store.guardarUsuari(nomNet, avatarTriat.value)
+  const avatarAleatori = colorsAvatar[Math.floor(Math.random() * colorsAvatar.length)]
+  store.guardarUsuari(nomNet, avatarAleatori)
   router.push('/salas')
 }
 </script>
 
 <template>
-  <div>
-    <h1>Benvingut al poble</h1>
+  <main class="login-screen">
+    <div class="login-backdrop" aria-hidden="true"></div>
+    <section class="login-panel" aria-labelledby="login-title">
+      <header class="login-heading">
+        <p class="login-eyebrow">PLAZA CENTRAL</p>
+        <h1 id="login-title">Benvingut al poble</h1>
+        <p class="login-intro">Tria un nom i entra a la partida</p>
+      </header>
 
-    <input v-model="nom" placeholder="Introdueix el teu nom" />
+      <form class="login-form" @submit.prevent="entrar">
+        <label class="visually-hidden" for="player-name">Introdueix el teu nom</label>
+        <input
+          id="player-name"
+          v-model="nom"
+          type="text"
+          name="name"
+          placeholder="Introdueix el teu nom"
+          autocomplete="nickname"
+          maxlength="15"
+          :aria-invalid="Boolean(error)"
+          :aria-describedby="error ? 'login-error' : undefined"
+        />
 
-    <p v-if="error">{{ error }}</p>
+        <p v-if="error" id="login-error" class="login-error" role="alert">
+          {{ error }}
+        </p>
 
-    <button @click="entrar">Entrar</button>
-  </div>
+        <button class="login-submit" type="submit">Entrar</button>
+      </form>
+    </section>
+  </main>
 </template>
+
+<style scoped>
+.login-screen {
+  --ink: #1b213b;
+  --wood: #8a5028;
+  --forest: #4c8237;
+  --brick: #bf2a23;
+  --sand: #d6aa69;
+  --cream: #f7f5ec;
+
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 28px 20px;
+  color: var(--ink);
+  font-family: 'Pixelify Sans', 'Courier New', monospace;
+  isolation: isolate;
+}
+
+.login-backdrop {
+  position: fixed;
+  z-index: -2;
+  inset: -12px;
+  background: url('/assets/pueblo/fondo-salas.png') center / cover;
+  filter: blur(2px) brightness(0.72) saturate(0.78);
+  transform: scale(1.025);
+}
+
+.login-screen::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: rgba(27, 33, 59, 0.32);
+  content: '';
+}
+
+.login-panel {
+  position: relative;
+  box-sizing: border-box;
+  width: min(100%, 700px);
+  padding: 46px 52px 42px;
+  border: 10px solid var(--wood);
+  outline: 2px solid var(--ink);
+  background: var(--cream);
+  box-shadow:
+    inset 0 0 0 4px #ead9b5,
+    inset 0 0 0 7px var(--sand),
+    0 7px 0 var(--ink),
+    0 18px 42px rgba(27, 33, 59, 0.4);
+}
+
+.login-panel::before {
+  position: absolute;
+  inset: -2px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--sand), var(--sand)) left top / 24px 8px no-repeat,
+    linear-gradient(var(--sand), var(--sand)) left top / 8px 24px no-repeat,
+    linear-gradient(var(--sand), var(--sand)) right top / 24px 8px no-repeat,
+    linear-gradient(var(--sand), var(--sand)) right top / 8px 24px no-repeat,
+    linear-gradient(var(--sand), var(--sand)) left bottom / 24px 8px no-repeat,
+    linear-gradient(var(--sand), var(--sand)) left bottom / 8px 24px no-repeat,
+    linear-gradient(var(--sand), var(--sand)) right bottom / 24px 8px no-repeat,
+    linear-gradient(var(--sand), var(--sand)) right bottom / 8px 24px no-repeat;
+  content: '';
+}
+
+.login-panel::after {
+  position: absolute;
+  inset: 14px;
+  border: 1px solid rgba(138, 80, 40, 0.28);
+  pointer-events: none;
+  content: '';
+}
+
+.login-heading {
+  margin-bottom: 30px;
+  text-align: center;
+}
+
+.login-eyebrow {
+  margin-bottom: 14px;
+  color: var(--forest);
+  font-family: 'Press Start 2P', 'Courier New', monospace;
+  font-size: 10px;
+}
+
+.login-heading h1 {
+  color: var(--ink);
+  font-family: 'Press Start 2P', 'Courier New', monospace;
+  font-size: 30px;
+  line-height: 1.5;
+  text-shadow: 2px 2px 0 var(--sand);
+}
+
+.login-intro {
+  margin-top: 10px;
+  color: #66523e;
+  font-size: 18px;
+}
+
+.login-form {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.login-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 58px;
+  margin: 0;
+  padding: 0 54px 0 14px;
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  background: #e8dcc1 url('/assets/pueblo/ui/iconos/aldeano.png') no-repeat right 14px center / 28px 28px;
+  box-shadow: inset 0 0 0 2px #ead9b5;
+  color: var(--ink);
+  font: inherit;
+  font-size: 18px;
+  image-rendering: pixelated;
+  line-height: 1.2;
+}
+
+.login-form input::placeholder {
+  color: #756a5b;
+  opacity: 1;
+}
+
+.login-form input:focus-visible {
+  outline: 3px solid var(--forest);
+  outline-offset: 3px;
+}
+
+.login-error {
+  width: 100%;
+  padding: 10px 12px;
+  border: 3px solid var(--brick);
+  background: #f0e5cc;
+  color: #76251e;
+  font-size: 16px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.login-submit {
+  min-width: 230px;
+  margin-top: 6px;
+  padding: 12px 30px;
+  border: 4px solid var(--ink);
+  background: var(--brick);
+  box-shadow:
+    inset 0 0 0 3px var(--forest),
+    0 5px 0 var(--ink);
+  color: var(--cream);
+  cursor: pointer;
+  font: inherit;
+  font-size: 24px;
+  font-weight: 600;
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+
+.login-submit:hover {
+  filter: brightness(1.1);
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 0 0 3px var(--forest),
+    0 7px 0 var(--ink);
+}
+
+.login-submit:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 0 0 3px var(--forest),
+    0 2px 0 var(--ink);
+}
+
+.login-submit:focus-visible {
+  outline: 3px solid var(--sand);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-submit {
+    transition: none;
+  }
+}
+</style>

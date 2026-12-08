@@ -1,0 +1,31 @@
+const express = require("express")
+const http = require("http")
+const { Server } = require("socket.io")
+
+const app = express()
+const server = http.createServer(app)
+const io = new Server(server, {
+    cors: { origin: "*" }
+})
+
+const { registrarPartidas } = require("./sockets/partidas")
+const { registrarPueblo } = require("./sockets/pueblo")
+const { registrarVotacion } = require("./sockets/votacion")
+const port = process.env.PORT || 3000
+
+// Lobby: crear, listar y unirse a partidas
+io.on("connection", (socket) => {
+    console.log("Jugador conectado:", socket.id)
+
+    registrarPartidas(socket, io)
+})
+
+// Pueblo: el juego de Phaser (casas, posiciones de los jugadores...)
+registrarPueblo(io)
+
+// Votación: aviso, plaza, voto y eliminación
+registrarVotacion(io)
+
+server.listen(port, () => {
+  console.log(`Servidor escoltant a http://localhost:${port}`)
+});
