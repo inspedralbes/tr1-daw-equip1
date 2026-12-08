@@ -485,6 +485,9 @@ export function useVoice(miId, jugadoresRemotos) {
         socket.off('voice:answer', recibirRespuesta);
         socket.off('voice:ice-candidate', recibirCandidato);
         socket.off('voice:error', alErrorSenal);
+        socket.off('votacion:fase', alCambiarFase);
+        socket.off('votacion:resultado', alHaberResultado);
+        apagarCamara();
         for (const par of pares.values()) {
             destruirPar(par);
         }
@@ -502,6 +505,9 @@ export function useVoice(miId, jugadoresRemotos) {
     socket.on('voice:ice-candidate', recibirCandidato);
     socket.on('voice:error', alErrorSenal);
 
+    socket.on('votacion:fase', alCambiarFase);
+    socket.on('votacion:resultado', alHaberResultado);
+
     watch([miId, jugadoresRemotos], sincronizarJugadores, { immediate: true });
     watch(miId, (id) => {
         if (id) void activarVoz();
@@ -515,5 +521,8 @@ export function useVoice(miId, jugadoresRemotos) {
         conexionesActivas,
         vocesRecibidas,
         actualizarPosicionLocal,
+        videoVisible,
+        videoLocal,
+        videosRemotos,
     };
 }
