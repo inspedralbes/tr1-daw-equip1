@@ -21,8 +21,12 @@ export function useVoice(miId, jugadoresRemotos) {
     const errorVoz = ref('');
     const conexionesActivas = ref(0);
     const vocesRecibidas = ref(0);
+    const videoVisible = ref(false);   
+    const videoLocal = ref(null);      
+    const videosRemotos = ref({});     
     const pares = new Map();
     let streamLocal = null;
+    let streamVideo = null;            
     let terminado = false;
     let posicionLocal = null;
     let escuchandoGesto = false;
@@ -178,8 +182,10 @@ export function useVoice(miId, jugadoresRemotos) {
         }
 
         let transceptor;
+        let transceptorVideo;
         try {
             transceptor = pc.addTransceiver('audio', { direction: 'sendrecv' });
+            transceptorVideo = pc.addTransceiver('video', { direction: 'sendrecv' });
         } catch (error) {
             pc.close();
             errorVoz.value = describirError(error);
@@ -208,6 +214,13 @@ export function useVoice(miId, jugadoresRemotos) {
         };
 
         pc.ontrack = (evento) => {
+            if (evento.track.kind === 'video') {
+                videosRemotos.value = {
+                    ...videosRemotos.value,
+                    [id]: new MediaStream([evento.track]),
+                };
+                return;
+            }
             par.pistaRemota = evento.track;
             evento.track.onmute = actualizarVocesRecibidas;
             evento.track.onunmute = actualizarVocesRecibidas;
@@ -227,6 +240,10 @@ export function useVoice(miId, jugadoresRemotos) {
         par.trackLista = streamLocal
             ? transceptor.sender.replaceTrack(streamLocal.getAudioTracks()[0] ?? null)
             : Promise.resolve();
+
+        if (streamVideo) {
+            void transceptorVideo.sender.replaceTrack(streamVideo.getVideoTracks()[0] ?? null);
+        }
 
         if (miId.value.localeCompare(id) < 0) {
             void iniciarOferta(par);
