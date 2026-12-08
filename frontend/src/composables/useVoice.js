@@ -372,6 +372,49 @@ export function useVoice(miId, jugadoresRemotos) {
         actualizarVocesRecibidas();
     }
 
+        async function encenderCamara() {
+        if (streamVideo) return;
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            if (terminado || !videoVisible.value) {
+                stream.getTracks().forEach((pista) => pista.stop());
+                return;
+            }
+            streamVideo = stream;
+            videoLocal.value = stream;
+            const pista = stream.getVideoTracks()[0] ?? null;
+            for (const par of pares.values()) {
+                void par.transceptorVideo.sender.replaceTrack(pista);
+            }
+        } catch (error) {
+            console.warn('No se ha podido activar la cámara:', error?.name);
+        }
+    }
+
+    function apagarCamara() {
+        streamVideo?.getTracks().forEach((pista) => pista.stop());
+        streamVideo = null;
+        videoLocal.value = null;
+        for (const par of pares.values()) {
+            void par.transceptorVideo.sender.replaceTrack(null);
+        }
+    }
+
+    function alCambiarFase({ fase }) {
+        if (fase === 'debate' || fase === 'votando') {
+            videoVisible.value = true;
+            void encenderCamara();
+        } else {
+            videoVisible.value = false;
+            apagarCamara();
+        }
+    }
+
+    function alHaberResultado() {
+        videoVisible.value = false;
+        apagarCamara();
+    }
+
     async function activarVoz() {
         if (microfonoActivo.value || activando.value) return;
         errorVoz.value = '';
@@ -420,6 +463,9 @@ export function useVoice(miId, jugadoresRemotos) {
     }
 
     function destruirPar(par) {
+        const copia = { ...videosRemotos.value };
+        delete copia[par.id];
+        videosRemotos.value = copia;
         par.pc.onicecandidate = null;
         par.pc.ontrack = null;
         par.pc.onconnectionstatechange = null;
