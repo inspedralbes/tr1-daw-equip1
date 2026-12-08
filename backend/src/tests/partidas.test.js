@@ -104,7 +104,7 @@ test('eventos de partidas', async (t) => {
   await t.test('crea salas y solo publica las salas públicas', () => {
     const io = new FakeIO()
     const socket = conectar(io, 'anfitrion')
-    const privada = crear(socket, { titulo: 'Privada', max: 8, tipo: 'privada' })
+    const privada = crear(socket, { titulo: 'Privada', max: 8, tipo: 'privada', codigo: '1234' })
 
     assert.equal(privada.max, 8)
     assert.deepEqual(io.events.at(-1).args[0], [])
@@ -127,6 +127,34 @@ test('eventos de partidas', async (t) => {
       },
     ])
     socket.trigger('disconnect')
+  })
+
+  await t.test('solo permite entrar en una sala privada con el código correcto', () => {
+    const io = new FakeIO()
+    const anfitrion = conectar(io, 'anfitrion-privada')
+    const visitante = conectar(io, 'visitante-privada')
+    const sala = crear(anfitrion, {
+      titulo: 'Privada',
+      max: 6,
+      tipo: 'privada',
+      codigo: '1234',
+    })
+
+    assert.deepEqual(
+      emitirRespuesta(visitante, 'partidas:unirse', { id: sala.id }, 'Visitante'),
+      { error: 'El código de la partida no es correcto' },
+    )
+    assert.deepEqual(
+      emitirRespuesta(visitante, 'partidas:unirse', { id: sala.id, codigo: '9999' }, 'Visitante'),
+      { error: 'El código de la partida no es correcto' },
+    )
+    assert.deepEqual(
+      emitirRespuesta(visitante, 'partidas:unirse', { id: sala.id, codigo: '1234' }, 'Visitante'),
+      { sala },
+    )
+
+    visitante.trigger('disconnect')
+    anfitrion.trigger('disconnect')
   })
 
   await t.test('rechaza unirse a una sala inexistente y a una skin ya ocupada', () => {
