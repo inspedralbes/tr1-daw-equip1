@@ -192,6 +192,11 @@ export class Multijugador {
       durmiendo: durmiendo,
     };
 
+    this.escena.game.events.emit(EVENTOS.POSICION_LOCAL, {
+      x: estado.x,
+      y: estado.y,
+    });
+
     // Se pasa a texto para compararlo con el estado anterior
     const estadoEnTexto = JSON.stringify(estado);
     if (estadoEnTexto !== this.ultimoEstadoEnviado) {

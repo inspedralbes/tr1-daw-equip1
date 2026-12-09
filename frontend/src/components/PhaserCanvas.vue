@@ -22,6 +22,7 @@ const emit = defineEmits([
     'pedirMorir',
     'escenaLista',
     'movimientoLocal',
+    'posicionLocal',
     'cambioZona',
     'pedirCambioNoche',
     'cambioForma',
@@ -61,6 +62,9 @@ onMounted(() => {
                 });
                 juego.events.on(EVENTOS.MOVIMIENTO_LOCAL, (estado) => {
                     emit('movimientoLocal', estado);
+                });
+                juego.events.on(EVENTOS.POSICION_LOCAL, (posicion) => {
+                    emit('posicionLocal', posicion);
                 });
                 juego.events.on(EVENTOS.CAMBIO_ZONA, (zona) => {
                     emit('cambioZona', zona);
@@ -146,6 +150,14 @@ function ponerTiempo(datos) {
     game.events.emit(EVENTOS.TIEMPO, datos);
 }
 
+function posicionInicialDeCasa(casa) {
+    if (!Number.isInteger(casa)) return null;
+    const escena = game?.scene?.getScene('PuebloScene');
+    const punto = escena?.mapa?.spawnDeCasa(casa);
+    if (!Number.isFinite(punto?.x) || !Number.isFinite(punto?.y)) return null;
+    return { x: punto.x, y: punto.y };
+}
+
 defineExpose({
     ponerMiCasa,
     enviarJugadores,
@@ -155,6 +167,7 @@ defineExpose({
     avisarDialogoCerrado,
     ponerTiempo,
     avisarQueEstoyMuerto,
+    posicionInicialDeCasa,
 });
 </script>
 

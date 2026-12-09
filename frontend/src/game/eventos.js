@@ -5,6 +5,7 @@ export const EVENTOS = {
     //De Phaser a Vue
     ESCENA_LISTA: 'escena-lista',               // el mapa ya está cargado
     MOVIMIENTO_LOCAL: 'movimiento-local',       // mi jugador ha cambiado de posición o de estado
+    POSICION_LOCAL: 'posicion-local',           // posición actual de mi jugador, en cada frame
     CAMBIO_ZONA: 'cambio-zona',                 // he entrado o salido de una casa o de la plaza
     PEDIR_CAMBIO_NOCHE: 'pedir-cambio-noche',   // se ha pulsado N: hay que pedírselo al servidor
     PEDIR_MORIR: 'pedir-morir',                 // se ha pulsado M: quiero morirme para probar
