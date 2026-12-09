@@ -15,6 +15,8 @@ const tipo = ref('publica')
 const codigo = String(Math.floor(1000 + Math.random() * 9000))
 const titulo = ref('')
 
+const volverASalas = () => router.push('/salas')
+
 async function crearPartida() {
   if (!titulo.value.trim()) return alert('Pon un título a la partida')
   if (!tamanosPartida.includes(Number(maxPersonas.value))) {
@@ -35,6 +37,13 @@ async function crearPartida() {
   <main class="create-screen">
     <FondoPueblo />
     <section class="create-panel" aria-labelledby="create-title">
+      <nav class="create-nav" aria-label="Navegación de salas">
+        <button class="create-back" type="button" @click="volverASalas">
+          <span aria-hidden="true">←</span>
+          <span>Volver a salas</span>
+        </button>
+      </nav>
+
       <header class="create-heading">
         <p class="create-eyebrow">PLAZA CENTRAL</p>
         <h1 id="create-title">Crear una sala</h1>
@@ -140,6 +149,35 @@ async function crearPartida() {
   font-size: 17px;
 }
 
+.create-nav {
+  margin-bottom: 12px;
+}
+
+.create-back {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--forest);
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  transition: color 120ms ease, transform 120ms ease;
+}
+
+.create-back:hover {
+  color: var(--ink);
+  transform: translateX(-3px);
+}
+
+.create-back:active {
+  transform: translateX(-1px);
+}
+
 .create-form {
   display: grid;
   gap: 18px;
@@ -179,6 +217,7 @@ async function crearPartida() {
 
 .create-field input:focus-visible,
 .create-field select:focus-visible,
+.create-back:focus-visible,
 .create-submit:focus-visible {
   outline: 3px solid var(--sand);
   outline-offset: 3px;
@@ -257,6 +296,7 @@ async function crearPartida() {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .create-back,
   .create-submit {
     transition: none;
   }
