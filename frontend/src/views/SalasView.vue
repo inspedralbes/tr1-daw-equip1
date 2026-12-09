@@ -8,6 +8,13 @@ const codigo = ref('')
 const router = useRouter()
 const store = usePartidasStore()
 const user = useUserStore()
+const errorPartida = ref('')
+const errorNombre = ref('')
+const nombreAlternativo = ref(user.nom)
+const mostrarCambioNombre = ref(false)
+const uniendo = ref(false)
+
+const ERROR_NOMBRE_REPETIDO = 'Ese nombre ya está en uso en esta partida. Elige otro.'
 
 onMounted(() => store.cargarLista())
 
@@ -27,17 +34,48 @@ function nombresJugadores(p) {
     .join(', ')
 }
 
-async function entrar(id) {
-  const res = await store.unirse({ id }, user.nom)
-  if (res?.error) return alert(res.error)
+async function intentarUnirse(datos) {
+  errorPartida.value = ''
+  errorNombre.value = ''
+  mostrarCambioNombre.value = false
+  uniendo.value = true
+  let res
+  try {
+    res = await store.unirse(datos, user.nom)
+  } finally {
+    uniendo.value = false
+  }
+  if (res?.error) {
+    errorPartida.value = res.error
+    if (res.error === ERROR_NOMBRE_REPETIDO) {
+      nombreAlternativo.value = user.nom
+      mostrarCambioNombre.value = true
+    }
+    return
+  }
   router.push('/lobby')
+}
+
+async function entrar(id) {
+  await intentarUnirse({ id })
 }
 
 async function unirse() {
   if (!codigo.value.trim()) return
-  const res = await store.unirse({ codigo: codigo.value.trim() }, user.nom)
-  if (res?.error) return alert(res.error)
-  router.push('/lobby')
+  await intentarUnirse({ codigo: codigo.value.trim() })
+}
+
+function guardarNombreAlternativo() {
+  const nombre = nombreAlternativo.value.trim()
+  if (nombre.length < 2 || nombre.length > 15) {
+    errorNombre.value = 'El nombre debe tener entre 2 y 15 caracteres'
+    return
+  }
+
+  user.guardarUsuari(nombre, user.avatar)
+  errorNombre.value = ''
+  errorPartida.value = 'Nombre actualizado. Vuelve a intentar unirte a la partida.'
+  mostrarCambioNombre.value = false
 }
 
 const crear = () => router.push('/crear')
@@ -56,9 +94,39 @@ const crear = () => router.push('/crear')
       <form class="join-form" @submit.prevent="unirse">
         <label for="room-code">¿Tienes un código?</label>
         <div class="join-controls">
-          <input id="room-code" v-model="codigo" placeholder="Escribe el código" />
-          <button class="button button-green" type="submit">Unirse</button>
+          <input id="room-code" v-model="codigo" placeholder="Escribe el código" :disabled="uniendo" />
+          <button class="button button-green" type="submit" :disabled="uniendo">Unirse</button>
         </div>
+      </form>
+
+      <p v-if="errorPartida" class="rooms-error" role="alert">
+        {{ errorPartida }}
+      </p>
+
+      <form
+        v-if="mostrarCambioNombre"
+        class="name-change-form"
+        @submit.prevent="guardarNombreAlternativo"
+      >
+        <label for="replacement-name">Prueba con otro nombre para esta partida</label>
+        <div class="join-controls">
+          <input
+            id="replacement-name"
+            v-model="nombreAlternativo"
+            type="text"
+            maxlength="15"
+            autocomplete="nickname"
+            :aria-invalid="Boolean(errorNombre)"
+            :aria-describedby="errorNombre ? 'replacement-name-error' : undefined"
+          />
+          <button class="button button-green" type="submit">Guardar nombre</button>
+        </div>
+        <p v-if="errorNombre" id="replacement-name-error" class="name-error" role="alert">
+          {{ errorNombre }}
+        </p>
+        <p class="name-change-help">
+          Después, vuelve a seleccionar la sala o pulsa «Unirse» con el código.
+        </p>
       </form>
 
       <h2 class="section-heading">
@@ -76,7 +144,7 @@ const crear = () => router.push('/crear')
             class="room-entry"
             :class="{ 'room-entry-in-progress': p.empezada }"
             type="button"
-            :disabled="p.empezada || contarJugadores(p) >= p.max"
+            :disabled="uniendo || p.empezada || contarJugadores(p) >= p.max"
             @click="entrar(p.id)"
           >
             <span
@@ -172,6 +240,50 @@ const crear = () => router.push('/crear')
 .join-form {
   max-width: 720px;
   margin: 0 auto;
+}
+
+.rooms-error {
+  max-width: 720px;
+  margin: 16px auto;
+  padding: 10px 12px;
+  border: 3px solid #bf2a23;
+  background: #f7f5ec;
+  color: #76251e;
+  text-align: center;
+  text-shadow: none;
+}
+
+.name-change-form {
+  max-width: 720px;
+  margin: 12px auto;
+  padding: 14px;
+  border: 3px solid #d6aa69;
+  background: rgba(27, 33, 59, 0.88);
+}
+
+.name-change-form label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.name-change-form .join-controls input {
+  min-width: 0;
+  flex: 1;
+  padding: 10px 12px;
+  border: 2px solid #1b213b;
+  background: #f7f5ec;
+  color: #1b213b;
+  font: inherit;
+}
+
+.name-change-help,
+.name-error {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+
+.name-error {
+  color: #ffd2cc;
 }
 
 .join-form label {
