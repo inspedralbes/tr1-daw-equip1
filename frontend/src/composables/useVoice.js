@@ -15,7 +15,7 @@ function describirError(error) {
     return error?.message || 'No se ha podido iniciar la voz.';
 }
 
-export function useVoice(miId, jugadoresRemotos) {
+export function useVoice(miId, jugadoresRemotos, esDeNoche) {
     const microfonoActivo = ref(false);
     const activando = ref(false);
     const errorVoz = ref('');
@@ -29,6 +29,7 @@ export function useVoice(miId, jugadoresRemotos) {
     let streamLocal = null;
     let streamVideo = null;            
     let terminado = false;
+    let faseNoche = false;
     let posicionLocal = null;
     let escuchandoGesto = false;
     let servidoresIce = null;
@@ -164,6 +165,13 @@ export function useVoice(miId, jugadoresRemotos) {
 
     function emitirErrorConexion() {
         errorVoz.value = 'No se ha podido conectar el audio. Comprueba la conexión y la configuración STUN/TURN.';
+    }
+
+    function actualizarSilencioNoche() {
+        const silenciado = Boolean(esDeNoche.value || faseNoche);
+        for (const pista of streamLocal?.getAudioTracks() ?? []) {
+            pista.enabled = !silenciado;
+        }
     }
 
     function crearPar(id) {
@@ -411,6 +419,9 @@ export function useVoice(miId, jugadoresRemotos) {
     }
 
     function alCambiarFase({ fase }) {
+        faseNoche = fase === 'noche';
+        actualizarSilencioNoche();
+
         if (fase === 'debate' || fase === 'votando') {
             videoVisible.value = true;
             void encenderCamara();
@@ -447,6 +458,7 @@ export function useVoice(miId, jugadoresRemotos) {
                 return;
             }
 
+            actualizarSilencioNoche();
             const pistaLocal = streamLocal.getAudioTracks()[0] ?? null;
             await Promise.all([...pares.values()].map((par) => (
                 par.transceptor.sender.replaceTrack(pistaLocal)
@@ -519,6 +531,7 @@ export function useVoice(miId, jugadoresRemotos) {
     socket.on('votacion:resultado', alHaberResultado);
 
     watch([miId, jugadoresRemotos], sincronizarJugadores, { immediate: true });
+    watch(esDeNoche, actualizarSilencioNoche, { immediate: true });
     watch(miId, (id) => {
         if (id) void activarVoz();
     });
