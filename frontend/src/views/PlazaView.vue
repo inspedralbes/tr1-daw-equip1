@@ -13,6 +13,7 @@ import VotacionUI from "@/components/VotacionUI.vue";
 import ChatPanel from "@/components/ChatPanel.vue";
 import VideosDebate from "@/components/VideosDebate.vue";
 import { useChatStore } from "@/stores/chat";
+import { usePartidasStore } from "@/stores/partidas";
 import { useRealtime } from "@/composables/useRealtime.js";
 import { useVoice } from "@/composables/useVoice.js";
 import { useUserStore } from "@/stores/user";
@@ -72,6 +73,8 @@ if (import.meta.env.DEV) {
   window.diagnostico = diagnostico;
 }
 const router = useRouter();
+const partidasStore = usePartidasStore();
+const dialogoAbandono = ref(null);
 
 // Fin de la partida: título grande según quién ha ganado
 const tituloDelFinal = computed(() => {
@@ -92,6 +95,20 @@ const heGanado = computed(() => {
 
 // Botón del final: vuelvo a la lista de salas (al salir de esta pantalla se cierra la conexión)
 function volverALasSalas() {
+  router.push("/salas");
+}
+
+function solicitarAbandono() {
+  dialogoAbandono.value.showModal();
+}
+
+function cancelarAbandono() {
+  dialogoAbandono.value?.close();
+}
+
+function confirmarAbandono() {
+  cancelarAbandono();
+  partidasStore.abandonar();
   router.push("/salas");
 }
 
@@ -430,7 +447,42 @@ onBeforeUnmount(() => {
           De noche: los lobos salen en la plaza y los aldeanos duermen
         </p>
       </section>
+
+      <button type="button" class="boton-abandonar" @click="solicitarAbandono">
+        Abandonar partida
+      </button>
     </aside>
+
+    <dialog
+      ref="dialogoAbandono"
+      class="dialogo-abandono"
+      aria-labelledby="titulo-dialogo-abandono"
+      aria-describedby="texto-dialogo-abandono"
+      @cancel.prevent="cancelarAbandono"
+    >
+      <p class="dialogo-abandono-eyebrow">SALIR DE LA PARTIDA</p>
+      <h2 id="titulo-dialogo-abandono">¿Abandonar la partida?</h2>
+      <p id="texto-dialogo-abandono">
+        Volverás a la lista de salas y dejarás esta partida.
+      </p>
+      <div class="dialogo-abandono-acciones">
+        <button
+          type="button"
+          class="dialogo-abandono-cancelar"
+          autofocus
+          @click="cancelarAbandono"
+        >
+          Seguir jugando
+        </button>
+        <button
+          type="button"
+          class="dialogo-abandono-confirmar"
+          @click="confirmarAbandono"
+        >
+          Sí, abandonar
+        </button>
+      </div>
+    </dialog>
   </main>
 </template>
 
@@ -810,8 +862,123 @@ onBeforeUnmount(() => {
   padding-left: 18px;
 }
 
+.boton-abandonar {
+  width: 100%;
+  margin-top: 20px;
+  padding: 10px 12px;
+  border: 3px solid #2a1e14;
+  background: #8e2525;
+  box-shadow: 0 4px 0 #2a1e14;
+  color: #fcebeb;
+  cursor: pointer;
+  font: inherit;
+}
+
+.boton-abandonar:hover {
+  filter: brightness(1.1);
+}
+
+.boton-abandonar:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #2a1e14;
+}
+
+.boton-abandonar:focus-visible {
+  outline: 3px solid #c99a2e;
+  outline-offset: 3px;
+}
+
+.dialogo-abandono {
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 32px));
+  padding: 26px;
+  border: 4px solid #4a2e1c;
+  background: #f2e6c8;
+  box-shadow: 0 0 0 4px #1a1010, 0 12px 0 rgba(0, 0, 0, 0.35);
+  color: #2a1e14;
+  font-family: "Pixelify Sans", monospace;
+}
+
+.dialogo-abandono::backdrop {
+  background: rgba(15, 17, 26, 0.78);
+  backdrop-filter: blur(2px);
+}
+
+.dialogo-abandono-eyebrow {
+  margin: 0 0 10px;
+  color: #7a3b1e;
+  font-family: "Press Start 2P", monospace;
+  font-size: 9px;
+}
+
+.dialogo-abandono h2 {
+  margin: 0 0 12px;
+  font-family: "Press Start 2P", monospace;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.dialogo-abandono > p:not(.dialogo-abandono-eyebrow) {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.dialogo-abandono-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.dialogo-abandono-acciones button {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 3px solid #2a1e14;
+  box-shadow: 0 4px 0 #2a1e14;
+  color: #f2e6c8;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.dialogo-abandono-acciones button:hover {
+  filter: brightness(1.12);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #2a1e14;
+}
+
+.dialogo-abandono-acciones button:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #2a1e14;
+}
+
+.dialogo-abandono-acciones button:focus-visible {
+  outline: 3px solid #c99a2e;
+  outline-offset: 3px;
+}
+
+.dialogo-abandono-cancelar {
+  background: #4c8237;
+}
+
+.dialogo-abandono-confirmar {
+  background: #8e2525;
+}
+
 .controles {
   color: #5a4a3a;
+}
+
+@media (max-width: 480px) {
+  .dialogo-abandono-acciones {
+    display: grid;
+  }
+
+  .dialogo-abandono-acciones button {
+    width: 100%;
+  }
 }
 
 /* Cartel de pergamino en el centro de la pantalla */
