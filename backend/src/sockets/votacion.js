@@ -40,8 +40,20 @@ function registrarVotacion(io) {
           fase: 'dia',
           esElPrimerDia: true,
           temporizador: null,
+          terminaEn: null,
+          ordenDebate: [],
         });
         empezarDia(io, partidaId);
+      } else {
+        const votacion = votaciones.get(partidaId);
+        if (votacion.fase === 'debate') {
+          const orden = actualizarOrdenDebate(votacion, partidaId);
+          const segundos = Math.max(
+            0,
+            Math.ceil((votacion.terminaEn - Date.now()) / 1000),
+          );
+          socket.emit('votacion:fase', { fase: 'debate', segundos, orden });
+        }
       }
     });
 
@@ -82,12 +94,43 @@ function listarVivos(partidaId) {
   return estado.listarJugadores(partidaId).filter((j) => !j.muerto);
 }
 
+function actualizarOrdenDebate(votacion, partidaId) {
+  const idsVivos = listarVivos(partidaId).map((jugador) => jugador.id);
+  const vivos = new Set(idsVivos);
+  const orden = [...votacion.ordenDebate];
+  const asignados = new Set(orden.filter((id) => vivos.has(id)));
+
+  for (let indice = 0; indice < orden.length; indice += 1) {
+    if (vivos.has(orden[indice])) continue;
+
+    const nuevoId = idsVivos.find((id) => !asignados.has(id));
+    if (nuevoId === undefined) continue;
+
+    orden[indice] = nuevoId;
+    asignados.add(nuevoId);
+  }
+
+  for (const id of idsVivos) {
+    if (!asignados.has(id)) {
+      orden.push(id);
+      asignados.add(id);
+    }
+  }
+
+  votacion.ordenDebate = orden;
+  return orden;
+}
+
 // Cambia de fase: avisa a todos y programa la siguiente
 function cambiarFase(io, partidaId, fase, segundos, extra, siguiente) {
   const votacion = votaciones.get(partidaId);
   if (!votacion) return;
 
   votacion.fase = fase;
+  votacion.terminaEn = Date.now() + segundos * 1000;
+  if (fase === 'debate') {
+    votacion.ordenDebate = [...extra.orden];
+  }
   io.to(partidaId).emit('votacion:fase', { fase, segundos, ...extra });
   votacion.temporizador = setTimeout(() => siguiente(io, partidaId), segundos * 1000);
 }
@@ -111,7 +154,9 @@ function avisarPlaza(io, partidaId) {
 
 function irAPlaza(io, partidaId) {
   // "orden" son los ids de los vivos: el primero va al sitio 0, el segundo al 1...
-  const orden = listarVivos(partidaId).map((j) => j.id);
+  const votacion = votaciones.get(partidaId);
+  if (!votacion) return;
+  const orden = actualizarOrdenDebate(votacion, partidaId);
   cambiarFase(io, partidaId, 'debate', SEGUNDOS_DEBATE, { orden }, abrirVotacion);
 }
 
