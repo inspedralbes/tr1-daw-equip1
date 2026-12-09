@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { usePartidasStore } from '@/stores/partidas'
 import { useUserStore } from '@/stores/user'
+import FondoPueblo from '@/components/FondoPueblo.vue';
 
 const router = useRouter()
 const store = usePartidasStore()
@@ -32,7 +33,7 @@ async function crearPartida() {
 
 <template>
   <main class="create-screen">
-    <div class="create-backdrop" aria-hidden="true"></div>
+    <FondoPueblo />
     <section class="create-panel" aria-labelledby="create-title">
       <header class="create-heading">
         <p class="create-eyebrow">PLAZA CENTRAL</p>
@@ -94,15 +95,6 @@ async function crearPartida() {
   isolation: isolate;
 }
 
-.create-backdrop {
-  position: fixed;
-  z-index: -2;
-  inset: -12px;
-  background: url('/assets/pueblo/fondo-salas.png') center / cover;
-  filter: blur(2px) brightness(0.72) saturate(0.78);
-  transform: scale(1.025);
-}
-
 .create-screen::before {
   position: fixed;
   z-index: -1;
@@ -142,7 +134,7 @@ async function crearPartida() {
   text-shadow: 2px 2px 0 var(--sand);
 }
 
-.create-heading > p:last-child {
+.create-heading>p:last-child {
   margin-top: 8px;
   color: #66523e;
   font-size: 17px;

@@ -11,6 +11,7 @@ import PhaserCanvas from "@/components/PhaserCanvas.vue";
 import DialogoPueblo from "@/components/DialogoPueblo.vue";
 import VotacionUI from "@/components/VotacionUI.vue";
 import ChatPanel from "@/components/ChatPanel.vue";
+import VideosDebate from "@/components/VideosDebate.vue";
 import { useChatStore } from "@/stores/chat";
 import { useRealtime } from "@/composables/useRealtime.js";
 import { useVoice } from "@/composables/useVoice.js";
@@ -51,8 +52,25 @@ const {
   desconectar,
   enviarMensaje,
 } = useRealtime();
-const { actualizarPosicionLocal } = useVoice(miId, jugadoresRemotos);
-
+const {
+  actualizarPosicionLocal,
+  diagnostico,
+  errorVoz,
+  errorCamara,
+  conexionesActivas,
+  vocesRecibidas,
+  videoVisible,
+  videoLocal,
+  videosRemotos,
+} = useVoice(
+  miId,
+  jugadoresRemotos,
+  esDeNoche,
+  (casa) => lienzo.value?.posicionInicialDeCasa(casa) ?? null,
+);
+if (import.meta.env.DEV) {
+  window.diagnostico = diagnostico;
+}
 const router = useRouter();
 
 // Fin de la partida: título grande según quién ha ganado
@@ -238,8 +256,11 @@ watch(companerosLobo, (ids) => {
 
 // Me he movido: lo envío al servidor
 function alMoverme(estado) {
-  actualizarPosicionLocal(estado.x, estado.y);
   enviarMovimiento(estado);
+}
+
+function alActualizarPosicionLocal(posicion) {
+  actualizarPosicionLocal(posicion.x, posicion.y);
 }
 
 function alAbrirDialogo(datos) {
@@ -293,6 +314,9 @@ function soltarFoco(event) {
 
 // Al salir de la pantalla se cierra la conexión
 onBeforeUnmount(() => {
+  if (import.meta.env.DEV && window.diagnostico === diagnostico) {
+    delete window.diagnostico;
+  }
   desconectar();
   if (temporizadorRol) clearTimeout(temporizadorRol);
   if (temporizadorDelCartel) clearTimeout(temporizadorDelCartel);
@@ -303,6 +327,7 @@ onBeforeUnmount(() => {
 <template>
   <main class="pantalla" @mousedown="soltarFoco">
     <PhaserCanvas ref="lienzo" @escena-lista="alEstarLaEscenaLista" @movimiento-local="alMoverme"
+      @posicion-local="alActualizarPosicionLocal"
       @cambio-zona="zona = $event" @pedir-cambio-noche="pedirCambioDeMomento" @cambio-forma="forma = $event"
       @aviso-cercano="aviso = $event" @abrir-dialogo="alAbrirDialogo" @votar-lobo="votarComoLobo"
       @mirar-pozo="alMirarElPozo" @pedir-morir="morirParaProbar" />
@@ -346,6 +371,14 @@ onBeforeUnmount(() => {
     <p v-if="aviso && !dialogo" class="aviso">[E] {{ aviso }}</p>
     <DialogoPueblo v-if="dialogo" :dialogo="dialogo" @cerrar="alCerrarDialogo" />
     <VotacionUI />
+        <VideosDebate
+      v-if="videoVisible"
+      :video-local="videoLocal"
+      :videos-remotos="videosRemotos"
+      :jugadores="jugadoresRemotos"
+    />
+        <p v-if="errorVoz" class="error-voz" role="alert">{{ errorVoz }}</p>
+        <p v-if="errorCamara" class="error-camara" role="alert">{{ errorCamara }}</p>
     <ChatPanel @enviar="enviarMensaje" />
 
     <!-- Botón para abrir y cerrar el panel -->
@@ -373,6 +406,7 @@ onBeforeUnmount(() => {
         <p><strong>Momento:</strong> {{ momentoDelDia }}</p>
         <p><strong>Pozo:</strong> {{ textoDelPozo }}</p>
         <p><strong>Red:</strong> {{ estadoRed }}</p>
+        <p><strong>Voz:</strong> {{ conexionesActivas }} conexiones · {{ vocesRecibidas }} pistas recibidas</p>
       </section>
 
       <section>
@@ -629,6 +663,27 @@ onBeforeUnmount(() => {
   font-family: monospace;
   font-size: 16px;
   border-radius: 4px;
+}
+
+.error-voz,
+.error-camara {
+  position: absolute;
+  top: 72px;
+  right: 180px;
+  z-index: 21;
+  max-width: min(360px, calc(100% - 24px));
+  margin: 0;
+  padding: 6px 12px;
+  background: #8e2525;
+  color: #fcebeb;
+  border: 2px solid #2a1e14;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 13px;
+}
+
+.error-camara {
+  top: 108px;
 }
 
 .revelacion-rol {

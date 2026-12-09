@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { usePartidasStore } from '@/stores/partidas'
 import { useMediaStore } from '@/stores/media'
 import { socket } from '@/socket'
+import FondoPueblo from '@/components/FondoPueblo.vue';
 
 const router = useRouter()
 const store = usePartidasStore()
@@ -74,7 +75,7 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 
 <template>
   <main v-if="store.salaActual" class="lobby-screen">
-    <div class="lobby-backdrop" aria-hidden="true"></div>
+    <FondoPueblo />
     <section class="lobby-content">
       <header class="lobby-heading">
         <p class="lobby-eyebrow">PLAZA CENTRAL · SALA DE ESPERA</p>
@@ -85,26 +86,19 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
         </p>
       </header>
       <p v-if="media.estat === 'denegat'" class="lobby-alert" role="alert">
-        No se ha podido acceder a la cámara ni al micrófono. Podrás seguir en la sala, pero no podrás usar esos dispositivos.
+        No se ha podido acceder a la cámara ni al micrófono. Podrás seguir en la sala, pero no podrás usar esos
+        dispositivos.
       </p>
 
       <h2 class="skin-heading">Elige tu personaje</h2>
       <p class="skin-description">Los personajes elegidos por otros jugadores no están disponibles.</p>
       <p v-if="errorSkin" class="lobby-alert" role="alert">{{ errorSkin }}</p>
       <div class="skins">
-        <button
-          v-for="skin in store.salaActual.skinsDisponibles"
-          :key="skin"
-          class="skin"
+        <button v-for="skin in store.salaActual.skinsDisponibles" :key="skin" class="skin"
           :class="{ elegida: miJugador?.skin === skin }"
-          :disabled="seleccionando || (jugadorConSkin(skin) && miJugador?.skin !== skin)"
-          @click="elegirSkin(skin)"
-        >
+          :disabled="seleccionando || (jugadorConSkin(skin) && miJugador?.skin !== skin)" @click="elegirSkin(skin)">
           <span class="retrato">
-            <img
-              :src="`/assets/pueblo/personajes/${skin}/D_Idle.png`"
-              :alt="nombrePersonaje(skin)"
-            />
+            <img :src="`/assets/pueblo/personajes/${skin}/D_Idle.png`" :alt="nombrePersonaje(skin)" />
           </span>
           <span class="skin-name">{{ nombrePersonaje(skin) }}</span>
           <small v-if="miJugador?.skin === skin" class="skin-state">Tu personaje</small>
@@ -140,19 +134,11 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 
       <p v-if="errorPartida" class="lobby-alert" role="alert">{{ errorPartida }}</p>
       <footer class="lobby-actions">
-        <button
-          class="lobby-button button-ready"
-          :disabled="!miJugador?.skin"
-          @click="store.cambiarEstadoListo(!miJugador.listo)"
-        >
+        <button class="lobby-button button-ready" :disabled="!miJugador?.skin"
+          @click="store.cambiarEstadoListo(!miJugador.listo)">
           {{ miJugador?.listo ? 'Marcar como no listo' : 'Marcar como listo' }}
         </button>
-        <button
-          v-if="esAdmin"
-          class="lobby-button button-start"
-          :disabled="iniciando || !totsListos"
-          @click="comenzar"
-        >
+        <button v-if="esAdmin" class="lobby-button button-start" :disabled="iniciando || !totsListos" @click="comenzar">
           {{ iniciando ? 'Comenzando…' : 'Comenzar partida' }}
         </button>
         <button class="lobby-button button-leave" @click="abandonar">Abandonar</button>
@@ -180,15 +166,6 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
   color: var(--cream);
   font-family: 'Pixelify Sans', 'Courier New', monospace;
   isolation: isolate;
-}
-
-.lobby-backdrop {
-  position: fixed;
-  z-index: -2;
-  inset: -12px;
-  background: url('/assets/pueblo/fondo-salas.png') center / cover;
-  filter: blur(2px) brightness(0.72) saturate(0.78);
-  transform: scale(1.025);
 }
 
 .lobby-screen::before {
@@ -273,9 +250,17 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
   opacity: 0.65;
 }
 
-.button-ready { background: var(--forest); }
-.button-start { background: var(--brick); }
-.button-leave { background: var(--wood); }
+.button-ready {
+  background: var(--forest);
+}
+
+.button-start {
+  background: var(--brick);
+}
+
+.button-leave {
+  background: var(--wood);
+}
 
 .skin-heading {
   margin-bottom: 4px;
@@ -367,7 +352,9 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
   font-size: 12px;
 }
 
-.players-section { margin-top: 24px; }
+.players-section {
+  margin-top: 24px;
+}
 
 .players-heading {
   display: flex;
@@ -379,20 +366,32 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 }
 
 .player-count {
-  padding: 3px 9px; border: 2px solid var(--wood); background: var(--cream);
-  box-shadow: 2px 2px 0 var(--ink); color: var(--ink); font-size: 16px; text-shadow: none;
+  padding: 3px 9px;
+  border: 2px solid var(--wood);
+  background: var(--cream);
+  box-shadow: 2px 2px 0 var(--ink);
+  color: var(--ink);
+  font-size: 16px;
+  text-shadow: none;
 }
 
 .player-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 10px; padding: 0;
+  gap: 10px;
+  padding: 0;
   list-style: none;
 }
 
 .player-card {
-  display: flex; min-width: 0; align-items: center; gap: 7px; padding: 10px;
-  border: 4px solid var(--wood); outline: 1px solid var(--ink); background: #e8dcc1;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  padding: 10px;
+  border: 4px solid var(--wood);
+  outline: 1px solid var(--ink);
+  background: #e8dcc1;
   box-shadow: inset 0 0 0 3px #ead9b5, 0 3px 0 var(--ink);
 }
 
@@ -415,16 +414,29 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
   font-size: 12px;
 }
 
-.host-tag { color: var(--wood); }
-.ready-tag { color: var(--brick); }
-.ready-tag.is-ready { color: var(--forest); }
+.host-tag {
+  color: var(--wood);
+}
+
+.ready-tag {
+  color: var(--brick);
+}
+
+.ready-tag.is-ready {
+  color: var(--forest);
+}
 
 .lobby-actions {
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
   margin-top: 20px;
 }
 
-.lobby-button { transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease; }
+.lobby-button {
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
 
 .lobby-button:hover:not(:disabled) {
   filter: brightness(1.1);
@@ -437,20 +449,35 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
   box-shadow: 0 2px 0 var(--ink);
 }
 
-.lobby-button:focus-visible { outline: 3px solid var(--sand); outline-offset: 3px; }
+.lobby-button:focus-visible {
+  outline: 3px solid var(--sand);
+  outline-offset: 3px;
+}
 
 @media (max-width: 520px) {
   .lobby-screen {
     align-items: start;
     padding: 20px 14px;
   }
-  .player-list { grid-template-columns: 1fr; }
-  .lobby-actions { display: grid; }
-  .lobby-button { width: 100%; }
+
+  .player-list {
+    grid-template-columns: 1fr;
+  }
+
+  .lobby-actions {
+    display: grid;
+  }
+
+  .lobby-button {
+    width: 100%;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .skin,
-  .lobby-button { transition: none; }
+  .lobby-button {
+    transition: none;
+  }
 }
 </style>
