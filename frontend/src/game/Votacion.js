@@ -25,11 +25,18 @@ export class Votacion {
         this.escena = escena;
         this.mapa = mapa;
         this.estoyFijo = false; // true mientras estoy parado en la plaza
+        this.ordenPendiente = null;
 
         this.alRecibirFase = (datos) => {
             if (datos.fase === 'debate') {
-                this.irALaPlaza(datos.orden);
+                this.ordenPendiente = null;
+                if (!Array.isArray(datos.orden)) {
+                    return;
+                }
+                this.ordenPendiente = [...datos.orden];
+                this.aplicarOrdenPendiente();
             } else if (datos.fase === 'noche' || datos.fase === 'dia') {
+                this.ordenPendiente = null;
                 this.soltar();
             }
         };
@@ -37,16 +44,34 @@ export class Votacion {
         socket.on('votacion:fase', this.alRecibirFase);
     }
 
+    // Aplica la orden en cuanto Phaser haya creado al jugador local.
+    aplicarOrdenPendiente() {
+        if (this.ordenPendiente !== null) {
+            this.irALaPlaza(this.ordenPendiente);
+        }
+    }
+
     // "orden" es la lista de ids de los jugadores vivos. Mi posición en la lista
-    // dice qué sitio del octógono me toca: el primero el 0, el segundo el 1...
+    // dice qué sitio del octógono me toca: el primero va al sitio 0, el segundo al 1...
     irALaPlaza(orden) {
-        const jugador = this.escena.jugador;
         const posicion = orden.indexOf(socket.id);
-        if (jugador === null || posicion === -1) {
+        if (posicion === -1) {
+            this.ordenPendiente = null;
             return; // si no estoy en la lista (estoy muerto), me quedo donde estoy
         }
 
+        const jugador = this.escena.jugador;
+        if (jugador === null) {
+            this.ordenPendiente = [...orden];
+            return;
+        }
+
         const punto = PUNTOS_PLAZA[posicion];
+        if (!punto) {
+            this.ordenPendiente = null;
+            return;
+        }
+        this.ordenPendiente = null;
 
         // Por si estaba durmiendo en la cama
         this.escena.enCama = false;
