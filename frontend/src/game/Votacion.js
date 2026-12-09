@@ -4,6 +4,8 @@
 // el mismo código que cuando matan los lobos (useRealtime -> PlazaView -> alMorir de PuebloScene).
 // El panel con los contadores y el desplegable está en VotacionUI.vue.
 import { socket } from '../socket.js';
+import { ponerAspecto } from './Personajes.js';
+import { EVENTOS } from './eventos.js';
 
 // Centro de la plaza (el pozo). Todos miran hacia aquí.
 const CENTRO = { x: 560, y: 392 };
@@ -51,6 +53,7 @@ export class Votacion {
                 x: datos.x,
                 y: datos.y,
                 dir: datos.dir,
+                forma: datos.forma,
             };
             this.aplicarPosicionPendiente();
         };
@@ -99,6 +102,7 @@ export class Votacion {
             x: punto.x,
             y: punto.y,
             dir: this.mirarAlCentro(punto),
+            forma: 'aldeano',
         });
     }
 
@@ -109,6 +113,14 @@ export class Votacion {
         // body.reset mueve a la vez el sprite y su caja de choque
         jugador.body.reset(posicion.x, posicion.y);
         jugador.direccion = posicion.dir;
+        jugador.forma = posicion.forma || 'aldeano';
+        ponerAspecto(jugador, {
+            forma: jugador.forma,
+            direccion: jugador.direccion,
+            andando: false,
+            durmiendo: false,
+        });
+        this.escena.game.events.emit(EVENTOS.CAMBIO_FORMA, jugador.forma);
         this.escena.cameras.main.startFollow(jugador, true, 1, 1);
 
         // dialogoAbierto = true hace que el juego no lea las teclas: me quedo quieto

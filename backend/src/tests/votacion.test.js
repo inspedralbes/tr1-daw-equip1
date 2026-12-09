@@ -2,6 +2,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const { registrarPueblo } = require('../sockets/pueblo')
 const { registrarVotacion } = require('../sockets/votacion')
+const estado = require('../state/jugadores')
 
 class FakeSocket {
   constructor(id, io) {
@@ -101,11 +102,51 @@ test('una votación que elimina al último lobo termina la partida y detiene sus
   )
   assert.equal(aviso.args[0].segundos, 10)
 
+  estado.actualizarJugador(jugadores[0].id, {
+    x: 700,
+    y: 450,
+    dir: 'abajo',
+    andando: false,
+    forma: 'lobo',
+    durmiendo: false,
+  }, partidaId)
   t.mock.timers.tick(10_001)
   const debate = io.events.findLast(({ event, args }) =>
     event === 'votacion:fase' && args[0].fase === 'debate',
   )
   assert.equal(debate.args[0].segundos, 40)
+  const posiciones = [
+    { x: 624, y: 414 },
+    { x: 586, y: 444 },
+    { x: 533, y: 444 },
+    { x: 495, y: 413 },
+    { x: 496, y: 370 },
+    { x: 534, y: 340 },
+  ]
+  const jugadoresEnPlaza = estado.listarJugadores(partidaId)
+  assert.deepEqual(
+    jugadoresEnPlaza.map(({ x, y }) => ({ x, y })),
+    posiciones,
+  )
+  assert.ok(jugadoresEnPlaza.every(({ forma }) => forma === 'aldeano'))
+  assert.equal(
+    io.events.filter(({ event }) => event === 'jugadorMovido').length,
+    jugadores.length,
+  )
+
+  jugadores[0].trigger('player:move', {
+    x: 20,
+    y: 30,
+    dir: 'izquierda',
+    andando: true,
+    forma: 'aldeano',
+    durmiendo: false,
+  })
+  assert.equal(estado.listarJugadores(partidaId)[0].posicionFija, true)
+  assert.deepEqual(
+    { x: estado.listarJugadores(partidaId)[0].x, y: estado.listarJugadores(partidaId)[0].y },
+    posiciones[0],
+  )
 
   t.mock.timers.tick(40_001)
   assert.ok(io.events.some(({ event, args }) =>
@@ -189,6 +230,18 @@ test('reenvía el debate al jugador que entra durante la fase y le asigna un sit
     ...jugadores.map((jugador) => jugador.id),
     nuevoJugador.id,
   ])
+  assert.deepEqual(
+    {
+      x: estado.listarJugadores(partidaId)[5].x,
+      y: estado.listarJugadores(partidaId)[5].y,
+    },
+    { x: 534, y: 340 },
+  )
+  assert.ok(io.events.some(({ event, args }) =>
+    event === 'votacion:fase' &&
+    args[0].fase === 'debate' &&
+    args[0].orden.includes(nuevoJugador.id),
+  ))
 
   for (const jugador of [...jugadores, nuevoJugador]) {
     jugador.trigger('player:leave')

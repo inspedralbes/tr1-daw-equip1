@@ -77,6 +77,7 @@ function fijarPosicionJugador(id, partidaId, datos) {
   jugador.y = datos.y;
   jugador.dir = datos.dir;
   jugador.andando = false;
+  jugador.forma = 'aldeano';
   jugador.durmiendo = false;
   jugador.posicionFija = true;
   return jugador;
