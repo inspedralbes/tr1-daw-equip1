@@ -2,6 +2,11 @@ import { onBeforeUnmount, ref, watch } from 'vue';
 import { socket } from '@/socket';
 import { calcularGananciaVoz } from '@/game/voz.js';
 
+const MSG_AUTOPLAY_BLOQUEADO = 'El navegador bloqueó la reproducción de audio. Interactúa con el juego para oír a los demás.';
+const INTERVALO_GANANCIAS_MS = 150;
+const REINTENTO_OFERTA_MS = 4000;
+const MAX_REINTENTOS_OFERTA = 3;
+
 function describirError(error) {
     if (error?.name === 'NotAllowedError' || error?.name === 'SecurityError') {
         return 'No se ha concedido permiso para usar el micrófono.';
@@ -15,25 +20,26 @@ function describirError(error) {
     return error?.message || 'No se ha podido iniciar la voz.';
 }
 
-export function useVoice(miId, jugadoresRemotos, esDeNoche) {
+export function useVoice(miId, jugadoresRemotos, esDeNoche, posicionInicialDeCasa = null) {
     const microfonoActivo = ref(false);
     const activando = ref(false);
     const errorVoz = ref('');
     const conexionesActivas = ref(0);
     const vocesRecibidas = ref(0);
     const errorCamara = ref('');
-    const videoVisible = ref(false);   
-    const videoLocal = ref(null);      
-    const videosRemotos = ref({});     
+    const videoVisible = ref(false);
+    const videoLocal = ref(null);
+    const videosRemotos = ref({});
     const pares = new Map();
     let streamLocal = null;
-    let streamVideo = null;            
+    let streamVideo = null;
     let terminado = false;
     let faseNoche = false;
     let posicionLocal = null;
     let escuchandoGesto = false;
     let servidoresIce = null;
     let solicitudServidoresIce = null;
+    let intervaloGanancias = null;
 
     function obtenerServidoresIce() {
         if (servidoresIce !== null) return Promise.resolve(servidoresIce);
@@ -95,19 +101,24 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche) {
         escuchandoGesto = true;
     }
 
-    function calcularGanancia(id) {
+    function obtenerPosicionRemota(id) {
         const jugadorRemoto = jugadoresRemotos.value[id];
-        if (
-            posicionLocal === null ||
-            typeof jugadorRemoto?.x !== 'number' ||
-            typeof jugadorRemoto?.y !== 'number'
-        ) {
-            return 0;
+        if (Number.isFinite(jugadorRemoto?.x) && Number.isFinite(jugadorRemoto?.y)) {
+            return { x: jugadorRemoto.x, y: jugadorRemoto.y };
         }
 
+        return typeof posicionInicialDeCasa === 'function'
+            ? posicionInicialDeCasa(jugadorRemoto?.casa)
+            : null;
+    }
+
+    function calcularGanancia(id) {
+        if (posicionLocal === null) return 0;
+        const posicionRemota = obtenerPosicionRemota(id);
+        if (!Number.isFinite(posicionRemota?.x) || !Number.isFinite(posicionRemota?.y)) return 0;
         const distancia = Math.hypot(
-            posicionLocal.x - jugadorRemoto.x,
-            posicionLocal.y - jugadorRemoto.y,
+            posicionLocal.x - posicionRemota.x,
+            posicionLocal.y - posicionRemota.y,
         );
         return calcularGananciaVoz(distancia);
     }
@@ -115,7 +126,10 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche) {
     function actualizarGanancias() {
         for (const [id, par] of pares) {
             if (par.audio) {
-                par.audio.volume = calcularGanancia(id);
+                const ganancia = calcularGanancia(id);
+                if (par.audio.volume !== ganancia) {
+                    par.audio.volume = ganancia;
+                }
             }
         }
     }
@@ -137,13 +151,15 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche) {
         const reproduccion = par.audio.play();
         if (!reproduccion) return;
         reproduccion.then(() => {
-            if (errorVoz.value === 'El navegador bloqueó la reproducción de audio. Interactúa con el juego para oír a los demás.') {
+            if (errorVoz.value === MSG_AUTOPLAY_BLOQUEADO) {
                 errorVoz.value = '';
             }
-            dejarDeEscucharGesto();
+            // Solo dejamos de escuchar el gesto si ya no queda ningún audio pausado.
+            const quedanPausados = [...pares.values()].some((p) => p.audio && p.audio.paused);
+            if (!quedanPausados) dejarDeEscucharGesto();
         }).catch((error) => {
             if (error?.name === 'NotAllowedError') {
-                errorVoz.value = 'El navegador bloqueó la reproducción de audio. Interactúa con el juego para oír a los demás.';
+                errorVoz.value = MSG_AUTOPLAY_BLOQUEADO;
                 escucharGestoParaAudio();
                 return;
             }
@@ -184,21 +200,24 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche) {
 
         let pc;
         try {
-            pc = new RTCPeerConnection({ iceServers: servidoresIce });
+            pc = new RTCPeerConnection({ iceServers: servidoresIce ?? [] });
         } catch (error) {
             errorVoz.value = describirError(error);
             return null;
         }
 
-        let transceptor;
-        let transceptorVideo;
-        try {
-            transceptor = pc.addTransceiver('audio', { direction: 'sendrecv' });
-            transceptorVideo = pc.addTransceiver('video', { direction: 'sendrecv' });
-        } catch (error) {
-            pc.close();
-            errorVoz.value = describirError(error);
-            return null;
+        const esIniciador = miId.value.localeCompare(id) < 0;
+        let transceptor = null;
+        let transceptorVideo = null;
+        if (esIniciador) {
+            try {
+                transceptor = pc.addTransceiver('audio', { direction: 'sendrecv' });
+                transceptorVideo = pc.addTransceiver('video', { direction: 'sendrecv' });
+            } catch (error) {
+                pc.close();
+                errorVoz.value = describirError(error);
+                return null;
+            }
         }
 
         const par = {
@@ -209,8 +228,12 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche) {
             candidatosPendientes: [],
             streamRemoto: null,
             pistaRemota: null,
+            transceptorPistaRemota: null,
             audio: null,
             ofertaIniciada: false,
+            temporizadorOferta: null,
+            audioReofertaIniciada: false,
+            audioReofertaPendiente: false,
         };
         pares.set(id, par);
 
@@ -232,6 +255,7 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche) {
                 return;
             }
             par.pistaRemota = evento.track;
+            par.transceptorPistaRemota = evento.transceiver;
             evento.track.onmute = actualizarVocesRecibidas;
             evento.track.onunmute = actualizarVocesRecibidas;
             evento.track.onended = actualizarVocesRecibidas;
@@ -247,28 +271,44 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche) {
             actualizarConexiones();
         };
 
-        par.trackLista = streamLocal
+        par.trackLista = streamLocal && transceptor
             ? transceptor.sender.replaceTrack(streamLocal.getAudioTracks()[0] ?? null)
             : Promise.resolve();
 
-        par.trackVideoLista = streamVideo
+        par.trackVideoLista = streamVideo && transceptorVideo
             ? transceptorVideo.sender.replaceTrack(streamVideo.getVideoTracks()[0] ?? null)
             : Promise.resolve();
 
-        if (miId.value.localeCompare(id) < 0) {
+        if (esIniciador) {
             void iniciarOferta(par);
         }
 
         return par;
     }
 
-    async function iniciarOferta(par) {
-        if (par.ofertaIniciada || terminado) return;
+    function programarReintentoOferta(par, intento) {
+        clearTimeout(par.temporizadorOferta);
+        par.temporizadorOferta = setTimeout(() => {
+            if (terminado || pares.get(par.id) !== par) return;
+            // Si ya hay respuesta, la señalización vuelve a 'stable' y no hay nada que reintentar.
+            if (par.pc.signalingState !== 'have-local-offer') return;
+            if (intento >= MAX_REINTENTOS_OFERTA) return;
+            void iniciarOferta(par, intento + 1);
+        }, REINTENTO_OFERTA_MS);
+    }
+
+    async function iniciarOferta(par, intento = 0) {
+        if (terminado || pares.get(par.id) !== par) return;
+        if (intento === 0 && par.ofertaIniciada) return;
         par.ofertaIniciada = true;
         try {
             await par.trackLista;
             await par.trackVideoLista;
-            const oferta = await par.pc.createOffer();
+            if (terminado || pares.get(par.id) !== par) return;
+
+            // En los reintentos se reinicia ICE: los candidatos enviados antes
+            // pudieron perderse si el otro lado aún no escuchaba.
+            const oferta = await par.pc.createOffer(intento > 0 ? { iceRestart: true } : undefined);
             await par.pc.setLocalDescription(oferta);
             socket.emit('voice:offer', {
                 to: par.id,
@@ -277,9 +317,31 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche) {
                     sdp: par.pc.localDescription.sdp,
                 },
             });
+            programarReintentoOferta(par, intento);
         } catch (error) {
             errorVoz.value = describirError(error);
         }
+    }
+
+    function asegurarOfertaBidireccional(par) {
+        if (
+            !streamLocal ||
+            miId.value.localeCompare(par.id) >= 0 ||
+            par.audioReofertaIniciada ||
+            !par.transceptor ||
+            par.transceptor.currentDirection === 'sendrecv'
+        ) {
+            return;
+        }
+        if (par.pc.signalingState !== 'stable') {
+            par.audioReofertaPendiente = true;
+            return;
+        }
+
+        par.audioReofertaIniciada = true;
+        par.audioReofertaPendiente = false;
+        par.ofertaIniciada = false;
+        void iniciarOferta(par);
     }
 
     async function aplicarCandidatosPendientes(par) {
@@ -301,6 +363,20 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche) {
 
         try {
             await par.pc.setRemoteDescription(description);
+            const transceptores = par.pc.getTransceivers();
+            par.transceptor = transceptores.find((transceptor) => (
+                transceptor.receiver.track.kind === 'audio' && transceptor.mid !== null
+            )) ?? transceptores.find((transceptor) => transceptor.receiver.track.kind === 'audio') ?? null;
+            par.transceptorVideo = transceptores.find((transceptor) => (
+                transceptor.receiver.track.kind === 'video' && transceptor.mid !== null
+            )) ?? transceptores.find((transceptor) => transceptor.receiver.track.kind === 'video') ?? null;
+            if (!par.transceptor || !par.transceptorVideo) {
+                throw new Error('La oferta de voz no incluye los transceptores de audio y vídeo.');
+            }
+            par.transceptor.direction = 'sendrecv';
+            par.transceptorVideo.direction = 'sendrecv';
+            par.trackLista = par.transceptor.sender.replaceTrack(streamLocal?.getAudioTracks()[0] ?? null);
+            par.trackVideoLista = par.transceptorVideo.sender.replaceTrack(streamVideo?.getVideoTracks()[0] ?? null);
             await aplicarCandidatosPendientes(par);
             await par.trackLista;
             await par.trackVideoLista;
@@ -321,10 +397,14 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche) {
     async function recibirRespuesta({ from, description }) {
         const par = pares.get(from);
         if (!par || !description) return;
+        // Respuestas duplicadas (por reintentos de oferta) se ignoran.
+        if (par.pc.signalingState !== 'have-local-offer') return;
 
+        clearTimeout(par.temporizadorOferta);
         try {
             await par.pc.setRemoteDescription(description);
             await aplicarCandidatosPendientes(par);
+            if (par.audioReofertaPendiente) asegurarOfertaBidireccional(par);
         } catch (error) {
             errorVoz.value = describirError(error);
         }
@@ -384,7 +464,7 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche) {
         actualizarVocesRecibidas();
     }
 
-        async function encenderCamara() {
+    async function encenderCamara() {
         if (streamVideo) return;
         try {
             const stream = await navigator.mediaDevices.getUserMedia({ video: true });
@@ -397,6 +477,7 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche) {
             errorCamara.value = '';
             const pista = stream.getVideoTracks()[0] ?? null;
             await Promise.all([...pares.values()].map((par) => {
+                if (!par.transceptorVideo) return Promise.resolve();
                 par.trackVideoLista = par.transceptorVideo.sender.replaceTrack(pista);
                 return par.trackVideoLista;
             }));
@@ -411,6 +492,7 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche) {
         streamVideo = null;
         videoLocal.value = null;
         for (const par of pares.values()) {
+            if (!par.transceptorVideo) continue;
             par.trackVideoLista = par.transceptorVideo.sender.replaceTrack(null);
             void par.trackVideoLista.catch((error) => {
                 console.warn('No se ha podido detener la cámara remota:', error?.name);
@@ -460,24 +542,23 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche) {
 
             actualizarSilencioNoche();
             const pistaLocal = streamLocal.getAudioTracks()[0] ?? null;
-            await Promise.all([...pares.values()].map((par) => (
-                par.transceptor.sender.replaceTrack(pistaLocal)
-            )));
+            await Promise.all([...pares.values()].map((par) => {
+                if (!par.transceptor) return Promise.resolve();
+                par.trackLista = par.transceptor.sender.replaceTrack(pistaLocal);
+                return par.trackLista;
+            }));
             if (terminado) return;
             microfonoActivo.value = true;
             sincronizarJugadores();
             for (const par of pares.values()) {
                 conectarAudioRemoto(par);
+                asegurarOfertaBidireccional(par);
             }
         } catch (error) {
+            // Si falla el micrófono solo se pierde el envío: el usuario debe
+            // poder seguir OYENDO a los demás, así que no tocamos el audio remoto.
             streamLocal?.getTracks().forEach((pista) => pista.stop());
             streamLocal = null;
-            for (const par of pares.values()) {
-                par.audio?.pause();
-                if (par.audio) par.audio.srcObject = null;
-                par.audio = null;
-            }
-            dejarDeEscucharGesto();
             errorVoz.value = describirError(error);
         } finally {
             activando.value = false;
@@ -485,6 +566,7 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche) {
     }
 
     function destruirPar(par) {
+        clearTimeout(par.temporizadorOferta);
         const copia = { ...videosRemotos.value };
         delete copia[par.id];
         videosRemotos.value = copia;
@@ -503,6 +585,8 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche) {
 
     function destruir() {
         terminado = true;
+        clearInterval(intervaloGanancias);
+        intervaloGanancias = null;
         socket.off('voice:offer', recibirOferta);
         socket.off('voice:answer', recibirRespuesta);
         socket.off('voice:ice-candidate', recibirCandidato);
@@ -522,6 +606,33 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche) {
         vocesRecibidas.value = 0;
     }
 
+    // Útil para depurar: en la consola del que NO oye, llama a diagnostico().
+    function diagnostico() {
+        const info = [...pares.entries()].map(([id, par]) => ({
+            id,
+            volumen: par.audio?.volume,
+            pausado: par.audio?.paused,
+            pistaRemotaMuted: par.pistaRemota?.muted,
+            conexion: par.pc.connectionState,
+            ice: par.pc.iceConnectionState,
+            senalizacion: par.pc.signalingState,
+            miPistaEnviada: par.transceptor?.sender.track?.enabled ?? null,
+            estadoMiPista: par.transceptor?.sender.track?.readyState ?? null,
+            direccionPreferida: par.transceptor?.direction ?? null,
+            direccionNegociada: par.transceptor?.currentDirection ?? null,
+            transceptores: par.pc.getTransceivers()
+                .map(({ receiver, direction, currentDirection }) => (
+                    `${receiver.track.kind}:${direction}->${currentDirection}`
+                ))
+                .join(', '),
+            direccionPistaRemota: par.transceptorPistaRemota?.currentDirection ?? null,
+            posicionRemota: obtenerPosicionRemota(id),
+            posicionLocal,
+        }));
+        console.table(info);
+        return info;
+    }
+
     socket.on('voice:offer', recibirOferta);
     socket.on('voice:answer', recibirRespuesta);
     socket.on('voice:ice-candidate', recibirCandidato);
@@ -530,11 +641,15 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche) {
     socket.on('votacion:fase', alCambiarFase);
     socket.on('votacion:resultado', alHaberResultado);
 
+    // El volumen depende de posiciones que cambian por mutación o por eventos
+    // que no disparan los watch, así que lo recalculamos periódicamente.
+    intervaloGanancias = setInterval(actualizarGanancias, INTERVALO_GANANCIAS_MS);
+
     watch([miId, jugadoresRemotos], sincronizarJugadores, { immediate: true });
     watch(esDeNoche, actualizarSilencioNoche, { immediate: true });
     watch(miId, (id) => {
         if (id) void activarVoz();
-    });
+    }, { immediate: true });
     onBeforeUnmount(destruir);
 
     return {
@@ -548,5 +663,6 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche) {
         videoVisible,
         videoLocal,
         videosRemotos,
+        diagnostico,
     };
 }

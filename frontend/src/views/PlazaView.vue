@@ -54,6 +54,7 @@ const {
 } = useRealtime();
 const {
   actualizarPosicionLocal,
+  diagnostico,
   errorVoz,
   errorCamara,
   conexionesActivas,
@@ -61,7 +62,15 @@ const {
   videoVisible,
   videoLocal,
   videosRemotos,
-} = useVoice(miId, jugadoresRemotos, esDeNoche);
+} = useVoice(
+  miId,
+  jugadoresRemotos,
+  esDeNoche,
+  (casa) => lienzo.value?.posicionInicialDeCasa(casa) ?? null,
+);
+if (import.meta.env.DEV) {
+  window.diagnostico = diagnostico;
+}
 const router = useRouter();
 
 // Fin de la partida: título grande según quién ha ganado
@@ -247,8 +256,11 @@ watch(companerosLobo, (ids) => {
 
 // Me he movido: lo envío al servidor
 function alMoverme(estado) {
-  actualizarPosicionLocal(estado.x, estado.y);
   enviarMovimiento(estado);
+}
+
+function alActualizarPosicionLocal(posicion) {
+  actualizarPosicionLocal(posicion.x, posicion.y);
 }
 
 function alAbrirDialogo(datos) {
@@ -302,6 +314,9 @@ function soltarFoco(event) {
 
 // Al salir de la pantalla se cierra la conexión
 onBeforeUnmount(() => {
+  if (import.meta.env.DEV && window.diagnostico === diagnostico) {
+    delete window.diagnostico;
+  }
   desconectar();
   if (temporizadorRol) clearTimeout(temporizadorRol);
   if (temporizadorDelCartel) clearTimeout(temporizadorDelCartel);
@@ -312,6 +327,7 @@ onBeforeUnmount(() => {
 <template>
   <main class="pantalla" @mousedown="soltarFoco">
     <PhaserCanvas ref="lienzo" @escena-lista="alEstarLaEscenaLista" @movimiento-local="alMoverme"
+      @posicion-local="alActualizarPosicionLocal"
       @cambio-zona="zona = $event" @pedir-cambio-noche="pedirCambioDeMomento" @cambio-forma="forma = $event"
       @aviso-cercano="aviso = $event" @abrir-dialogo="alAbrirDialogo" @votar-lobo="votarComoLobo"
       @mirar-pozo="alMirarElPozo" @pedir-morir="morirParaProbar" />
