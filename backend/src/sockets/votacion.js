@@ -11,6 +11,7 @@
 //
 // Resumen: primer día = 55 + 5 + 60 = 2 min. Los demás días = 115 + 5 + 60 = 3 min.
 const estado = require('../state/jugadores');
+const { comprobarFinDePartida } = require('./pueblo');
 
 // Duraciones en segundos
 const SEGUNDOS_ESPERA_PRIMER_DIA = 55;
@@ -165,6 +166,12 @@ function contarVotos(io, partidaId) {
 
   votacion.fase = 'resultado';
   io.to(partidaId).emit('votacion:resultado', { eliminado });
+  const partidaTerminada = eliminado !== null && comprobarFinDePartida(io, partidaId);
+  if (partidaTerminada) {
+    clearTimeout(votacion.temporizador);
+    votaciones.delete(partidaId);
+    return;
+  }
   votacion.temporizador = setTimeout(() => empezarNoche(io, partidaId), SEGUNDOS_RESULTADO * 1000);
 }
 

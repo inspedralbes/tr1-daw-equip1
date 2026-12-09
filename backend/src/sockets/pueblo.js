@@ -132,8 +132,11 @@ function enviarVotosALosLobos(io, partidaId, noche) {
 // Si alguien gana, avisa a todos con 'finDePartida' y para el reloj.
 function comprobarFinDePartida(io, partidaId) {
   const noche = estadosPorPartida.get(partidaId);
-  if (!noche || partidasTerminadas.has(partidaId)) {
-    return;
+  if (!noche) {
+    return false;
+  }
+  if (partidasTerminadas.has(partidaId)) {
+    return true;
   }
 
   let lobosVivos = 0;
@@ -161,12 +164,13 @@ function comprobarFinDePartida(io, partidaId) {
     ganador = 'lobos';
   }
   if (ganador === null) {
-    return; // la partida sigue
+    return false; // la partida sigue
   }
 
   partidasTerminadas.add(partidaId);
   pararReloj(partidaId);
   io.to(partidaId).emit('finDePartida', { ganador: ganador, lobos: nombresDeLosLobos });
+  return true;
 }
 
 // Cambia de día a noche o al revés y avisa a todos los de la partida.
