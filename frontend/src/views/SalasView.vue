@@ -3,6 +3,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { usePartidasStore } from '@/stores/partidas'
 import { useUserStore } from '@/stores/user'
+import FondoPueblo from '@/components/FondoPueblo.vue';
 
 const codigo = ref('')
 const router = useRouter()
@@ -45,7 +46,7 @@ const crear = () => router.push('/crear')
 
 <template>
   <main class="rooms-screen">
-    <div class="rooms-backdrop" aria-hidden="true"></div>
+    <FondoPueblo />
     <section class="rooms-content" aria-labelledby="rooms-title">
       <header class="rooms-heading">
         <p class="rooms-eyebrow">PLAZA CENTRAL</p>
@@ -72,17 +73,9 @@ const crear = () => router.push('/crear')
 
       <ul v-else class="room-list">
         <li v-for="p in partidasPublicas" :key="p.id">
-          <button
-            class="room-entry"
-            :class="{ 'room-entry-in-progress': p.empezada }"
-            type="button"
-            :disabled="p.empezada || contarJugadores(p) >= p.max"
-            @click="entrar(p.id)"
-          >
-            <span
-              class="room-entry-content"
-              :class="{ 'room-entry-content-blurred': p.empezada }"
-            >
+          <button class="room-entry" :class="{ 'room-entry-in-progress': p.empezada }" type="button"
+            :disabled="p.empezada || contarJugadores(p) >= p.max" @click="entrar(p.id)">
+            <span class="room-entry-content" :class="{ 'room-entry-content-blurred': p.empezada }">
               <span class="room-info">
                 <span class="room-name">{{ p.titulo }}</span>
                 <span v-if="nombresJugadores(p)" class="room-players">
@@ -121,15 +114,6 @@ const crear = () => router.push('/crear')
   padding: 24px;
   color: #f7f5ec;
   isolation: isolate;
-}
-
-.rooms-backdrop {
-  position: fixed;
-  z-index: -2;
-  inset: -12px;
-  background: url('/assets/pueblo/fondo-salas.png') center / cover;
-  filter: blur(2px) brightness(0.72) saturate(0.78);
-  transform: scale(1.025);
 }
 
 .rooms-screen::before {
@@ -227,9 +211,14 @@ const crear = () => router.push('/crear')
   opacity: 0.65;
 }
 
-.button-green { background: #4c8237; }
+.button-green {
+  background: #4c8237;
+}
 
-.button-red { min-width: 190px; background: #bf2a23; }
+.button-red {
+  min-width: 190px;
+  background: #bf2a23;
+}
 
 .section-heading {
   display: flex;
