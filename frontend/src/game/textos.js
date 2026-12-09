@@ -19,7 +19,7 @@ export function comoJugar(numeroDeJugadores, numeroDeLobos) {
         },
         {
             subtitulo: 'El día',
-            texto: 'Paseáis por el pueblo, habláis y os fijáis en todo.\n\nLas casas no tienen techo: lo que pasa dentro se ve desde fuera.\n\nAsómate al POZO de la plaza: cada día te da una pista nueva.',
+            texto: 'Paseáis por el pueblo, habláis y os fijáis en todo.\n\nLas casas no tienen techo: lo que pasa dentro se ve desde fuera.\n\nCada noche el POZO de la plaza elige a alguien y le susurra una pista verdadera sobre los lobos. ¿La contará tal cual... o mentirá?',
         },
         {
             subtitulo: 'La noche',
@@ -36,15 +36,6 @@ export function comoJugar(numeroDeJugadores, numeroDeLobos) {
     ];
 }
 
-// Una pista por día. Más adelante las tendría que mandar el servidor,
-// porque aquí cualquiera las puede ver mirando el código.
-export const PISTAS = [
-    'Uno de los lobos vive en la fila de casas de arriba.',
-    'Un lobo viste de un color frío.',
-    'Laia es inocente, eso seguro.',
-    'El nombre de uno de los lobos empieza por «N».',
-    'El otro lobo vive al lado de una casa con chimenea.',
-];
 // Ventana del tablón: { titulo, icono, paginas }
 export function dialogoDelTablon(numeroDeJugadores, numeroDeLobos) {
     return {
@@ -54,20 +45,46 @@ export function dialogoDelTablon(numeroDeJugadores, numeroDeLobos) {
     };
 }
 
-// Ventana del pozo con la pista del día. Si no quedan pistas, repite la última.
-export function dialogoDelPozo(dia) {
-    let numeroDePista = dia - 1; // el día 1 usa la pista 0
-    if (numeroDePista >= PISTAS.length) {
-        numeroDePista = PISTAS.length - 1;
-    }
-    const pista = PISTAS[numeroDePista];
+// ----- Ventanas del pozo -----
+// Cada noche el pozo elige a una persona. Solo ella oye la pista, y decide si la cuenta o miente.
 
+// Antes de la primera noche el pozo no dice nada
+export function dialogoPozoEnSilencio() {
     return {
         titulo: 'El pozo',
         icono: 'icono_pozo',
         paginas: [{
-            subtitulo: 'Pista del día ' + dia,
-            texto: 'Te asomas al pozo y el eco te susurra:\n\n«' + pista + '»',
-        }, ],
+            subtitulo: 'Silencio',
+            texto: 'Te asomas al pozo, pero solo se oye el agua.\n\nCada noche el pozo elige a alguien y le susurra un secreto sobre los lobos.',
+        }],
+    };
+}
+
+// Hoy el pozo ha elegido a otra persona
+export function dialogoPozoDeOtro(nombreDelElegido) {
+    return {
+        titulo: 'El pozo',
+        icono: 'icono_pozo',
+        paginas: [{
+            subtitulo: 'No es tu turno',
+            texto: 'El eco no te contesta.\n\nHoy el pozo solo le habla a ' + nombreDelElegido + '.\nPregúntale qué ha oído... y decide si le crees.',
+        }],
+    };
+}
+
+// Hoy el pozo me ha elegido a mí: mi pista secreta
+export function dialogoPozoConPista(dia, pista) {
+    return {
+        titulo: 'El pozo',
+        icono: 'icono_pozo',
+        paginas: [{
+                subtitulo: 'El pozo te ha elegido (día ' + dia + ')',
+                texto: 'Te asomas y el eco te susurra:\n\n«' + pista + '»',
+            },
+            {
+                subtitulo: 'Solo tú lo has oído',
+                texto: 'Nadie más puede escuchar al pozo hoy.\n\nPuedes contarlo tal cual... o mentir.\nEl pozo nunca miente. Tú, quizá sí.',
+            },
+        ],
     };
 }
