@@ -26,6 +26,7 @@ export class Votacion {
         this.mapa = mapa;
         this.estoyFijo = false; // true mientras estoy parado en la plaza
         this.ordenPendiente = null;
+        this.posicionPendiente = null;
 
         this.alRecibirFase = (datos) => {
             if (datos.fase === 'debate') {
@@ -37,17 +38,38 @@ export class Votacion {
                 this.aplicarOrdenPendiente();
             } else if (datos.fase === 'noche' || datos.fase === 'dia') {
                 this.ordenPendiente = null;
+                this.posicionPendiente = null;
                 this.soltar();
             }
         };
 
+        this.alRecibirJugadorMovido = (datos) => {
+            if (datos.id !== socket.id || !datos.posicionFija) {
+                return;
+            }
+            this.posicionPendiente = {
+                x: datos.x,
+                y: datos.y,
+                dir: datos.dir,
+            };
+            this.aplicarPosicionPendiente();
+        };
+
         socket.on('votacion:fase', this.alRecibirFase);
+        socket.on('jugadorMovido', this.alRecibirJugadorMovido);
     }
 
     // Aplica la orden en cuanto Phaser haya creado al jugador local.
     aplicarOrdenPendiente() {
         if (this.ordenPendiente !== null) {
             this.irALaPlaza(this.ordenPendiente);
+        }
+    }
+
+    aplicarPosicionPendiente() {
+        if (this.posicionPendiente !== null && this.escena.jugador !== null) {
+            this.aplicarPosicion(this.posicionPendiente);
+            this.posicionPendiente = null;
         }
     }
 
@@ -73,12 +95,20 @@ export class Votacion {
         }
         this.ordenPendiente = null;
 
-        // Por si estaba durmiendo en la cama
+        this.aplicarPosicion({
+            x: punto.x,
+            y: punto.y,
+            dir: this.mirarAlCentro(punto),
+        });
+    }
+
+    aplicarPosicion(posicion) {
+        const jugador = this.escena.jugador;
         this.escena.enCama = false;
         jugador.body.enable = true;
         // body.reset mueve a la vez el sprite y su caja de choque
-        jugador.body.reset(punto.x, punto.y);
-        jugador.direccion = this.mirarAlCentro(punto);
+        jugador.body.reset(posicion.x, posicion.y);
+        jugador.direccion = posicion.dir;
         this.escena.cameras.main.startFollow(jugador, true, 1, 1);
 
         // dialogoAbierto = true hace que el juego no lea las teclas: me quedo quieto
@@ -107,5 +137,6 @@ export class Votacion {
     // Se llama al cerrar la escena
     destruir() {
         socket.off('votacion:fase', this.alRecibirFase);
+        socket.off('jugadorMovido', this.alRecibirJugadorMovido);
     }
 }

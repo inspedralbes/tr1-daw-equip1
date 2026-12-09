@@ -268,6 +268,7 @@ export class PuebloScene extends Phaser.Scene {
         //Si he entrado de noche, voy directamente a la cama
         this.aplicarMomento();
         this.votacion.aplicarOrdenPendiente();
+        this.votacion.aplicarPosicionPendiente();
     }
 
     // Se ejecuta unas 60 veces por segundo
