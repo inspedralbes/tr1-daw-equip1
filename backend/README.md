@@ -32,6 +32,17 @@ mostrar cuáles están ocupadas.
 - Al abandonar o desconectarse un jugador, se elimina de la sala y su skin queda
   libre en la actualización siguiente.
 
+## Nombres de jugador
+
+El servidor acepta nombres de entre 2 y 15 caracteres y los recorta antes de
+guardarlos. Al unirse, compara los nombres sin distinguir mayúsculas/minúsculas
+y tratando varios espacios consecutivos como uno. La unicidad es por sala; el
+mismo nombre se puede usar en partidas distintas.
+
+`partidas:crear` y `partidas:unirse` responden con `{ error }` si el nombre no
+es válido (`El nombre debe tener entre 2 y 15 caracteres`) o ya está ocupado
+en esa partida (`Ese nombre ya está en uso en esta partida. Elige otro.`).
+
 ## Roles de la partida
 
 Al comenzar una partida, el servidor asigna los roles de forma aleatoria: las
