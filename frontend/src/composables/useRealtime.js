@@ -17,6 +17,7 @@ export function useRealtime() {
   const amanecer = ref(null); // llega al acabar cada noche: { muerto } (muerto es null si no murió nadie)
   const estoyMuerto = ref(false);
   const finDePartida = ref(null); // cuando alguien gana: { ganador: 'lobos' o 'aldeanos', lobos: [nombres] }
+  const pozo = ref(null); // a quién le habla hoy el pozo: { dia, elegido: { id, nom } }
   const companerosLobo = shallowRef([]); // solo si soy lobo: ids de los otros lobos
   const chat = useChatStore();
 
@@ -118,6 +119,11 @@ export function useRealtime() {
       }
     };
 
+    // Llega a todos cada amanecer: a quién ha elegido hoy el pozo
+    const alElegirElPozo = (datos) => {
+      pozo.value = datos;
+    };
+
     // Llega a todos cuando un bando gana
     const alAcabarLaPartida = (datos) => {
       finDePartida.value = datos;
@@ -157,6 +163,7 @@ export function useRealtime() {
       votos: alRecibirVotos,
       amanecer: alAmanecer,
       finDePartida: alAcabarLaPartida,
+      pozo: alElegirElPozo,
     };
     for (const [evento, manejador] of Object.entries(manejadores)) {
       socket.on(evento, manejador);
@@ -230,6 +237,16 @@ export function useRealtime() {
     socket.emit("chat:enviar", text);
   }
 
+  // Me asomo al pozo: el servidor me contesta con mi pista, o con { pista: null } si hoy no me toca.
+  // "alResponder" es la función que se ejecuta cuando llega la respuesta.
+  function mirarElPozo(alResponder) {
+    if (socket === null || !socket.connected) {
+      alResponder({ pista: null });
+      return;
+    }
+    socket.emit('pozo:mirar', alResponder);
+  }
+
   function desconectar() {
     clearTimeout(temporizador);
     if (socket !== null) {
@@ -256,6 +273,8 @@ export function useRealtime() {
     amanecer,
     estoyMuerto,
     finDePartida,
+    pozo,
+    mirarElPozo,
     conectar,
     votarComoLobo,
     morirParaProbar,
