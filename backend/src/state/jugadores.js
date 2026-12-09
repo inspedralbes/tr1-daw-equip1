@@ -40,6 +40,7 @@ function agregarJugador(id, nom, personaje, partidaId, maxJugadores = 8) {
     andando: false,
     forma: 'aldeano',
     durmiendo: false,
+    posicionFija: false,
   };
   partida.casas[casa] = id;
   partida.jugadores.set(id, jugador);
@@ -52,6 +53,9 @@ function actualizarJugador(id, datos, partidaId) {
   if (jugador === undefined) {
     return null;
   }
+  if (jugador.posicionFija) {
+    return null;
+  }
 
   jugador.x = datos.x;
   jugador.y = datos.y;
@@ -61,6 +65,27 @@ function actualizarJugador(id, datos, partidaId) {
   jugador.durmiendo = datos.durmiendo;
 
   return jugador;
+}
+
+function fijarPosicionJugador(id, partidaId, datos) {
+  const jugador = partidas.get(partidaId)?.jugadores.get(id);
+  if (jugador === undefined) {
+    return null;
+  }
+
+  jugador.x = datos.x;
+  jugador.y = datos.y;
+  jugador.dir = datos.dir;
+  jugador.andando = false;
+  jugador.durmiendo = false;
+  jugador.posicionFija = true;
+  return jugador;
+}
+
+function liberarPosicionesFijas(partidaId) {
+  for (const jugador of listarJugadores(partidaId)) {
+    jugador.posicionFija = false;
+  }
 }
 
 function quitarJugador(id, partidaId) {
@@ -95,6 +120,8 @@ function contarJugadores(partidaId) {
 module.exports = {
   agregarJugador,
   actualizarJugador,
+  fijarPosicionJugador,
+  liberarPosicionesFijas,
   quitarJugador,
   listarJugadores,
   contarJugadores,

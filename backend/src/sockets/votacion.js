@@ -10,6 +10,18 @@ const SEGUNDOS_AVISO = 10;
 const SEGUNDOS_DEBATE = 40;
 const SEGUNDOS_VOTO = 20;
 
+const CENTRO_PLAZA = { x: 560, y: 392 };
+const PUNTOS_PLAZA = [
+  { x: 624, y: 414 },
+  { x: 586, y: 444 },
+  { x: 533, y: 444 },
+  { x: 495, y: 413 },
+  { x: 496, y: 370 },
+  { x: 534, y: 340 },
+  { x: 587, y: 340 },
+  { x: 625, y: 371 },
+];
+
 // Una entrada por partida: { votos, fase, dia, segundosDia, ordenDebate }
 const votaciones = new Map();
 
@@ -40,7 +52,9 @@ function registrarVotacion(io) {
         } else if (votacion.fase === 'debate') {
           const orden = actualizarOrdenDebate(votacion, partidaId);
           const segundos = Math.max(0, votacion.segundosDia - SEGUNDOS_VOTO_EMPIEZA);
+          teletransportarJugadores(io, partidaId, orden);
           socket.emit('votacion:fase', { fase: 'debate', segundos, orden });
+          socket.to(partidaId).emit('votacion:fase', { fase: 'debate', segundos, orden });
         } else if (votacion.fase === 'votando') {
           const candidatos = listarVivos(partidaId).map((j) => ({ id: j.id, nom: j.nom }));
           socket.emit('votacion:fase', {
@@ -121,11 +135,36 @@ function cambiarFase(io, partidaId, fase, segundos, extra = {}) {
   const votacion = votaciones.get(partidaId);
   if (!votacion) return;
 
+  if (fase === 'dia' || fase === 'noche') {
+    estado.liberarPosicionesFijas(partidaId);
+  }
   votacion.fase = fase;
   if (fase === 'debate') {
     votacion.ordenDebate = [...extra.orden];
   }
   io.to(partidaId).emit('votacion:fase', { fase, segundos, ...extra });
+}
+
+function teletransportarJugadores(io, partidaId, orden) {
+  orden.forEach((id, indice) => {
+    const punto = PUNTOS_PLAZA[indice];
+    if (!punto) return;
+
+    const dx = CENTRO_PLAZA.x - punto.x;
+    const dy = CENTRO_PLAZA.y - punto.y;
+    const dir = Math.abs(dx) > Math.abs(dy)
+      ? (dx > 0 ? 'derecha' : 'izquierda')
+      : (dy > 0 ? 'abajo' : 'arriba');
+    const jugador = estado.fijarPosicionJugador(id, partidaId, {
+      x: punto.x,
+      y: punto.y,
+      dir,
+    });
+
+    if (jugador) {
+      io.to(partidaId).emit('jugadorMovido', jugador);
+    }
+  });
 }
 
 function actualizarFase(io, partidaId, tiempo) {
@@ -152,6 +191,7 @@ function actualizarFase(io, partidaId, tiempo) {
     cambiarFase(io, partidaId, 'aviso', SEGUNDOS_AVISO);
   } else if (tiempo.segundos === SEGUNDOS_DEBATE_EMPIEZA) {
     const orden = actualizarOrdenDebate(votacion, partidaId);
+    teletransportarJugadores(io, partidaId, orden);
     cambiarFase(io, partidaId, 'debate', SEGUNDOS_DEBATE, { orden });
   } else if (tiempo.segundos === SEGUNDOS_VOTO_EMPIEZA) {
     abrirVotacion(io, partidaId);
