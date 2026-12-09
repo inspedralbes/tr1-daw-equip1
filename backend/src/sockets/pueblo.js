@@ -175,7 +175,14 @@ function comprobarFinDePartida(io, partidaId) {
 
 // Cambia de día a noche o al revés y avisa a todos los de la partida.
 // Los roles ya vienen repartidos desde el lobby. Al acabar la noche muere la víctima de los lobos, si la hay.
-function cambiarDeMomento(io, partidaId, noche) {
+function cambiarDeMomento(io, partidaId, noche, actualizarVotacion) {
+  if (!noche.obtenerEsDeNoche()) {
+    const tiempo = { ...noche.obtenerTiempo(), segundos: 0 };
+    if (actualizarVotacion(partidaId, tiempo)) {
+      return;
+    }
+  }
+
   // Si se está acabando la noche, se mira si los lobos se han puesto de acuerdo
   let muerto = null;
   if (noche.obtenerEsDeNoche()) {
@@ -189,17 +196,20 @@ function cambiarDeMomento(io, partidaId, noche) {
 
   const esDeNoche = noche.cambiarMomento();
   io.to(partidaId).emit('momento', { esDeNoche });
-  io.to(partidaId).emit('tiempo', noche.obtenerTiempo());
+  const tiempo = noche.obtenerTiempo();
+  io.to(partidaId).emit('tiempo', tiempo);
 
   if (esDeNoche) {
+    actualizarVotacion(partidaId, tiempo);
     enviarVotosALosLobos(io, partidaId, noche); // empieza la votación: todos «pensando»
   } else {
     io.to(partidaId).emit('amanecer', { muerto: muerto }); // muerto es null si no ha muerto nadie
-    if (muerto !== null) {
-      comprobarFinDePartida(io, partidaId);
+    if (muerto !== null && comprobarFinDePartida(io, partidaId)) {
+      return;
     }
     // Si la partida sigue, el pozo elige a quién le susurra hoy
     if (!partidasTerminadas.has(partidaId)) {
+      actualizarVotacion(partidaId, tiempo);
       elegirAlguienParaElPozo(io, partidaId, noche);
     }
   }
@@ -207,7 +217,7 @@ function cambiarDeMomento(io, partidaId, noche) {
 
 // Empieza la cuenta atrás de una partida: cada segundo resta 1 y avisa a todos.
 // Cuando llega a 0, cambia de día a noche o al revés.
-function empezarReloj(io, partidaId, noche) {
+function empezarReloj(io, partidaId, noche, actualizarVotacion) {
   // Si ya tiene reloj, no se crea otro
   if (relojesPorPartida.has(partidaId)) {
     return;
@@ -216,13 +226,16 @@ function empezarReloj(io, partidaId, noche) {
   const reloj = setInterval(() => {
     const segundos = noche.restarSegundo();
     if (segundos <= 0) {
-      cambiarDeMomento(io, partidaId, noche);
+      cambiarDeMomento(io, partidaId, noche, actualizarVotacion);
     } else {
-      io.to(partidaId).emit('tiempo', noche.obtenerTiempo());
+      const tiempo = noche.obtenerTiempo();
+      io.to(partidaId).emit('tiempo', tiempo);
+      actualizarVotacion(partidaId, tiempo);
     }
   }, 1000);
 
   relojesPorPartida.set(partidaId, reloj);
+  actualizarVotacion(partidaId, noche.obtenerTiempo());
 }
 
 // Para la cuenta atrás de una partida (cuando ya no queda nadie)
@@ -245,7 +258,7 @@ function describirSenalValida(descripcion, tipo) {
   );
 }
 
-function registrarPueblo(io) {
+function registrarPueblo(io, actualizarVotacion = () => false) {
   io.on('connection', (socket) => {
     let jugador = null;
     let partidaId = null;
@@ -340,7 +353,7 @@ function registrarPueblo(io) {
       });
 
       // La cuenta atrás empieza con el primer jugador. Al que entra se le envía ya el tiempo.
-      empezarReloj(io, partidaId, noche);
+      empezarReloj(io, partidaId, noche, actualizarVotacion);
       socket.emit('tiempo', noche.obtenerTiempo());
 
       // Si hoy el pozo ya ha elegido a alguien, también se lo decimos al que entra
@@ -444,7 +457,7 @@ function registrarPueblo(io) {
     // Tecla N: salta a la siguiente fase sin esperar (para hacer pruebas)
     socket.on('noche:cambiar', () => {
       if (!jugador || partidasTerminadas.has(partidaId)) return;
-      cambiarDeMomento(io, partidaId, noche);
+      cambiarDeMomento(io, partidaId, noche, actualizarVotacion);
     });
 
     // Tecla M: me muero sin esperar a los lobos (para hacer pruebas)
