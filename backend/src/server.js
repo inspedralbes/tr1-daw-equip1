@@ -32,10 +32,12 @@ io.on("connection", (socket) => {
 })
 
 // Pueblo: el juego de Phaser (casas, posiciones de los jugadores...)
-registrarPueblo(io)
+// Se registra primero para que player:join añada al jugador antes de sincronizar la fase.
+let actualizarVotacion = () => false
+registrarPueblo(io, (...args) => actualizarVotacion(...args))
 
-// Votación: aviso, plaza, voto y eliminación
-registrarVotacion(io)
+// Votación sincronizada con el reloj principal del pueblo.
+actualizarVotacion = registrarVotacion(io)
 
 server.listen(port, () => {
   console.log(`Servidor escoltant a http://localhost:${port}`)
