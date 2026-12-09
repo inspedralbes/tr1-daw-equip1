@@ -21,6 +21,7 @@ export function useVoice(miId, jugadoresRemotos) {
     const errorVoz = ref('');
     const conexionesActivas = ref(0);
     const vocesRecibidas = ref(0);
+    const errorCamara = ref('');
     const videoVisible = ref(false);   
     const videoLocal = ref(null);      
     const videosRemotos = ref({});     
@@ -196,6 +197,7 @@ export function useVoice(miId, jugadoresRemotos) {
             id,
             pc,
             transceptor,
+            transceptorVideo,
             candidatosPendientes: [],
             streamRemoto: null,
             pistaRemota: null,
@@ -241,9 +243,9 @@ export function useVoice(miId, jugadoresRemotos) {
             ? transceptor.sender.replaceTrack(streamLocal.getAudioTracks()[0] ?? null)
             : Promise.resolve();
 
-        if (streamVideo) {
-            void transceptorVideo.sender.replaceTrack(streamVideo.getVideoTracks()[0] ?? null);
-        }
+        par.trackVideoLista = streamVideo
+            ? transceptorVideo.sender.replaceTrack(streamVideo.getVideoTracks()[0] ?? null)
+            : Promise.resolve();
 
         if (miId.value.localeCompare(id) < 0) {
             void iniciarOferta(par);
@@ -257,6 +259,7 @@ export function useVoice(miId, jugadoresRemotos) {
         par.ofertaIniciada = true;
         try {
             await par.trackLista;
+            await par.trackVideoLista;
             const oferta = await par.pc.createOffer();
             await par.pc.setLocalDescription(oferta);
             socket.emit('voice:offer', {
@@ -292,6 +295,7 @@ export function useVoice(miId, jugadoresRemotos) {
             await par.pc.setRemoteDescription(description);
             await aplicarCandidatosPendientes(par);
             await par.trackLista;
+            await par.trackVideoLista;
             const respuesta = await par.pc.createAnswer();
             await par.pc.setLocalDescription(respuesta);
             socket.emit('voice:answer', {
@@ -382,12 +386,15 @@ export function useVoice(miId, jugadoresRemotos) {
             }
             streamVideo = stream;
             videoLocal.value = stream;
+            errorCamara.value = '';
             const pista = stream.getVideoTracks()[0] ?? null;
-            for (const par of pares.values()) {
-                void par.transceptorVideo.sender.replaceTrack(pista);
-            }
+            await Promise.all([...pares.values()].map((par) => {
+                par.trackVideoLista = par.transceptorVideo.sender.replaceTrack(pista);
+                return par.trackVideoLista;
+            }));
         } catch (error) {
             console.warn('No se ha podido activar la cámara:', error?.name);
+            errorCamara.value = `No se ha podido enviar la cámara: ${describirError(error)}`;
         }
     }
 
@@ -396,7 +403,10 @@ export function useVoice(miId, jugadoresRemotos) {
         streamVideo = null;
         videoLocal.value = null;
         for (const par of pares.values()) {
-            void par.transceptorVideo.sender.replaceTrack(null);
+            par.trackVideoLista = par.transceptorVideo.sender.replaceTrack(null);
+            void par.trackVideoLista.catch((error) => {
+                console.warn('No se ha podido detener la cámara remota:', error?.name);
+            });
         }
     }
 
@@ -518,6 +528,7 @@ export function useVoice(miId, jugadoresRemotos) {
         microfonoActivo,
         activando,
         errorVoz,
+        errorCamara,
         conexionesActivas,
         vocesRecibidas,
         actualizarPosicionLocal,

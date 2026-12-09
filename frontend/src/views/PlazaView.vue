@@ -49,7 +49,13 @@ const {
   desconectar,
   enviarMensaje,
 } = useRealtime();
-const { actualizarPosicionLocal, videoVisible, videoLocal, videosRemotos } = useVoice(miId, jugadoresRemotos);
+const {
+  actualizarPosicionLocal,
+  errorCamara,
+  videoVisible,
+  videoLocal,
+  videosRemotos,
+} = useVoice(miId, jugadoresRemotos);
 const router = useRouter();
 
 // Fin de la partida: título grande según quién ha ganado
@@ -338,6 +344,7 @@ onBeforeUnmount(() => {
       :videos-remotos="videosRemotos"
       :jugadores="jugadoresRemotos"
     />
+        <p v-if="errorCamara" class="error-camara" role="alert">{{ errorCamara }}</p>
     <ChatPanel @enviar="enviarMensaje" />
 
     <!-- Botón para abrir y cerrar el panel -->
@@ -620,6 +627,22 @@ onBeforeUnmount(() => {
   font-family: monospace;
   font-size: 16px;
   border-radius: 4px;
+}
+
+.error-camara {
+  position: absolute;
+  top: 72px;
+  right: 180px;
+  z-index: 21;
+  max-width: min(360px, calc(100% - 24px));
+  margin: 0;
+  padding: 6px 12px;
+  background: #8e2525;
+  color: #fcebeb;
+  border: 2px solid #2a1e14;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 13px;
 }
 
 .revelacion-rol {
