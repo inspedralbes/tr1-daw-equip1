@@ -128,6 +128,9 @@ function registrarPartidas(socket, io) {
         )
 
         if (!partida) return cb({ error: "La partida no existe" })
+        if (partida.tipo === "privada" && String(codigo ?? "") !== String(partida.codigo ?? "")) {
+            return cb({ error: "El código de la partida no es correcto" })
+        }
         if (partida.empezada) return cb({ error: "La partida ya ha comenzado" })
         if (partida.jugadores.length >= partida.max) return cb({ error: "La partida está llena" })
 
