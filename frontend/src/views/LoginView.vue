@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import FondoPueblo from '@/components/FondoPueblo.vue';
 
 const store = useUserStore()
 const router = useRouter()
@@ -31,7 +32,7 @@ function entrar() {
 
 <template>
   <main class="login-screen">
-    <div class="login-backdrop" aria-hidden="true"></div>
+    <FondoPueblo />
     <section class="login-panel" aria-labelledby="login-title">
       <header class="login-heading">
         <p class="login-eyebrow">PLAZA CENTRAL</p>
@@ -41,17 +42,9 @@ function entrar() {
 
       <form class="login-form" @submit.prevent="entrar">
         <label class="visually-hidden" for="player-name">Introdueix el teu nom</label>
-        <input
-          id="player-name"
-          v-model="nom"
-          type="text"
-          name="name"
-          placeholder="Introdueix el teu nom"
-          autocomplete="nickname"
-          maxlength="15"
-          :aria-invalid="Boolean(error)"
-          :aria-describedby="error ? 'login-error' : undefined"
-        />
+        <input id="player-name" v-model="nom" type="text" name="name" placeholder="Introdueix el teu nom"
+          autocomplete="nickname" maxlength="15" :aria-invalid="Boolean(error)"
+          :aria-describedby="error ? 'login-error' : undefined" />
 
         <p v-if="error" id="login-error" class="login-error" role="alert">
           {{ error }}
@@ -82,15 +75,6 @@ function entrar() {
   color: var(--ink);
   font-family: 'Pixelify Sans', 'Courier New', monospace;
   isolation: isolate;
-}
-
-.login-backdrop {
-  position: fixed;
-  z-index: -2;
-  inset: -12px;
-  background: url('/assets/pueblo/fondo-salas.png') center / cover;
-  filter: blur(2px) brightness(0.72) saturate(0.78);
-  transform: scale(1.025);
 }
 
 .login-screen::before {

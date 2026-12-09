@@ -11,12 +11,14 @@ import PhaserCanvas from "@/components/PhaserCanvas.vue";
 import DialogoPueblo from "@/components/DialogoPueblo.vue";
 import VotacionUI from "@/components/VotacionUI.vue";
 import ChatPanel from "@/components/ChatPanel.vue";
+import VideosDebate from "@/components/VideosDebate.vue";
 import { useChatStore } from "@/stores/chat";
 import { useRealtime } from "@/composables/useRealtime.js";
 import { useVoice } from "@/composables/useVoice.js";
 import { useUserStore } from "@/stores/user";
 import PanelLobos from "@/components/PanelLobos.vue";
 import { CASAS } from "@/game/constantes.js";
+import { dialogoPozoEnSilencio, dialogoPozoDeOtro, dialogoPozoConPista } from '@/game/textos.js';
 
 // Mi nombre, guardado en el login
 const usuario = useUserStore();
@@ -40,6 +42,8 @@ const {
   amanecer,
   estoyMuerto,
   finDePartida,
+  pozo,
+  mirarElPozo,
   conectar,
   enviarMovimiento,
   pedirCambioDeMomento,
@@ -48,8 +52,16 @@ const {
   desconectar,
   enviarMensaje,
 } = useRealtime();
-const { actualizarPosicionLocal } = useVoice(miId, jugadoresRemotos);
-
+const {
+  actualizarPosicionLocal,
+  errorVoz,
+  errorCamara,
+  conexionesActivas,
+  vocesRecibidas,
+  videoVisible,
+  videoLocal,
+  videosRemotos,
+} = useVoice(miId, jugadoresRemotos, esDeNoche);
 const router = useRouter();
 
 // Fin de la partida: título grande según quién ha ganado
@@ -243,6 +255,39 @@ function alAbrirDialogo(datos) {
   dialogo.value = datos;
 }
 
+// Me he asomado al pozo
+function alMirarElPozo() {
+  // Todavía no ha pasado ninguna noche
+  if (pozo.value === null) {
+    dialogo.value = dialogoPozoEnSilencio();
+    return;
+  }
+  // Hoy el pozo le habla a otra persona
+  if (pozo.value.elegido.id !== miId.value) {
+    dialogo.value = dialogoPozoDeOtro(pozo.value.elegido.nom);
+    return;
+  }
+  // Me toca a mí: le pido mi pista al servidor
+  mirarElPozo((respuesta) => {
+    if (respuesta.pista === null) {
+      dialogo.value = dialogoPozoEnSilencio();
+    } else {
+      dialogo.value = dialogoPozoConPista(respuesta.dia, respuesta.pista);
+    }
+  });
+}
+
+// Texto del panel: a quién le habla hoy el pozo
+const textoDelPozo = computed(() => {
+  if (pozo.value === null) {
+    return 'En silencio';
+  }
+  if (pozo.value.elegido.id === miId.value) {
+    return '¡Hoy te habla a ti!';
+  }
+  return 'Hoy habla con ' + pozo.value.elegido.nom;
+});
+
 function alCerrarDialogo() {
   dialogo.value = null;
   lienzo.value.avisarDialogoCerrado(); // Phaser vuelve a dejar andar
@@ -266,26 +311,13 @@ onBeforeUnmount(() => {
 
 <template>
   <main class="pantalla" @mousedown="soltarFoco">
-    <PhaserCanvas
-      ref="lienzo"
-      @escena-lista="alEstarLaEscenaLista"
-      @movimiento-local="alMoverme"
-      @cambio-zona="zona = $event"
-      @pedir-cambio-noche="pedirCambioDeMomento"
-      @cambio-forma="forma = $event"
-      @aviso-cercano="aviso = $event"
-      @abrir-dialogo="alAbrirDialogo"
-      @votar-lobo="votarComoLobo"
-      @pedir-morir="morirParaProbar"
-    />
+    <PhaserCanvas ref="lienzo" @escena-lista="alEstarLaEscenaLista" @movimiento-local="alMoverme"
+      @cambio-zona="zona = $event" @pedir-cambio-noche="pedirCambioDeMomento" @cambio-forma="forma = $event"
+      @aviso-cercano="aviso = $event" @abrir-dialogo="alAbrirDialogo" @votar-lobo="votarComoLobo"
+      @mirar-pozo="alMirarElPozo" @pedir-morir="morirParaProbar" />
 
-    <div
-      v-if="mostrarRol"
-      class="revelacion-rol"
-      :class="{ 'rol-lobo': miRol?.rol === 'lobo' }"
-      role="status"
-      aria-live="polite"
-    >
+    <div v-if="mostrarRol" class="revelacion-rol" :class="{ 'rol-lobo': miRol?.rol === 'lobo' }" role="status"
+      aria-live="polite">
       <img src="/assets/pueblo/ui/panel_rol.jpg" alt="" />
       <div class="texto-rol">
         <span>Tu rol es</span>
@@ -294,15 +326,10 @@ onBeforeUnmount(() => {
     </div>
 
     <RelojDelDia v-if="tiempo" :tiempo="tiempo" />
-    <PanelLobos
-      v-if="verPanelDeLobos"
-      :votos="votosDeLosLobos"
-      :mi-id="miId"
-      @abstenerse="votarComoLobo(null)"
-    />
+    <PanelLobos v-if="verPanelDeLobos" :votos="votosDeLosLobos" :mi-id="miId" @abstenerse="votarComoLobo(null)" />
     <p v-if="cartel" class="cartel">{{ cartel }}</p>
 
-       <!-- Fin de la partida: tapa todo el juego. La clase cambia los colores según quién gana -->
+    <!-- Fin de la partida: tapa todo el juego. La clase cambia los colores según quién gana -->
     <div v-if="finDePartida" class="fin-partida" :class="'gana-' + finDePartida.ganador">
       <div class="fin-caja">
         <!-- Sol si gana el pueblo, luna si ganan los lobos (los colores del reloj) -->
@@ -326,21 +353,20 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <p v-if="aviso && !dialogo" class="aviso">[E] {{ aviso }}</p>
-    <DialogoPueblo
-      v-if="dialogo"
-      :dialogo="dialogo"
-      @cerrar="alCerrarDialogo"
-    />
+    <DialogoPueblo v-if="dialogo" :dialogo="dialogo" @cerrar="alCerrarDialogo" />
     <VotacionUI />
+        <VideosDebate
+      v-if="videoVisible"
+      :video-local="videoLocal"
+      :videos-remotos="videosRemotos"
+      :jugadores="jugadoresRemotos"
+    />
+        <p v-if="errorVoz" class="error-voz" role="alert">{{ errorVoz }}</p>
+        <p v-if="errorCamara" class="error-camara" role="alert">{{ errorCamara }}</p>
     <ChatPanel @enviar="enviarMensaje" />
 
     <!-- Botón para abrir y cerrar el panel -->
-    <button
-      type="button"
-      class="boton-panel"
-      :class="{ 'con-panel': panelAbierto }"
-      @click="abrirOCerrarPanel"
-    >
+    <button type="button" class="boton-panel" :class="{ 'con-panel': panelAbierto }" @click="abrirOCerrarPanel">
       <span v-if="panelAbierto">Cerrar ▶</span>
       <span v-else>◀ Partida</span>
     </button>
@@ -362,7 +388,9 @@ onBeforeUnmount(() => {
       <section>
         <h2>Partida</h2>
         <p><strong>Momento:</strong> {{ momentoDelDia }}</p>
+        <p><strong>Pozo:</strong> {{ textoDelPozo }}</p>
         <p><strong>Red:</strong> {{ estadoRed }}</p>
+        <p><strong>Voz:</strong> {{ conexionesActivas }} conexiones · {{ vocesRecibidas }} pistas recibidas</p>
       </section>
 
       <section>
@@ -391,7 +419,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-
 /* ===== Fin de la partida ===== */
 
 /* Capa que tapa todo el juego y aparece poco a poco */
@@ -520,8 +547,10 @@ onBeforeUnmount(() => {
   width: 96px;
   height: 96px;
   background-image: url('/assets/pueblo/personajes/lobo/D_Idle.png');
-  background-size: 384px 96px; /* 4 dibujos x 96 px */
-  image-rendering: pixelated; /* que no se vea borroso al agrandarlo */
+  background-size: 384px 96px;
+  /* 4 dibujos x 96 px */
+  image-rendering: pixelated;
+  /* que no se vea borroso al agrandarlo */
   animation: lobo-quieto 0.8s steps(4) infinite;
 }
 
@@ -540,7 +569,8 @@ onBeforeUnmount(() => {
   background: #f2c14e;
   border: 3px solid #2a1e14;
   border-radius: 6px;
-  box-shadow: 0 4px 0 #2a1e14; /* botón "gordo", como de recreativa */
+  box-shadow: 0 4px 0 #2a1e14;
+  /* botón "gordo", como de recreativa */
   cursor: pointer;
 }
 
@@ -559,6 +589,7 @@ onBeforeUnmount(() => {
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -569,6 +600,7 @@ onBeforeUnmount(() => {
     transform: scale(0.6);
     opacity: 0;
   }
+
   to {
     transform: scale(1);
     opacity: 1;
@@ -579,6 +611,7 @@ onBeforeUnmount(() => {
   from {
     transform: translateY(0);
   }
+
   to {
     transform: translateY(-6px);
   }
@@ -614,6 +647,27 @@ onBeforeUnmount(() => {
   font-family: monospace;
   font-size: 16px;
   border-radius: 4px;
+}
+
+.error-voz,
+.error-camara {
+  position: absolute;
+  top: 72px;
+  right: 180px;
+  z-index: 21;
+  max-width: min(360px, calc(100% - 24px));
+  margin: 0;
+  padding: 6px 12px;
+  background: #8e2525;
+  color: #fcebeb;
+  border: 2px solid #2a1e14;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 13px;
+}
+
+.error-camara {
+  top: 108px;
 }
 
 .revelacion-rol {
@@ -666,6 +720,7 @@ onBeforeUnmount(() => {
     opacity: 0;
     transform: translate(-50%, -8px);
   }
+
   to {
     opacity: 1;
     transform: translate(-50%, 0);

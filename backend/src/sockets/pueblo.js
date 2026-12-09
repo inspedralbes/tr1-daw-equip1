@@ -1,22 +1,64 @@
-const estado = require("../state/jugadores");
-const { crearEstadoNoche } = require("../state/noche");
-const { crearServidoresIce } = require("../turnCredentials");
+const estado = require('../state/jugadores');
+const { crearEstadoNoche } = require('../state/noche');
+const { crearPista } = require('../state/pistas');
+const { crearServidoresIce } = require('../turnCredentials');
 
 const estadosPorPartida = new Map();
 // Reloj (setInterval) de cada partida
 const relojesPorPartida = new Map();
 // Partidas que ya han acabado (alguien ha ganado)
 const partidasTerminadas = new Set();
+// El pozo de cada partida: { dia, elegido: { id, nom }, pista, yaHanMirado: [ids] }
+const pozosPorPartida = new Map();
+
+// Cada amanecer el pozo elige a una persona viva que todavía no haya tenido su turno
+// (cuando ya lo han tenido todos, se empieza otra vuelta) y prepara su pista secreta.
+// A todos se les dice a quién ha elegido, pero la pista solo la puede leer esa persona.
+function elegirAlguienParaElPozo(io, partidaId, noche) {
+  const vivos = [];
+  for (const jugador of estado.listarJugadores(partidaId)) {
+    if (!jugador.muerto) {
+      vivos.push(jugador);
+    }
+  }
+  if (vivos.length === 0) {
+    return;
+  }
+
+  let pozo = pozosPorPartida.get(partidaId);
+  if (!pozo) {
+    pozo = { dia: 0, elegido: null, pista: null, yaHanMirado: [] };
+    pozosPorPartida.set(partidaId, pozo);
+  }
+
+  // Candidatos: los vivos que aún no han tenido su turno
+  let candidatos = vivos.filter((jugador) => !pozo.yaHanMirado.includes(jugador.id));
+  if (candidatos.length === 0) {
+    pozo.yaHanMirado = [];
+    candidatos = vivos;
+  }
+  const elegido = candidatos[Math.floor(Math.random() * candidatos.length)];
+
+  const dia = noche.obtenerTiempo().dia;
+  const numeroDeNoche = dia - 1; // el día 2 empieza después de la noche 1
+  pozo.dia = dia;
+  pozo.elegido = { id: elegido.id, nom: elegido.nom };
+  pozo.pista = crearPista(vivos, noche.obtenerLobos(), numeroDeNoche, elegido.id);
+  pozo.yaHanMirado.push(elegido.id);
+
+  // A todos: quién puede asomarse hoy (la pista NO se manda aquí)
+  io.to(partidaId).emit('pozo', { dia: dia, elegido: pozo.elegido });
+}
 
 function emitirCompanerosLobo(io, partidaId) {
   const lobos = estado.listarJugadores(partidaId).filter(({ id }) => {
     const socket = io.sockets.sockets.get(id);
-    return socket?.data.rolPartida === "lobo";
+    return socket?.data.rolPartida === 'lobo';
   });
 
   for (const lobo of lobos) {
     const socket = io.sockets.sockets.get(lobo.id);
-    socket.emit("companerosLobo", {
+    socket.emit('companerosLobo', {
       ids: lobos.filter(({ id }) => id !== lobo.id).map(({ id }) => id),
     });
   }
@@ -64,28 +106,23 @@ function enviarVotosALosLobos(io, partidaId, noche) {
       continue;
     }
     const voto = noche.votoDe(loboId);
-    let decision = "atacar";
+    let decision = 'atacar';
     let victima = null;
     if (voto === undefined) {
-      decision = "pensando";
+      decision = 'pensando';
     } else if (voto === null) {
-      decision = "abstenerse";
+      decision = 'abstenerse';
     } else {
       const elegido = buscarJugador(partidaId, voto);
       if (elegido !== null) {
         victima = elegido.nom;
       }
     }
-    lista.push({
-      id: loboId,
-      nom: lobo.nom,
-      decision: decision,
-      victima: victima,
-    });
+    lista.push({ id: loboId, nom: lobo.nom, decision: decision, victima: victima });
   }
 
   for (const loboId of noche.obtenerLobos()) {
-    io.to(loboId).emit("votos", lista);
+    io.to(loboId).emit('votos', lista);
   }
 }
 
@@ -103,7 +140,7 @@ function comprobarFinDePartida(io, partidaId) {
   let aldeanosVivos = 0;
   const nombresDeLosLobos = [];
   for (const jugador of estado.listarJugadores(partidaId)) {
-    const esLobo = noche.rolDe(jugador.id) === "lobo";
+    const esLobo = noche.rolDe(jugador.id) === 'lobo';
     if (esLobo) {
       nombresDeLosLobos.push(jugador.nom);
     }
@@ -119,9 +156,9 @@ function comprobarFinDePartida(io, partidaId) {
 
   let ganador = null;
   if (lobosVivos === 0) {
-    ganador = "aldeanos";
+    ganador = 'aldeanos';
   } else if (lobosVivos >= aldeanosVivos) {
-    ganador = "lobos";
+    ganador = 'lobos';
   }
   if (ganador === null) {
     return; // la partida sigue
@@ -129,10 +166,7 @@ function comprobarFinDePartida(io, partidaId) {
 
   partidasTerminadas.add(partidaId);
   pararReloj(partidaId);
-  io.to(partidaId).emit("finDePartida", {
-    ganador: ganador,
-    lobos: nombresDeLosLobos,
-  });
+  io.to(partidaId).emit('finDePartida', { ganador: ganador, lobos: nombresDeLosLobos });
 }
 
 // Cambia de día a noche o al revés y avisa a todos los de la partida.
@@ -141,10 +175,7 @@ function cambiarDeMomento(io, partidaId, noche) {
   // Si se está acabando la noche, se mira si los lobos se han puesto de acuerdo
   let muerto = null;
   if (noche.obtenerEsDeNoche()) {
-    const victima = buscarJugador(
-      partidaId,
-      noche.victimaDeLaNoche(lobosVivos(partidaId, noche)),
-    );
+    const victima = buscarJugador(partidaId, noche.victimaDeLaNoche(lobosVivos(partidaId, noche)));
     if (victima !== null) {
       victima.muerto = true;
       muerto = { id: victima.id, nom: victima.nom };
@@ -153,15 +184,19 @@ function cambiarDeMomento(io, partidaId, noche) {
   noche.borrarVotos();
 
   const esDeNoche = noche.cambiarMomento();
-  io.to(partidaId).emit("momento", { esDeNoche });
-  io.to(partidaId).emit("tiempo", noche.obtenerTiempo());
+  io.to(partidaId).emit('momento', { esDeNoche });
+  io.to(partidaId).emit('tiempo', noche.obtenerTiempo());
 
   if (esDeNoche) {
     enviarVotosALosLobos(io, partidaId, noche); // empieza la votación: todos «pensando»
   } else {
-    io.to(partidaId).emit("amanecer", { muerto: muerto }); // muerto es null si no ha muerto nadie
+    io.to(partidaId).emit('amanecer', { muerto: muerto }); // muerto es null si no ha muerto nadie
     if (muerto !== null) {
       comprobarFinDePartida(io, partidaId);
+    }
+    // Si la partida sigue, el pozo elige a quién le susurra hoy
+    if (!partidasTerminadas.has(partidaId)) {
+      elegirAlguienParaElPozo(io, partidaId, noche);
     }
   }
 }
@@ -179,7 +214,7 @@ function empezarReloj(io, partidaId, noche) {
     if (segundos <= 0) {
       cambiarDeMomento(io, partidaId, noche);
     } else {
-      io.to(partidaId).emit("tiempo", noche.obtenerTiempo());
+      io.to(partidaId).emit('tiempo', noche.obtenerTiempo());
     }
   }, 1000);
 
@@ -198,28 +233,26 @@ function pararReloj(partidaId) {
 function describirSenalValida(descripcion, tipo) {
   return (
     descripcion !== null &&
-    typeof descripcion === "object" &&
+    typeof descripcion === 'object' &&
     descripcion.type === tipo &&
-    typeof descripcion.sdp === "string" &&
+    typeof descripcion.sdp === 'string' &&
     descripcion.sdp.length > 0 &&
     descripcion.sdp.length <= 100_000
   );
 }
 
 function registrarPueblo(io) {
-  io.on("connection", (socket) => {
+  io.on('connection', (socket) => {
     let jugador = null;
     let partidaId = null;
     let noche = null;
 
     function reenviarSenal(evento, datos, validar) {
       const destinoId = datos?.to;
-      const destino =
-        typeof destinoId === "string" && destinoId.length <= 128
-          ? io.sockets.sockets.get(destinoId)
-          : null;
-      const destinoActivo =
-        destino &&
+      const destino = typeof destinoId === 'string' && destinoId.length <= 128
+        ? io.sockets.sockets.get(destinoId)
+        : null;
+      const destinoActivo = destino &&
         jugador &&
         partidaId &&
         socket.data.partidaEmpezada &&
@@ -228,7 +261,7 @@ function registrarPueblo(io) {
         estado.listarJugadores(partidaId).some(({ id }) => id === destinoId);
 
       if (!destinoActivo || !validar(datos)) {
-        socket.emit("voice:error", { codigo: "senal-no-valida" });
+        socket.emit('voice:error', { codigo: 'senal-no-valida' });
         return;
       }
 
@@ -242,12 +275,13 @@ function registrarPueblo(io) {
       const idPartida = partidaId;
       estado.quitarJugador(socket.id, idPartida);
       noche.quitarJugador(socket.id);
-      io.to(idPartida).emit("jugadorSale", socket.id);
+      io.to(idPartida).emit('jugadorSale', socket.id);
       jugador = null;
 
       if (estado.contarJugadores(idPartida) === 0) {
         estadosPorPartida.delete(idPartida);
         partidasTerminadas.delete(idPartida);
+        pozosPorPartida.delete(idPartida);
         pararReloj(idPartida);
       } else {
         emitirCompanerosLobo(io, idPartida);
@@ -256,7 +290,7 @@ function registrarPueblo(io) {
       }
     }
 
-    socket.on("player:join", () => {
+    socket.on('player:join', () => {
       if (jugador) return;
 
       if (
@@ -264,9 +298,9 @@ function registrarPueblo(io) {
         !socket.data.partidaEmpezada ||
         !socket.data.nom ||
         !socket.data.skin ||
-        !["aldeano", "lobo"].includes(socket.data.rolPartida)
+        !['aldeano', 'lobo'].includes(socket.data.rolPartida)
       ) {
-        socket.emit("entradaRechazada", { motivo: "partida-no-disponible" });
+        socket.emit('entradaRechazada', { motivo: 'partida-no-disponible' });
         return;
       }
 
@@ -280,24 +314,20 @@ function registrarPueblo(io) {
       );
 
       if (jugador === null) {
-        socket.emit("salaLlena");
+        socket.emit('salaLlena');
         partidaId = null;
         return;
       }
       if (jugador === false) {
         jugador = null;
         partidaId = null;
-        socket.emit("personajeNoDisponible");
+        socket.emit('personajeNoDisponible');
         return;
       }
       noche = obtenerEstadoNoche(partidaId);
-      noche.asignarRol(
-        socket.id,
-        socket.data.rolPartida,
-        socket.data.numeroDeLobo,
-      );
+      noche.asignarRol(socket.id, socket.data.rolPartida, socket.data.numeroDeLobo);
 
-      socket.emit("bienvenida", {
+      socket.emit('bienvenida', {
         miId: socket.id,
         miCasa: jugador.casa,
         miPersonaje: jugador.personaje,
@@ -307,10 +337,16 @@ function registrarPueblo(io) {
 
       // La cuenta atrás empieza con el primer jugador. Al que entra se le envía ya el tiempo.
       empezarReloj(io, partidaId, noche);
-      socket.emit("tiempo", noche.obtenerTiempo());
+      socket.emit('tiempo', noche.obtenerTiempo());
+
+      // Si hoy el pozo ya ha elegido a alguien, también se lo decimos al que entra
+      const pozo = pozosPorPartida.get(partidaId);
+      if (pozo && pozo.elegido) {
+        socket.emit('pozo', { dia: pozo.dia, elegido: pozo.elegido });
+      }
 
       if (noche.rolDe(socket.id) !== null) {
-        socket.emit("tuRol", {
+        socket.emit('tuRol', {
           rol: noche.rolDe(socket.id),
           numeroDeLobo: noche.numeroDeLobo(socket.id),
         });
@@ -321,28 +357,24 @@ function registrarPueblo(io) {
         enviarVotosALosLobos(io, partidaId, noche);
       }
 
-      socket.to(partidaId).emit("jugadorNuevo", jugador);
+      socket.to(partidaId).emit('jugadorNuevo', jugador);
       emitirCompanerosLobo(io, partidaId);
     });
 
-    socket.on("player:move", (datos) => {
+    socket.on('player:move', (datos) => {
       if (!jugador) return;
 
-      const jugadorActualizado = estado.actualizarJugador(
-        socket.id,
-        datos,
-        partidaId,
-      );
+      const jugadorActualizado = estado.actualizarJugador(socket.id, datos, partidaId);
       if (jugadorActualizado) {
-        socket.to(partidaId).emit("jugadorMovido", jugadorActualizado);
+        socket.to(partidaId).emit('jugadorMovido', jugadorActualizado);
       }
     });
-
+    
     // Voz: se reenvían las señales de WebRTC entre jugadores de la misma partida
-    socket.on("voice:ice-servers", (responder) => {
-      if (typeof responder !== "function") return;
+    socket.on('voice:ice-servers', (responder) => {
+      if (typeof responder !== 'function') return;
       if (!jugador || !partidaId || !socket.data.partidaEmpezada) {
-        responder({ error: "partida-no-activa" });
+        responder({ error: 'partida-no-activa' });
         return;
       }
 
@@ -354,63 +386,77 @@ function registrarPueblo(io) {
         });
         responder({ iceServers });
       } catch (error) {
-        console.error("No se pudo crear la configuración ICE:", error.message);
-        responder({
-          error: "configuracion-ice-no-valida",
-          mensaje: error.message,
-        });
+        console.error('No se pudo crear la configuración ICE:', error.message);
+        responder({ error: 'configuracion-ice-no-valida', mensaje: error.message });
       }
     });
 
     // Tecla N: salta a la siguiente fase sin esperar (para hacer pruebas)
-    socket.on("voice:offer", (datos) => {
-      reenviarSenal("voice:offer", datos, ({ description }) =>
-        describirSenalValida(description, "offer"),
-      );
-    });
-
-    socket.on("voice:answer", (datos) => {
-      reenviarSenal("voice:answer", datos, ({ description }) =>
-        describirSenalValida(description, "answer"),
-      );
-    });
-
-    socket.on("voice:ice-candidate", (datos) => {
+    socket.on('voice:offer', (datos) => {
       reenviarSenal(
-        "voice:ice-candidate",
+        'voice:offer',
         datos,
-        ({ candidate }) =>
-          candidate !== null &&
-          typeof candidate === "object" &&
-          typeof candidate.candidate === "string" &&
-          candidate.candidate.length <= 2048,
+        ({ description }) => describirSenalValida(description, 'offer'),
       );
+    });
+
+    socket.on('voice:answer', (datos) => {
+      reenviarSenal(
+        'voice:answer',
+        datos,
+        ({ description }) => describirSenalValida(description, 'answer'),
+      );
+    });
+
+    socket.on('voice:ice-candidate', (datos) => {
+      reenviarSenal(
+        'voice:ice-candidate',
+        datos,
+        ({ candidate }) => (
+          candidate !== null &&
+          typeof candidate === 'object' &&
+          typeof candidate.candidate === 'string' &&
+          candidate.candidate.length <= 2048
+        ),
+      );
+    });
+
+    // Alguien se asoma al pozo. Solo el elegido de hoy recibe la pista; al resto, nada.
+    // "responder" es la función que manda el navegador para recibir la respuesta.
+    socket.on('pozo:mirar', (responder) => {
+      if (typeof responder !== 'function') return;
+      if (!jugador || jugador.muerto) {
+        responder({ pista: null });
+        return;
+      }
+      const pozo = pozosPorPartida.get(partidaId);
+      if (!pozo || !pozo.elegido || pozo.elegido.id !== socket.id) {
+        responder({ pista: null });
+        return;
+      }
+      responder({ dia: pozo.dia, pista: pozo.pista });
     });
 
     // Tecla N: salta a la siguiente fase sin esperar (para hacer pruebas)
-    socket.on("noche:cambiar", () => {
+    socket.on('noche:cambiar', () => {
       if (!jugador || partidasTerminadas.has(partidaId)) return;
       cambiarDeMomento(io, partidaId, noche);
     });
 
     // Tecla M: me muero sin esperar a los lobos (para hacer pruebas)
-    socket.on("prueba:morir", () => {
+    socket.on('prueba:morir', () => {
       if (!jugador) return;
       jugador.muerto = true;
       // Los demás reciben mis datos con muerto = true y dejan de verme
-      socket.to(partidaId).emit("jugadorMovido", jugador);
+      socket.to(partidaId).emit('jugadorMovido', jugador);
       comprobarFinDePartida(io, partidaId);
     });
 
     // Un lobo vota a quién atacar esta noche: { victimaId } (null = se abstiene)
-    socket.on("lobo:votar", (datos) => {
+    socket.on('lobo:votar', (datos) => {
       if (!jugador) return;
       // Solo pueden votar los lobos vivos, y solo de noche
-      if (
-        !noche.obtenerEsDeNoche() ||
-        noche.rolDe(socket.id) !== "lobo" ||
-        jugador.muerto
-      ) {
+      if (!noche.obtenerEsDeNoche() || noche.rolDe(socket.id) !== 'lobo' || jugador.muerto) {
         return;
       }
 
@@ -418,11 +464,7 @@ function registrarPueblo(io) {
       if (victimaId !== null) {
         // La víctima tiene que existir, estar viva y no ser un lobo
         const victima = buscarJugador(partidaId, victimaId);
-        if (
-          victima === null ||
-          victima.muerto ||
-          noche.rolDe(victimaId) === "lobo"
-        ) {
+        if (victima === null || victima.muerto || noche.rolDe(victimaId) === 'lobo') {
           return;
         }
       }
@@ -432,20 +474,17 @@ function registrarPueblo(io) {
     });
 
     // Chat de la partida
-    socket.on("chat:enviar", (text) => {
-      if (!jugador || typeof text !== "string") return;
+    socket.on('chat:enviar', (text) => {
+      if (!jugador || typeof text !== 'string') return;
 
       const missatge = text.trim().slice(0, 200);
       if (!missatge) return;
 
-      io.to(partidaId).emit("chat:mensaje", {
-        nom: jugador.nom,
-        text: missatge,
-      });
+      io.to(partidaId).emit('chat:mensaje', { nom: jugador.nom, text: missatge });
     });
 
-    socket.on("player:leave", quitarJugador);
-    socket.on("disconnect", quitarJugador);
+    socket.on('player:leave', quitarJugador);
+    socket.on('disconnect', quitarJugador);
   });
 }
 

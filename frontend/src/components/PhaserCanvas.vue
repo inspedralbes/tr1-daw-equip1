@@ -27,6 +27,7 @@ const emit = defineEmits([
     'cambioForma',
     'avisoCercano',
     'abrirDialogo',
+    'mirarPozo',
     'votarLobo',
 ]);
 
@@ -78,6 +79,9 @@ onMounted(() => {
                 });
                 juego.events.on(EVENTOS.ABRIR_DIALOGO, (dialogo) => {
                     emit('abrirDialogo', dialogo);
+                });
+                juego.events.on(EVENTOS.MIRAR_POZO, () => {
+                    emit('mirarPozo');
                 });
                 juego.events.on(EVENTOS.VOTAR_LOBO, (victimaId) => {
                     emit('votarLobo', victimaId);
