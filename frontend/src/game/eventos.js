@@ -10,8 +10,8 @@ export const EVENTOS = {
     PEDIR_MORIR: 'pedir-morir',                 // se ha pulsado M: quiero morirme para probar
     CAMBIO_FORMA: 'cambio-forma',               // he pasado a lobo o a aldeano
     AVISO_CERCANO: 'aviso-cercano',             // tengo cerca algo que se usa con E
-    ABRIR_DIALOGO: 'abrir-dialogo',             // hay que abrir la ventana del tablón o del pozo
-    VOTAR_LOBO: 'votar-lobo',                   // soy lobo y he pulsado E en una puerta: id de la víctima
+    ABRIR_DIALOGO: 'abrir-dialogo',             // hay que abrir la ventana del tablón
+    MIRAR_POZO: 'mirar-pozo',                   // me he asomado al pozo: Vue pregunta al servidor si hay pista para mí    VOTAR_LOBO: 'votar-lobo',                   // soy lobo y he pulsado E en una puerta: id de la víctima
 
     //De Vue a Phaser
     MI_CASA: 'red:mi-casa',                     // el servidor me ha dado casa
