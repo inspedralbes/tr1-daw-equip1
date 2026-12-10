@@ -5,6 +5,7 @@ import { usePartidasStore } from '@/stores/partidas'
 import { useMediaStore } from '@/stores/media'
 import { socket } from '@/socket'
 import FondoPueblo from '@/components/FondoPueblo.vue';
+import ConfigDispositivos from '@/components/ConfigDispositivos.vue'
 
 const router = useRouter()
 const store = usePartidasStore()
@@ -127,6 +128,8 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
           </li>
         </ul>
       </section>
+
+      <ConfigDispositivos v-if="media.estat !== 'denegat'" />
 
       <p v-if="!miJugador?.skin" class="lobby-hint">
         Elige un personaje antes de marcarte como listo.
