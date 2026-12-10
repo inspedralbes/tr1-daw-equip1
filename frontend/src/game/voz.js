@@ -1,5 +1,8 @@
 import { DISTANCIA_VOZ_MAXIMA, DISTANCIA_VOZ_NORMAL } from './constantes.js';
 
+export function puedeTransmitirVoz(origenMuerto, destinoMuerto) {
+    return !origenMuerto || destinoMuerto;
+}
 
 export function calcularGananciaVoz(distancia) {
     if (!Number.isFinite(distancia) || distancia < 0 || distancia >= DISTANCIA_VOZ_MAXIMA) {
