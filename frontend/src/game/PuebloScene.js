@@ -196,7 +196,8 @@ export class PuebloScene extends Phaser.Scene {
             this.aplicarMomento();
         };
         const alCerrarDialogo = () => {
-            this.dialogoAbierto = false;
+            // Si la votación me ha fijado en la plaza, cerrar la ventana no me suelta
+            this.dialogoAbierto = this.votacion.estoyFijo;
             // La E que cierra la ventana también llega aquí: durante 250 ms no se puede volver a abrir
             this.momentoParaPoderReabrir = this.time.now + 250;
         };

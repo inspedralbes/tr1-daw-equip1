@@ -1,6 +1,7 @@
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { socket } from '@/socket';
 import { calcularGananciaVoz, puedeTransmitirVoz } from '@/game/voz.js';
+import { aplicarSalidaAudio, restriccionDispositivo, useMediaStore } from '@/stores/media';
 
 const MSG_AUTOPLAY_BLOQUEADO = 'El navegador bloqueó la reproducción de audio. Interactúa con el juego para oír a los demás.';
 const INTERVALO_GANANCIAS_MS = 150;
@@ -27,6 +28,7 @@ export function useVoice(
     posicionInicialDeCasa = null,
     estoyMuerto = ref(false),
 ) {
+    const media = useMediaStore();
     const microfonoActivo = ref(false);
     const activando = ref(false);
     const errorVoz = ref('');
@@ -174,6 +176,7 @@ export function useVoice(
         audio.playsInline = true;
         audio.srcObject = par.streamRemoto;
         par.audio = audio;
+        void aplicarSalidaAudio(audio, media.altavoz);
         actualizarGanancias();
         reproducirAudioRemoto(par);
     }
@@ -498,7 +501,9 @@ export function useVoice(
     async function encenderCamara() {
         if (streamVideo || estoyMuerto.value) return;
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: restriccionDispositivo(media.camara),
+            });
             if (terminado || !videoVisible.value || estoyMuerto.value) {
                 stream.getTracks().forEach((pista) => pista.stop());
                 return;
@@ -559,11 +564,11 @@ export function useVoice(
                 throw new Error('El micrófono requiere HTTPS o acceder desde localhost.');
             }
             streamLocal = await navigator.mediaDevices.getUserMedia({
-                audio: {
+                audio: restriccionDispositivo(media.microfono, {
                     echoCancellation: true,
                     noiseSuppression: true,
                     autoGainControl: true,
-                },
+                }),
             });
             if (terminado) {
                 streamLocal.getTracks().forEach((pista) => pista.stop());
@@ -612,8 +617,49 @@ export function useVoice(
         par.pc.close();
     }
 
+    // Cambiar el micrófono con la voz ya activa: nueva pista sin renegociar
+    async function cambiarMicrofono() {
+        if (!microfonoActivo.value || terminado) return;
+        try {
+            const nuevo = await navigator.mediaDevices.getUserMedia({
+                audio: restriccionDispositivo(media.microfono, {
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true,
+                }),
+            });
+            if (terminado) {
+                nuevo.getTracks().forEach((pista) => pista.stop());
+                return;
+            }
+            const anterior = streamLocal;
+            streamLocal = nuevo;
+            actualizarSilencioNoche();
+            actualizarPistasAudio();
+            anterior?.getTracks().forEach((pista) => pista.stop());
+        } catch (error) {
+            errorVoz.value = describirError(error);
+        }
+    }
+
+    // Cambiar la cámara mientras se está emitiendo
+    async function cambiarCamara() {
+        if (!streamVideo || terminado) return;
+        apagarCamara();
+        if (videoVisible.value) await encenderCamara();
+    }
+
+    const pararVigilancia = [
+        watch(() => media.altavoz, (id) => {
+            for (const par of pares.values()) void aplicarSalidaAudio(par.audio, id);
+        }),
+        watch(() => media.microfono, () => void cambiarMicrofono()),
+        watch(() => media.camara, () => void cambiarCamara()),
+    ];
+
     function destruir() {
         terminado = true;
+        pararVigilancia.forEach((parar) => parar());
         clearInterval(intervaloGanancias);
         intervaloGanancias = null;
         socket.off('voice:offer', recibirOferta);
