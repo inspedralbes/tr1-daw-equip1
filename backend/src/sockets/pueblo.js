@@ -4,6 +4,7 @@ const { crearPista } = require('../state/pistas');
 const { crearServidoresIce } = require('../turnCredentials');
 
 const estadosPorPartida = new Map();
+const alTerminarPartidaPorIo = new WeakMap();
 // Reloj (setInterval) de cada partida
 const relojesPorPartida = new Map();
 // Partidas que ya han acabado (alguien ha ganado)
@@ -170,6 +171,7 @@ function comprobarFinDePartida(io, partidaId) {
   partidasTerminadas.add(partidaId);
   pararReloj(partidaId);
   io.to(partidaId).emit('finDePartida', { ganador: ganador, lobos: nombresDeLosLobos });
+  alTerminarPartidaPorIo.get(io)?.(partidaId);
   return true;
 }
 
@@ -258,7 +260,13 @@ function describirSenalValida(descripcion, tipo) {
   );
 }
 
-function registrarPueblo(io, actualizarVotacion = () => false) {
+function registrarPueblo(
+  io,
+  actualizarVotacion = () => false,
+  alTerminarPartida = () => {},
+) {
+  alTerminarPartidaPorIo.set(io, alTerminarPartida);
+
   io.on('connection', (socket) => {
     let jugador = null;
     let partidaId = null;

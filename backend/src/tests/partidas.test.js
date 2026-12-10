@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { registrarPartidas } = require('../sockets/partidas')
+const { registrarPartidas, marcarPartidaTerminada } = require('../sockets/partidas')
 
 class FakeSocket {
   constructor(id, io) {
@@ -131,6 +131,44 @@ test('eventos de partidas', async (t) => {
       },
     ])
     socket.trigger('disconnect')
+  })
+
+  await t.test('oculta las partidas terminadas de la lista pública', () => {
+    const io = new FakeIO()
+    const anfitrionTerminada = conectar(io, 'anfitrion-terminada')
+    const anfitrionActiva = conectar(io, 'anfitrion-activa')
+    const terminada = crear(anfitrionTerminada, undefined, 'Jugador terminado')
+    const activa = crear(anfitrionActiva, undefined, 'Jugador activo')
+
+    marcarPartidaTerminada(io, terminada.id)
+
+    assert.deepEqual(io.events.at(-1), {
+      event: 'partidas:lista',
+      args: [[{
+        id: activa.id,
+        titulo: activa.titulo,
+        tipo: 'publica',
+        max: activa.max,
+        empezada: false,
+        jugadores: ['Jugador activo'],
+      }]],
+    })
+
+    anfitrionTerminada.trigger('partidas:solicitarLista')
+    assert.deepEqual(anfitrionTerminada.events.at(-1), {
+      event: 'partidas:lista',
+      args: [[{
+        id: activa.id,
+        titulo: activa.titulo,
+        tipo: 'publica',
+        max: activa.max,
+        empezada: false,
+        jugadores: ['Jugador activo'],
+      }]],
+    })
+
+    anfitrionTerminada.trigger('disconnect')
+    anfitrionActiva.trigger('disconnect')
   })
 
   await t.test('valida nombres y rechaza duplicados dentro de la misma partida', () => {
