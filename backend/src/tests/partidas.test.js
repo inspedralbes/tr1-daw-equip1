@@ -282,6 +282,43 @@ test('eventos de partidas', async (t) => {
     }
   })
 
+  await t.test('conserva la sala durante una desconexión recuperada', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+
+    const io = new FakeIO()
+    const anfitrion = conectar(io, 'anfitrion-recuperado')
+    const sala = crear(anfitrion)
+    anfitrion.trigger('disconnect', 'transport close')
+
+    const recuperado = new FakeSocket(anfitrion.id, io)
+    recuperado.data = { ...anfitrion.data }
+    recuperado.recovered = true
+    registrarPartidas(recuperado, io)
+
+    t.mock.timers.tick(120_001)
+    recuperado.trigger('partidas:solicitarLista')
+
+    const salas = recuperado.events.at(-1).args[0]
+    assert.equal(salas.length, 1)
+    assert.equal(salas[0].id, sala.id)
+    assert.deepEqual(salas[0].jugadores, ['Jugador'])
+    recuperado.trigger('disconnect', 'client namespace disconnect')
+  })
+
+  await t.test('elimina la sala cuando expira el plazo de recuperación', (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+
+    const io = new FakeIO()
+    const anfitrion = conectar(io, 'anfitrion-expirado')
+    crear(anfitrion)
+    anfitrion.trigger('disconnect', 'transport close')
+    t.mock.timers.tick(120_001)
+
+    const observador = conectar(io, 'observador-expirado')
+    assert.deepEqual(observador.events[0].args[0], [])
+    observador.trigger('disconnect', 'client namespace disconnect')
+  })
+
   await t.test('rechaza unirse a una sala inexistente y a una skin ya ocupada', () => {
     const io = new FakeIO()
     const anfitrion = conectar(io, 'anfitrion-skin')
