@@ -70,6 +70,15 @@ casa libre para la posición de aparición. El personaje queda incluido en
 aparece el jugador y `forma` si se ve como aldeano o lobo. Las casas, jugadores
 y roles se mantienen separados por partida.
 
+## Recuperación de conexión
+
+Socket.IO conserva la sesión durante un máximo de dos minutos tras una
+desconexión temporal. Durante esa ventana, el servidor aplaza la eliminación del
+jugador; si la conexión se recupera, `player:join` reutiliza su estado existente,
+incluidas su casa y posición. Una salida explícita sigue eliminándolo de
+inmediato. La recuperación depende del estado en memoria del mismo proceso y no
+cubre reinicios del servidor ni desconexiones superiores a dos minutos.
+
 ## Estructura
 
 - `src/server.js`: crea el servidor i registra els mòduls de Socket.IO.

@@ -9,11 +9,6 @@ const router = useRouter()
 
 const nom = ref('')
 
-const colorsAvatar = [
-  '#c0392b', '#d35400', '#b7791f', '#1e8449',
-  '#117a8b', '#1f618d', '#6c3483', '#a93f76'
-]
-
 const error = ref('')
 
 function entrar() {
@@ -24,8 +19,7 @@ function entrar() {
   }
 
   error.value = ''
-  const avatarAleatori = colorsAvatar[Math.floor(Math.random() * colorsAvatar.length)]
-  store.guardarUsuari(nomNet, avatarAleatori)
+  store.guardarUsuari(nomNet)
   router.push('/salas')
 }
 </script>

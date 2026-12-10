@@ -2,8 +2,14 @@ const estado = require('../state/jugadores');
 const { crearEstadoNoche } = require('../state/noche');
 const { crearPista } = require('../state/pistas');
 const { crearServidoresIce } = require('../turnCredentials');
+const {
+  programarLimpieza,
+  cancelarLimpieza,
+  esDesconexionRecuperable,
+} = require('./recuperacion');
 
 const estadosPorPartida = new Map();
+const alTerminarPartidaPorIo = new WeakMap();
 // Reloj (setInterval) de cada partida
 const relojesPorPartida = new Map();
 // Partidas que ya han acabado (alguien ha ganado)
@@ -170,6 +176,7 @@ function comprobarFinDePartida(io, partidaId) {
   partidasTerminadas.add(partidaId);
   pararReloj(partidaId);
   io.to(partidaId).emit('finDePartida', { ganador: ganador, lobos: nombresDeLosLobos });
+  alTerminarPartidaPorIo.get(io)?.(partidaId);
   return true;
 }
 
@@ -258,8 +265,17 @@ function describirSenalValida(descripcion, tipo) {
   );
 }
 
-function registrarPueblo(io, actualizarVotacion = () => false) {
+function registrarPueblo(
+  io,
+  actualizarVotacion = () => false,
+  alTerminarPartida = () => {},
+) {
+  alTerminarPartidaPorIo.set(io, alTerminarPartida);
+
   io.on('connection', (socket) => {
+    if (socket.recovered) {
+      cancelarLimpieza(socket.id);
+    }
     let jugador = null;
     let partidaId = null;
     let noche = null;
@@ -287,6 +303,7 @@ function registrarPueblo(io, actualizarVotacion = () => false) {
     }
 
     function quitarJugador() {
+      cancelarLimpieza(socket.id);
       if (!jugador) return;
 
       const idPartida = partidaId;
@@ -322,13 +339,21 @@ function registrarPueblo(io, actualizarVotacion = () => false) {
       }
 
       partidaId = String(socket.data.partidaId);
-      jugador = estado.agregarJugador(
-        socket.id,
-        socket.data.nom,
-        socket.data.skin,
-        partidaId,
-        socket.data.partidaMax,
-      );
+      if (socket.recovered) {
+        jugador = buscarJugador(partidaId, socket.id);
+        if (jugador === null) {
+          socket.emit('entradaRechazada', { motivo: 'sesion-no-recuperable' });
+          return;
+        }
+      } else {
+        jugador = estado.agregarJugador(
+          socket.id,
+          socket.data.nom,
+          socket.data.skin,
+          partidaId,
+          socket.data.partidaMax,
+        );
+      }
 
       if (jugador === null) {
         socket.emit('salaLlena');
@@ -343,6 +368,7 @@ function registrarPueblo(io, actualizarVotacion = () => false) {
       }
       noche = obtenerEstadoNoche(partidaId);
       noche.asignarRol(socket.id, socket.data.rolPartida, socket.data.numeroDeLobo);
+      socket.join(partidaId);
 
       socket.emit('bienvenida', {
         miId: socket.id,
@@ -501,7 +527,13 @@ function registrarPueblo(io, actualizarVotacion = () => false) {
     });
 
     socket.on('player:leave', quitarJugador);
-    socket.on('disconnect', quitarJugador);
+    socket.on('disconnect', (razon) => {
+      if (esDesconexionRecuperable(razon)) {
+        programarLimpieza(socket.id, quitarJugador);
+        return;
+      }
+      quitarJugador();
+    });
   });
 }
 

@@ -8,6 +8,7 @@ import { useChatStore } from "@/stores/chat";
 export function useRealtime() {
   const tiempo = ref(null); // { segundos, duracion, esDeNoche, dia }: llega cada segundo
   const estadoRed = ref("Sin conectar"); // texto que se muestra en el panel
+  const errorEntrada = ref(null);
   const miId = ref(null);
   const miCasa = ref(null); // número de casa, de 0 a 7
   const miPersonaje = ref(null);
@@ -32,7 +33,7 @@ export function useRealtime() {
     socket = salaSocket;
 
     const entrar = () => {
-      estadoRed.value = "Conectado";
+      estadoRed.value = "Recuperando partida…";
       socket.emit("player:join");
     };
 
@@ -52,6 +53,8 @@ export function useRealtime() {
 
     // Respuesta a player:join: mi id, mi casa, la lista de todos los jugadores y si es de noche
     const alRecibirBienvenida = (datos) => {
+      estadoRed.value = "Conectado";
+      errorEntrada.value = null;
       miId.value = datos.miId;
       miCasa.value = datos.miCasa;
       miPersonaje.value = datos.miPersonaje;
@@ -141,7 +144,9 @@ export function useRealtime() {
       estadoRed.value = "El personaje no está disponible";
     };
     const alRechazarEntrada = () => {
-      estadoRed.value = "No puedes entrar en esta partida";
+      estadoRed.value = "No se pudo recuperar la partida";
+      errorEntrada.value =
+        "Se perdió el acceso a la partida. Vuelve a las salas e intenta entrar de nuevo.";
     };
 
     manejadores = {
@@ -261,6 +266,7 @@ export function useRealtime() {
 
   return {
     estadoRed,
+    errorEntrada,
     miId,
     miCasa,
     miPersonaje,
