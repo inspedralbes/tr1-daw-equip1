@@ -69,7 +69,7 @@ function repartirRoles(partida, io) {
 
 function listaPublica() {
     return partidas
-        .filter(p => p.tipo === "publica")
+        .filter(p => p.tipo === "publica" && !p.terminada)
         .map(p => ({
             id: p.id,
             titulo: p.titulo,
@@ -78,6 +78,14 @@ function listaPublica() {
             empezada: p.empezada,
             jugadores: p.jugadores.map(jugador => jugador.nom)
         }))
+}
+
+function marcarPartidaTerminada(io, partidaId) {
+    const partida = partidas.find(p => String(p.id) === String(partidaId))
+    if (!partida || partida.terminada) return
+
+    partida.terminada = true
+    io.emit("partidas:lista", listaPublica())
 }
 
 function quitar(socket, io) {
@@ -137,6 +145,7 @@ function registrarPartidas(socket, io) {
             codigo: datos.codigo,
             admin: socket.id,
             empezada: false,
+            terminada: false,
             skinsDisponibles: [...SKINS_DISPONIBLES],
             jugadores: [{ id: socket.id, nom: nombre, skin: null, listo: false }]
         }
@@ -269,4 +278,4 @@ function registrarPartidas(socket, io) {
     socket.on("disconnect", () => quitar(socket, io))
 }
 
-module.exports = { registrarPartidas }
+module.exports = { registrarPartidas, marcarPartidaTerminada }

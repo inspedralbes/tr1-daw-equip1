@@ -19,7 +19,7 @@ const io = new Server(server, {
     }
 })
 
-const { registrarPartidas } = require("./sockets/partidas")
+const { registrarPartidas, marcarPartidaTerminada } = require("./sockets/partidas")
 const { registrarPueblo } = require("./sockets/pueblo")
 const { registrarVotacion } = require("./sockets/votacion")
 const port = process.env.PORT || 3000
@@ -34,7 +34,11 @@ io.on("connection", (socket) => {
 // Pueblo: el juego de Phaser (casas, posiciones de los jugadores...)
 // Se registra primero para que player:join añada al jugador antes de sincronizar la fase.
 let actualizarVotacion = () => false
-registrarPueblo(io, (...args) => actualizarVotacion(...args))
+registrarPueblo(
+    io,
+    (...args) => actualizarVotacion(...args),
+    (partidaId) => marcarPartidaTerminada(io, partidaId)
+)
 
 // Votación sincronizada con el reloj principal del pueblo.
 actualizarVotacion = registrarVotacion(io)

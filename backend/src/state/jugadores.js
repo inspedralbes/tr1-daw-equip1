@@ -19,9 +19,14 @@ function agregarJugador(id, nom, personaje, partidaId, maxJugadores = 8) {
   }
 
   const partida = estadoDePartida(partidaId);
-  const casa = partida.casas.findIndex((jugadorId) => jugadorId === null);
+  const casasDisponibles = [];
+  for (let casa = 0; casa < Math.min(maxJugadores, partida.casas.length); casa += 1) {
+    if (partida.casas[casa] === null) {
+      casasDisponibles.push(casa);
+    }
+  }
 
-  if (casa === -1 || casa >= maxJugadores) {
+  if (casasDisponibles.length === 0) {
     return null;
   }
 
@@ -29,6 +34,7 @@ function agregarJugador(id, nom, personaje, partidaId, maxJugadores = 8) {
     return false;
   }
 
+  const casa = casasDisponibles[Math.floor(Math.random() * casasDisponibles.length)];
   const jugador = {
     id,
     nom,
