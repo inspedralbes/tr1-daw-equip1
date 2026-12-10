@@ -54,4 +54,21 @@ describe('useRealtime', () => {
     expect(realtime.estadoRed.value).toBe('Conectado')
     expect(realtime.errorEntrada.value).toBeNull()
   })
+
+  it('restaura el canal de chat de un jugador muerto al reconectar', () => {
+    const realtime = useRealtime()
+    realtime.conectar()
+    eventHandlers.get('connect')()
+
+    eventHandlers.get('bienvenida')({
+      miId: 'jugador-muerto',
+      miCasa: 0,
+      miPersonaje: 'personaje1',
+      esDeNoche: false,
+      estoyMuerto: true,
+      jugadores: [],
+    })
+
+    expect(realtime.estoyMuerto.value).toBe(true)
+  })
 })

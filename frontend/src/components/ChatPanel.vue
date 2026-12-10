@@ -1,13 +1,21 @@
 <script setup>
-import { ref, watch, nextTick, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { useChatStore } from '@/stores/chat'
 
+const props = defineProps({
+  estoyMuerto: { type: Boolean, default: false },
+})
 const emit = defineEmits(['enviar'])
 const store = useChatStore()
 const text = ref('')
 const llista = ref(null)
 const missatgesOcults = ref(false)
 let temporitzadorInactivitat
+
+const missatgesVisibles = computed(() => store.missatges.filter((missatge) => (
+  missatge.tipo === 'sistema' ||
+  missatge.canal === (props.estoyMuerto ? 'muertos' : 'vivos')
+)))
 
 function reactivarXat() {
   missatgesOcults.value = false
@@ -41,7 +49,7 @@ function tecles(event) {
 }
 
 // Cada missatge nou, baixem al final de la llista
-watch(() => store.missatges.length, async () => {
+watch(missatgesVisibles, async () => {
   reactivarXat()
   await nextTick()
   if (llista.value) llista.value.scrollTop = llista.value.scrollHeight
@@ -53,8 +61,11 @@ onBeforeUnmount(() => clearTimeout(temporitzadorInactivitat))
 <template>
   <aside class="xat" :class="{ 'xat-inactiu': missatgesOcults }" @pointerenter="reactivarXat">
     <ul ref="llista">
-      <li v-for="(missatge, i) in store.missatges" :key="i">
-        <strong :style="{ color: colorNombre(missatge.nom) }">{{ missatge.nom }}:</strong> {{ missatge.text }}
+      <li v-for="(missatge, i) in missatgesVisibles" :key="i" :class="{ 'missatge-sistema': missatge.tipo === 'sistema' }">
+        <template v-if="missatge.tipo === 'sistema'">{{ missatge.text }}</template>
+        <template v-else>
+          <strong :style="{ color: colorNombre(missatge.nom) }">{{ missatge.nom }}:</strong> {{ missatge.text }}
+        </template>
       </li>
     </ul>
     <form @submit.prevent="enviar">
