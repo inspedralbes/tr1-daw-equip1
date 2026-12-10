@@ -75,7 +75,12 @@ test('una votación que elimina al último lobo termina la partida y detiene sus
 
   const io = new FakeIO()
   let actualizarVotacion = () => false
-  registrarPueblo(io, (...args) => actualizarVotacion(...args))
+  const partidasTerminadas = []
+  registrarPueblo(
+    io,
+    (...args) => actualizarVotacion(...args),
+    (partidaId) => partidasTerminadas.push(partidaId),
+  )
   actualizarVotacion = registrarVotacion(io)
 
   const partidaId = `votacion-${Date.now()}`
@@ -164,6 +169,7 @@ test('una votación que elimina al último lobo termina la partida y detiene sus
   const finales = io.events.filter(({ event }) => event === 'finDePartida')
   assert.equal(finales.length, 1)
   assert.equal(finales[0].args[0].ganador, 'aldeanos')
+  assert.deepEqual(partidasTerminadas, [partidaId])
   assert.ok(io.events.some(({ event, args }) =>
     event === 'votacion:resultado' && args[0].eliminado.id === lobo.id,
   ))

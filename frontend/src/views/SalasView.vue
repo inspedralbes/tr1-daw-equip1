@@ -73,18 +73,29 @@ function guardarNombreAlternativo() {
     return
   }
 
-  user.guardarUsuari(nombre, user.avatar)
+  user.guardarUsuari(nombre)
   errorNombre.value = ''
   errorPartida.value = 'Nombre actualizado. Vuelve a intentar unirte a la partida.'
   mostrarCambioNombre.value = false
 }
 
 const crear = () => router.push('/crear')
+
+function cambiarNombre() {
+  user.limpiarNom()
+  router.push('/')
+}
 </script>
 
 <template>
   <main class="rooms-screen">
     <FondoPueblo />
+    <nav class="rooms-nav" aria-label="Navegación">
+      <button class="rooms-back" type="button" @click="cambiarNombre">
+        <span aria-hidden="true">←</span>
+        <span>Cambiar nombre</span>
+      </button>
+    </nav>
     <section class="rooms-content" aria-labelledby="rooms-title">
       <header class="rooms-heading">
         <p class="rooms-eyebrow">PLAZA CENTRAL</p>
@@ -198,6 +209,45 @@ const crear = () => router.push('/crear')
   inset: 0;
   background: rgba(27, 33, 59, 0.32);
   content: '';
+}
+
+.rooms-nav {
+  position: absolute;
+  z-index: 1;
+  top: 24px;
+  left: 24px;
+}
+
+.rooms-back {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: #d6aa69;
+  cursor: pointer;
+  font: inherit;
+  font-family: 'Pixelify Sans', 'Courier New', monospace;
+  font-size: 15px;
+  font-weight: 600;
+  text-shadow: 1px 2px #1b213b;
+  transition: color 120ms ease, transform 120ms ease;
+}
+
+.rooms-back:hover {
+  color: #f7f5ec;
+  transform: translateX(-3px);
+}
+
+.rooms-back:active {
+  transform: translateX(-1px);
+}
+
+.rooms-back:focus-visible {
+  outline: 3px solid #d6aa69;
+  outline-offset: 3px;
 }
 
 .rooms-content {
@@ -477,6 +527,11 @@ const crear = () => router.push('/crear')
 }
 
 @media (max-width: 520px) {
+  .rooms-nav {
+    top: 12px;
+    left: 12px;
+  }
+
   .join-controls {
     flex-direction: column;
   }
@@ -504,7 +559,8 @@ const crear = () => router.push('/crear')
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .button {
+  .button,
+  .rooms-back {
     transition: none;
   }
 }

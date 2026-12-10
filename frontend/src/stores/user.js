@@ -3,13 +3,16 @@ import { defineStore } from 'pinia'
 
 export const useUserStore = defineStore('user', () => {
   const nom = ref(localStorage.getItem('nom') || '')
-  const avatar = ref('')
 
-  function guardarUsuari(nouNom, nouAvatar) {
+  function guardarUsuari(nouNom) {
     nom.value = nouNom
-    avatar.value = nouAvatar
     localStorage.setItem('nom', nouNom)
   }
 
-  return { nom, avatar, guardarUsuari }
+  function limpiarNom() {
+    nom.value = ''
+    localStorage.removeItem('nom')
+  }
+
+  return { nom, guardarUsuari, limpiarNom }
 })
