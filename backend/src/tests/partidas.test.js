@@ -240,6 +240,48 @@ test('eventos de partidas', async (t) => {
     anfitrion.trigger('disconnect')
   })
 
+  await t.test('asigna IDs distintos a salas creadas en el mismo milisegundo', () => {
+    const io = new FakeIO()
+    const anfitrionUno = conectar(io, 'anfitrion-id-uno')
+    const anfitrionDos = conectar(io, 'anfitrion-id-dos')
+    const visitante = conectar(io, 'visitante-id')
+    const ahora = Date.now
+    let salaUno
+    let salaDos
+
+    try {
+      Date.now = () => 123456789
+      salaUno = crear(anfitrionUno, {
+        titulo: 'Sala privada uno',
+        max: 6,
+        tipo: 'privada',
+        codigo: 'codigo-uno',
+      })
+      salaDos = crear(anfitrionDos, {
+        titulo: 'Sala privada dos',
+        max: 6,
+        tipo: 'privada',
+        codigo: 'codigo-dos',
+      })
+
+      assert.notEqual(salaUno.id, salaDos.id)
+      assert.deepEqual(
+        emitirRespuesta(
+          visitante,
+          'partidas:unirse',
+          { id: salaDos.id, codigo: 'codigo-dos' },
+          'Visitante',
+        ),
+        { sala: salaDos },
+      )
+    } finally {
+      Date.now = ahora
+      visitante.trigger('disconnect')
+      anfitrionUno.trigger('disconnect')
+      anfitrionDos.trigger('disconnect')
+    }
+  })
+
   await t.test('rechaza unirse a una sala inexistente y a una skin ya ocupada', () => {
     const io = new FakeIO()
     const anfitrion = conectar(io, 'anfitrion-skin')
