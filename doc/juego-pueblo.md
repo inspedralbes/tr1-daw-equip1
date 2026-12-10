@@ -1,6 +1,7 @@
 # El Pueblo Duerme
 
 Mapa de Tiled + Phaser 4 + Vue 3 + servidor Socket.IO. Cada jugador que entra aparece en su propia casa.
+La casa se asigna al azar entre las que están libres y dentro del límite de jugadores de la partida; no depende del personaje elegido.
 
 ## Cómo verlo
 

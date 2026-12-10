@@ -6,15 +6,22 @@ test('jugadores de una partida', async (t) => {
   const partidaId = `jugadores-${Date.now()}`
 
   await t.test('asigna una casa y permite consultar el jugador', () => {
-    const jugador = jugadores.agregarJugador(
-      'socket-1',
-      'Laia',
-      'personaje1',
-      partidaId,
-      6,
-    )
+    const aleatorioOriginal = Math.random
+    let jugador
+    try {
+      Math.random = () => 0.99
+      jugador = jugadores.agregarJugador(
+        'socket-1',
+        'Laia',
+        'personaje1',
+        partidaId,
+        6,
+      )
+    } finally {
+      Math.random = aleatorioOriginal
+    }
 
-    assert.equal(jugador.casa, 0)
+    assert.equal(jugador.casa, 5)
     assert.equal(jugador.nom, 'Laia')
     assert.deepEqual(jugadores.listarJugadores(partidaId), [jugador])
     assert.equal(jugadores.contarJugadores(partidaId), 1)
@@ -47,9 +54,17 @@ test('jugadores de una partida', async (t) => {
     }
 
     assert.equal(
+      new Set(jugadores.listarJugadores(partidaId).map((jugador) => jugador.casa))
+        .size,
+      6,
+    )
+    assert.equal(
       jugadores.agregarJugador('socket-7', 'Extra', 'personaje7', partidaId, 6),
       null,
     )
+    const jugadorCasaLiberada = jugadores
+      .listarJugadores(partidaId)
+      .find((jugador) => jugador.id === 'socket-1').casa
     assert.equal(jugadores.quitarJugador('socket-1', partidaId), 5)
 
     const nuevoJugador = jugadores.agregarJugador(
@@ -59,7 +74,7 @@ test('jugadores de una partida', async (t) => {
       partidaId,
       6,
     )
-    assert.equal(nuevoJugador.casa, 0)
+    assert.equal(nuevoJugador.casa, jugadorCasaLiberada)
   })
 
   await t.test('eliminar al último jugador limpia el estado de la partida', () => {
