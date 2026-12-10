@@ -4,6 +4,12 @@ const SKINS_DISPONIBLES = require('../state/skins')
 const TAMANOS_PARTIDA = [6, 8]
 const ERROR_NOMBRE_INVALIDO = 'El nombre debe tener entre 2 y 15 caracteres'
 const ERROR_NOMBRE_REPETIDO = 'Ese nombre ya está en uso en esta partida. Elige otro.'
+let ultimoIdPartida = 0
+
+function generarIdPartida() {
+    ultimoIdPartida = Math.max(Date.now(), ultimoIdPartida + 1)
+    return ultimoIdPartida
+}
 
 function normalizarNombre(nom) {
     if (typeof nom !== 'string') return null
@@ -124,7 +130,7 @@ function registrarPartidas(socket, io) {
         quitar(socket, io)
 
         const partida = {
-            id: Date.now(),
+            id: generarIdPartida(),
             titulo: String(datos.titulo).slice(0, 30),
             max,
             tipo: datos.tipo,
