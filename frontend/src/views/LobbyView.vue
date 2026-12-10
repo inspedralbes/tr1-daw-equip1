@@ -5,6 +5,7 @@ import { usePartidasStore } from '@/stores/partidas'
 import { useMediaStore } from '@/stores/media'
 import { socket } from '@/socket'
 import FondoPueblo from '@/components/FondoPueblo.vue';
+import ConfigDispositivos from '@/components/ConfigDispositivos.vue'
 
 const router = useRouter()
 const store = usePartidasStore()
@@ -89,6 +90,8 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
         No se ha podido acceder a la cámara ni al micrófono. Podrás seguir en la sala, pero no podrás usar esos
         dispositivos.
       </p>
+
+      <ConfigDispositivos />
 
       <h2 class="skin-heading">Elige tu personaje</h2>
       <p class="skin-description">Los personajes elegidos por otros jugadores no están disponibles.</p>

@@ -168,6 +168,7 @@ export class PuebloScene extends Phaser.Scene {
     escucharAVue() {
         const alMorir = () => {
             this.estoyMuerto = true;
+            this.votacion.soltar(); // los fantasmas no se quedan en la redonda
             this.aplicarMomento();
             // Ahora que soy fantasma, se vuelven a pintar los demás para ver a los otros fantasmas
             this.multijugador.sincronizar(this.multijugador.datos);
@@ -208,8 +209,15 @@ export class PuebloScene extends Phaser.Scene {
         this.game.events.on(EVENTOS.TIEMPO, alRecibirTiempo);
         this.game.events.on(EVENTOS.ESTOY_MUERTO, alMorir);
 
-        // Al cerrar la escena se dejan de escuchar los mensajes
-        this.events.once("shutdown", () => {
+        // Al cerrar la escena se dejan de escuchar los mensajes.
+        // game.destroy() (al salir de la plaza) emite 'destroy' y no 'shutdown': hay que escuchar los dos,
+        // o el listener de la votación de esta escena se queda en el socket y rompe la partida siguiente.
+        let limpiada = false;
+        const limpiar = () => {
+            if (limpiada) {
+                return;
+            }
+            limpiada = true;
             this.game.events.off(EVENTOS.MI_CASA, alRecibirMiCasa);
             this.game.events.off(EVENTOS.MI_ROL, alRecibirMiRol);
             this.game.events.off(EVENTOS.MOMENTO, alRecibirMomento);
@@ -218,7 +226,9 @@ export class PuebloScene extends Phaser.Scene {
             this.game.events.off(EVENTOS.ESTOY_MUERTO, alMorir);
             this.multijugador.destruir();
             this.votacion.destruir();
-        });
+        };
+        this.events.once("shutdown", limpiar);
+        this.events.once("destroy", limpiar);
     }
 
     // Color de mi nombre: rojo si soy lobo, dorado si soy aldeano
@@ -267,6 +277,8 @@ export class PuebloScene extends Phaser.Scene {
 
         //Si he entrado de noche, voy directamente a la cama
         this.aplicarMomento();
+        // Si la votación ya había empezado, voy a mi sitio de la plaza
+        this.votacion.alCrearJugador();
     }
 
     // Se ejecuta unas 60 veces por segundo
@@ -296,7 +308,7 @@ export class PuebloScene extends Phaser.Scene {
         // Teclas pulsadas: -1 izquierda o arriba, 1 derecha o abajo, 0 nada
         let x = 0;
         let y = 0;
-        if (!this.dialogoAbierto) {
+        if (!this.dialogoAbierto && !this.votacion.estoyFijo) {
             if (this.teclas.A.isDown || this.teclas.LEFT.isDown) {
                 x = -1;
             }
@@ -379,7 +391,7 @@ export class PuebloScene extends Phaser.Scene {
             }
         } else {
             const puedoUsarlo =
-                !this.dialogoAbierto && !this.enCama && !this.estoyMuerto;
+                !this.dialogoAbierto && !this.enCama && !this.estoyMuerto && !this.votacion.estoyFijo;
             if (cercano !== null && puedoUsarlo) {
                 aviso = cercano.textoBoton;
             }
@@ -399,8 +411,8 @@ export class PuebloScene extends Phaser.Scene {
         if (this.estoyMuerto) {
             return; // los fantasmas ya no juegan
         }
-        if (this.dialogoAbierto) {
-            return;
+        if (this.dialogoAbierto || this.votacion.estoyFijo) {
+            return; // en la votación no se usa nada: se está quieto en la plaza
         }
         if (this.time.now < this.momentoParaPoderReabrir) {
             return;
@@ -534,6 +546,12 @@ export class PuebloScene extends Phaser.Scene {
             }
         } else {
             this.volverALaPuerta();
+        }
+
+        // Si estoy en la votación, nada me saca de mi sitio de la plaza (ni la puerta, ni la cama,
+        // ni la plaza del lobo): el reloj de la votación y el del día van por separado.
+        if (this.votacion.estoyFijo) {
+            this.votacion.colocar();
         }
     }
 

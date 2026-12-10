@@ -1,6 +1,7 @@
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { socket } from '@/socket';
 import { calcularGananciaVoz } from '@/game/voz.js';
+import { restriccionDispositivo, soportaSalidaAudio, useMediaStore } from '@/stores/media';
 
 function describirError(error) {
     if (error?.name === 'NotAllowedError' || error?.name === 'SecurityError') {
@@ -16,6 +17,7 @@ function describirError(error) {
 }
 
 export function useVoice(miId, jugadoresRemotos) {
+    const media = useMediaStore();
     const microfonoActivo = ref(false);
     const activando = ref(false);
     const errorVoz = ref('');
@@ -114,6 +116,12 @@ export function useVoice(miId, jugadoresRemotos) {
         }
     }
 
+    function aplicarSalidaAudio(audio) {
+        if (!soportaSalidaAudio) return;
+        // Si el dispositivo ya no existe, el navegador sigue usando el predeterminado
+        audio.setSinkId(media.altavozId).catch(() => {});
+    }
+
     function conectarAudioRemoto(par) {
         if (!par.streamRemoto || par.audio) return;
 
@@ -121,6 +129,7 @@ export function useVoice(miId, jugadoresRemotos) {
         audio.autoplay = true;
         audio.playsInline = true;
         audio.srcObject = par.streamRemoto;
+        if (media.altavozId) aplicarSalidaAudio(audio);
         par.audio = audio;
         actualizarGanancias();
         reproducirAudioRemoto(par);
@@ -365,11 +374,11 @@ export function useVoice(miId, jugadoresRemotos) {
                 throw new Error('El micrófono requiere HTTPS o acceder desde localhost.');
             }
             streamLocal = await navigator.mediaDevices.getUserMedia({
-                audio: {
+                audio: restriccionDispositivo(media.microfonoId, {
                     echoCancellation: true,
                     noiseSuppression: true,
                     autoGainControl: true,
-                },
+                }),
             });
             if (terminado) {
                 streamLocal.getTracks().forEach((pista) => pista.stop());
@@ -439,6 +448,11 @@ export function useVoice(miId, jugadoresRemotos) {
     socket.on('voice:ice-candidate', recibirCandidato);
     socket.on('voice:error', alErrorSenal);
 
+    watch(() => media.altavozId, () => {
+        for (const par of pares.values()) {
+            if (par.audio) aplicarSalidaAudio(par.audio);
+        }
+    });
     watch([miId, jugadoresRemotos], sincronizarJugadores, { immediate: true });
     watch(miId, (id) => {
         if (id) void activarVoz();

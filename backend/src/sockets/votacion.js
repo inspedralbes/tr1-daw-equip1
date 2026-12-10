@@ -21,7 +21,10 @@ const SEGUNDOS_VOTO = 20;
 const SEGUNDOS_RESULTADO = 5;
 const SEGUNDOS_NOCHE = 30;
 
-// Una entrada por partida: { votos, fase, esElPrimerDia, temporizador }
+// Fases en las que los vivos tienen que estar quietos en la plaza
+const FASES_EN_LA_PLAZA = ['debate', 'votando', 'resultado'];
+
+// Una entrada por partida: { votos, fase, esElPrimerDia, temporizador, orden, finDeFase }
 const votaciones = new Map();
 
 function registrarVotacion(io) {
@@ -39,8 +42,19 @@ function registrarVotacion(io) {
           fase: 'dia',
           esElPrimerDia: true,
           temporizador: null,
+          orden: [],             // ids de los vivos en su sitio de la plaza
+          finDeFase: 0,          // Date.now() en el que acaba la fase actual
         });
         empezarDia(io, partidaId);
+        return;
+      }
+
+      // Si entra (o vuelve a entrar) a mitad de la votación, se le dice en qué fase estamos
+      // para que también vaya a la plaza. Si no, se quedaría andando mientras los demás están quietos.
+      const votacion = votaciones.get(partidaId);
+      if (FASES_EN_LA_PLAZA.includes(votacion.fase)) {
+        const segundos = Math.max(0, Math.ceil((votacion.finDeFase - Date.now()) / 1000));
+        socket.emit('votacion:fase', { fase: votacion.fase, segundos, orden: votacion.orden });
       }
     });
 
@@ -87,6 +101,7 @@ function cambiarFase(io, partidaId, fase, segundos, extra, siguiente) {
   if (!votacion) return;
 
   votacion.fase = fase;
+  votacion.finDeFase = Date.now() + segundos * 1000;
   io.to(partidaId).emit('votacion:fase', { fase, segundos, ...extra });
   votacion.temporizador = setTimeout(() => siguiente(io, partidaId), segundos * 1000);
 }
@@ -110,8 +125,10 @@ function avisarPlaza(io, partidaId) {
 
 function irAPlaza(io, partidaId) {
   // "orden" son los ids de los vivos: el primero va al sitio 0, el segundo al 1...
-  const orden = listarVivos(partidaId).map((j) => j.id);
-  cambiarFase(io, partidaId, 'debate', SEGUNDOS_DEBATE, { orden }, abrirVotacion);
+  const votacion = votaciones.get(partidaId);
+  if (!votacion) return;
+  votacion.orden = listarVivos(partidaId).map((j) => j.id);
+  cambiarFase(io, partidaId, 'debate', SEGUNDOS_DEBATE, { orden: votacion.orden }, abrirVotacion);
 }
 
 function abrirVotacion(io, partidaId) {
@@ -120,7 +137,8 @@ function abrirVotacion(io, partidaId) {
 
   votacion.votos.clear();
   const candidatos = listarVivos(partidaId).map((j) => ({ id: j.id, nom: j.nom }));
-  cambiarFase(io, partidaId, 'votando', SEGUNDOS_VOTO, { candidatos }, contarVotos);
+  // El orden se repite: así quien se haya perdido el debate también va a su sitio
+  cambiarFase(io, partidaId, 'votando', SEGUNDOS_VOTO, { candidatos, orden: votacion.orden }, contarVotos);
 }
 
 function contarVotos(io, partidaId) {
@@ -164,6 +182,7 @@ function contarVotos(io, partidaId) {
   }
 
   votacion.fase = 'resultado';
+  votacion.finDeFase = Date.now() + SEGUNDOS_RESULTADO * 1000;
   io.to(partidaId).emit('votacion:resultado', { eliminado });
   votacion.temporizador = setTimeout(() => empezarNoche(io, partidaId), SEGUNDOS_RESULTADO * 1000);
 }
@@ -173,4 +192,10 @@ function empezarNoche(io, partidaId) {
   cambiarFase(io, partidaId, 'noche', SEGUNDOS_NOCHE, {}, empezarDia);
 }
 
-module.exports = { registrarVotacion };
+// Solo para los tests: borra todas las votaciones y sus relojes
+function reiniciarVotaciones() {
+  for (const votacion of votaciones.values()) clearTimeout(votacion.temporizador);
+  votaciones.clear();
+}
+
+module.exports = { registrarVotacion, reiniciarVotaciones };
