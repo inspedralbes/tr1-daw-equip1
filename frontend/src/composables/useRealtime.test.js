@@ -1,0 +1,57 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+
+const { eventHandlers, socketMock } = vi.hoisted(() => {
+  const eventHandlers = new Map()
+  return {
+    eventHandlers,
+    socketMock: {
+      connected: false,
+      on: vi.fn((event, handler) => eventHandlers.set(event, handler)),
+      off: vi.fn(),
+      emit: vi.fn(),
+    },
+  }
+})
+
+vi.mock('@/socket', () => ({ socket: socketMock }))
+
+import { useRealtime } from './useRealtime.js'
+
+describe('useRealtime', () => {
+  beforeEach(() => {
+    eventHandlers.clear()
+    socketMock.on.mockClear()
+    socketMock.off.mockClear()
+    socketMock.emit.mockReset()
+    socketMock.connected = false
+    setActivePinia(createPinia())
+  })
+
+  it('mantiene la reentrada pendiente hasta recibir bienvenida', () => {
+    const realtime = useRealtime()
+    realtime.conectar()
+
+    eventHandlers.get('connect')()
+
+    expect(realtime.estadoRed.value).toBe('Recuperando partida…')
+    expect(realtime.errorEntrada.value).toBeNull()
+    expect(socketMock.emit).toHaveBeenCalledWith('player:join')
+
+    eventHandlers.get('entradaRechazada')({ motivo: 'partida-no-disponible' })
+
+    expect(realtime.estadoRed.value).toBe('No se pudo recuperar la partida')
+    expect(realtime.errorEntrada.value).toContain('Vuelve a las salas')
+
+    eventHandlers.get('bienvenida')({
+      miId: 'jugador-1',
+      miCasa: 0,
+      miPersonaje: 'personaje1',
+      esDeNoche: false,
+      jugadores: [],
+    })
+
+    expect(realtime.estadoRed.value).toBe('Conectado')
+    expect(realtime.errorEntrada.value).toBeNull()
+  })
+})

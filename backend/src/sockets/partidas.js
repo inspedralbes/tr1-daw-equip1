@@ -1,6 +1,11 @@
 
 const partidas = []
 const SKINS_DISPONIBLES = require('../state/skins')
+const {
+    programarLimpieza,
+    cancelarLimpieza,
+    esDesconexionRecuperable,
+} = require('./recuperacion')
 const TAMANOS_PARTIDA = [6, 8]
 const ERROR_NOMBRE_INVALIDO = 'El nombre debe tener entre 2 y 15 caracteres'
 const ERROR_NOMBRE_REPETIDO = 'Ese nombre ya está en uso en esta partida. Elige otro.'
@@ -89,6 +94,7 @@ function marcarPartidaTerminada(io, partidaId) {
 }
 
 function quitar(socket, io) {
+    cancelarLimpieza(socket.id)
     const partida = partidas.find(p => p.id === socket.data.partidaId)
 
     if (!partida) return
@@ -117,6 +123,9 @@ function quitar(socket, io) {
 }
 
 function registrarPartidas(socket, io) {
+    if (socket.recovered) {
+        cancelarLimpieza(socket.id)
+    }
     socket.emit("partidas:lista", listaPublica())
 
     socket.on("partidas:solicitarLista", () => {
@@ -275,7 +284,13 @@ function registrarPartidas(socket, io) {
 
     socket.on("partidas:abandonar", () => quitar(socket, io))
 
-    socket.on("disconnect", () => quitar(socket, io))
+    socket.on("disconnect", (razon) => {
+        if (esDesconexionRecuperable(razon)) {
+            programarLimpieza(socket.id, () => quitar(socket, io))
+            return
+        }
+        quitar(socket, io)
+    })
 }
 
 module.exports = { registrarPartidas, marcarPartidaTerminada }

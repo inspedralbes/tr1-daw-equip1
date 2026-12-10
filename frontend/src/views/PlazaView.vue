@@ -31,6 +31,7 @@ if (miNombre === "") {
 // Conexión con el servidor
 const {
   estadoRed,
+  errorEntrada,
   miId,
   miCasa,
   miPersonaje,
@@ -348,6 +349,14 @@ onBeforeUnmount(() => {
       @cambio-zona="zona = $event" @pedir-cambio-noche="pedirCambioDeMomento" @cambio-forma="forma = $event"
       @aviso-cercano="aviso = $event" @abrir-dialogo="alAbrirDialogo" @votar-lobo="votarComoLobo"
       @mirar-pozo="alMirarElPozo" @pedir-morir="morirParaProbar" />
+
+    <div v-if="errorEntrada" class="error-partida" role="alert">
+      <div class="error-partida-caja">
+        <h2>Partida no disponible</h2>
+        <p>{{ errorEntrada }}</p>
+        <button type="button" autofocus @click="volverALasSalas">Volver a las salas</button>
+      </div>
+    </div>
 
     <div v-if="mostrarRol" class="revelacion-rol" :class="{ 'rol-lobo': miRol?.rol === 'lobo' }" role="status"
       aria-live="polite">
@@ -701,6 +710,59 @@ onBeforeUnmount(() => {
   height: 100vh;
   overflow: hidden;
   background: #1b2238;
+}
+
+.error-partida {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(15, 17, 26, 0.82);
+}
+
+.error-partida-caja {
+  box-sizing: border-box;
+  width: min(440px, 100%);
+  padding: 26px;
+  border: 4px solid #8e2525;
+  background: #f2e6c8;
+  box-shadow: 0 0 0 4px #1a1010, 0 12px 0 rgba(0, 0, 0, 0.35);
+  color: #2a1e14;
+  font-family: "Pixelify Sans", monospace;
+  text-align: center;
+}
+
+.error-partida-caja h2 {
+  margin: 0 0 12px;
+  color: #8e2525;
+  font-family: "Press Start 2P", monospace;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.error-partida-caja p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.error-partida-caja button {
+  min-height: 44px;
+  margin-top: 24px;
+  padding: 9px 14px;
+  border: 3px solid #2a1e14;
+  background: #8e2525;
+  box-shadow: 0 4px 0 #2a1e14;
+  color: #f2e6c8;
+  cursor: pointer;
+  font: inherit;
+}
+
+.error-partida-caja button:focus-visible {
+  outline: 3px solid #c99a2e;
+  outline-offset: 3px;
 }
 
 .aviso {

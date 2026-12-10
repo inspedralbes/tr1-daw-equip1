@@ -254,6 +254,61 @@ test('reenvía el debate al jugador que entra durante la fase y le asigna un sit
   }
 })
 
+test('recupera el jugador y su fase tras una desconexión temporal', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
+
+  const io = new FakeIO()
+  let actualizarVotacion = () => false
+  registrarPueblo(io, (...args) => actualizarVotacion(...args))
+  actualizarVotacion = registrarVotacion(io)
+
+  const partidaId = `recuperacion-${Date.now()}`
+  const jugadores = Array.from({ length: 6 }, (_, indice) => {
+    const esLobo = indice === 0
+    const socket = new FakeSocket(`jugador-recuperado-${indice}`, io)
+    socket.data = {
+      partidaId,
+      partidaEmpezada: true,
+      partidaMax: 6,
+      nom: `Jugador ${indice}`,
+      skin: `personaje${indice + 1}`,
+      rolPartida: esLobo ? 'lobo' : 'aldeano',
+      numeroDeLobo: esLobo ? 0 : -1,
+    }
+    io.connect(socket)
+    socket.trigger('player:join')
+    return socket
+  })
+
+  t.mock.timers.tick(50_001)
+  t.mock.timers.tick(10_001)
+  jugadores[0].trigger('disconnect', 'transport close')
+
+  const recuperado = new FakeSocket(jugadores[0].id, io)
+  recuperado.data = { ...jugadores[0].data }
+  recuperado.rooms = new Set(jugadores[0].rooms)
+  recuperado.recovered = true
+  io.connect(recuperado)
+  recuperado.trigger('player:join')
+
+  const bienvenida = recuperado.events.find(({ event }) => event === 'bienvenida')
+  const fase = recuperado.events.find(({ event, args }) =>
+    event === 'votacion:fase' && args[0].fase === 'debate',
+  )
+  const jugador = estado.listarJugadores(partidaId).find(({ id }) => id === recuperado.id)
+
+  assert.ok(bienvenida)
+  assert.equal(estado.listarJugadores(partidaId).length, 6)
+  assert.deepEqual({ x: jugador.x, y: jugador.y }, { x: 624, y: 414 })
+  assert.equal(jugador.posicionFija, true)
+  assert.ok(fase)
+  assert.equal(fase.args[0].fase, 'debate')
+
+  for (const socket of [...jugadores.slice(1), recuperado]) {
+    socket.trigger('player:leave')
+  }
+})
+
 test('mantiene los mismos límites de fase en las rondas posteriores', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
 
