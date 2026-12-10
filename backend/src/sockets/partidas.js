@@ -2,6 +2,29 @@
 const partidas = []
 const SKINS_DISPONIBLES = require('../state/skins')
 const TAMANOS_PARTIDA = [6, 8]
+const ERROR_NOMBRE_INVALIDO = 'El nombre debe tener entre 2 y 15 caracteres'
+const ERROR_NOMBRE_REPETIDO = 'Ese nombre ya está en uso en esta partida. Elige otro.'
+
+function normalizarNombre(nom) {
+    if (typeof nom !== 'string') return null
+
+    const nombre = nom.normalize('NFC').trim()
+    if (nombre.length < 2 || nombre.length > 15) return null
+    return nombre
+}
+
+function claveNombre(nom) {
+    return nom.normalize('NFC').trim().replace(/\s+/gu, ' ').toLocaleLowerCase('es')
+}
+
+function nombreRepetido(partida, nom, socketId) {
+    const clave = claveNombre(nom)
+    return partida.jugadores.some(jugador =>
+        jugador.id !== socketId &&
+        typeof jugador.nom === 'string' &&
+        claveNombre(jugador.nom) === clave
+    )
+}
 
 function repartirRoles(partida, io) {
     const lobosEnPartidaCompleta = partida.max === 6 ? 1 : 2
@@ -87,12 +110,15 @@ function registrarPartidas(socket, io) {
     })
 
     socket.on("partidas:crear", (datos, nom, cb) => {
+        const responder = respuesta => {
+            if (typeof cb === "function") cb(respuesta)
+        }
+        const nombre = normalizarNombre(nom)
+        if (!nombre) return responder({ error: ERROR_NOMBRE_INVALIDO })
+
         const max = Number(datos?.max) || 6
         if (!TAMANOS_PARTIDA.includes(max)) {
-            if (typeof cb === "function") {
-                cb({ error: "Las partidas deben ser de 6 u 8 jugadores" })
-            }
-            return
+            return responder({ error: "Las partidas deben ser de 6 u 8 jugadores" })
         }
 
         quitar(socket, io)
@@ -106,7 +132,7 @@ function registrarPartidas(socket, io) {
             admin: socket.id,
             empezada: false,
             skinsDisponibles: [...SKINS_DISPONIBLES],
-            jugadores: [{ id: socket.id, nom, skin: null, listo: false }]
+            jugadores: [{ id: socket.id, nom: nombre, skin: null, listo: false }]
         }
 
         partidas.push(partida)
@@ -114,44 +140,57 @@ function registrarPartidas(socket, io) {
         socket.data.partidaId = partida.id
         socket.data.partidaMax = partida.max
         socket.data.partidaEmpezada = false
-        socket.data.nom = nom
+        socket.data.nom = nombre
         socket.join(String(partida.id))
 
         io.emit("partidas:lista", listaPublica())
 
-        cb(partida)
+        responder(partida)
     })
 
-    socket.on("partidas:unirse", ({ id, codigo }, nom, cb) => {
+    socket.on("partidas:unirse", (datos, nom, cb) => {
+        const responder = respuesta => {
+            if (typeof cb === "function") cb(respuesta)
+        }
+        const nombre = normalizarNombre(nom)
+        if (!nombre) return responder({ error: ERROR_NOMBRE_INVALIDO })
+
+        const { id, codigo } = datos ?? {}
         const partida = partidas.find(p =>
             id ? p.id === Number(id) : p.codigo === codigo
         )
 
-        if (!partida) return cb({ error: "La partida no existe" })
+        if (!partida) return responder({ error: "La partida no existe" })
         if (partida.tipo === "privada" && String(codigo ?? "") !== String(partida.codigo ?? "")) {
-            return cb({ error: "El código de la partida no es correcto" })
+            return responder({ error: "El código de la partida no es correcto" })
         }
-        if (partida.empezada) return cb({ error: "La partida ya ha comenzado" })
-        if (partida.jugadores.length >= partida.max) return cb({ error: "La partida está llena" })
+        if (partida.empezada) return responder({ error: "La partida ya ha comenzado" })
 
         if (socket.data.partidaId === partida.id) {
-            return cb({ sala: partida })
+            return responder({ sala: partida })
+        }
+
+        if (partida.jugadores.length >= partida.max) {
+            return responder({ error: "La partida está llena" })
+        }
+        if (nombreRepetido(partida, nombre, socket.id)) {
+            return responder({ error: ERROR_NOMBRE_REPETIDO })
         }
 
         quitar(socket, io)
 
-        partida.jugadores.push({ id: socket.id, nom, skin: null, listo: false })
+        partida.jugadores.push({ id: socket.id, nom: nombre, skin: null, listo: false })
 
         socket.data.partidaId = partida.id
         socket.data.partidaMax = partida.max
         socket.data.partidaEmpezada = false
-        socket.data.nom = nom
+        socket.data.nom = nombre
         socket.join(String(partida.id))
 
         io.to(String(partida.id)).emit("sala:actualizada", partida)
         io.emit("partidas:lista", listaPublica())
 
-        cb({ sala: partida })
+        responder({ sala: partida })
     })
 
     socket.on("partidas:elegirSkin", (skin, cb) => {

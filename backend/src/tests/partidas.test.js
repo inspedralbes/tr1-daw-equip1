@@ -57,9 +57,13 @@ function conectar(io, id) {
   return socket
 }
 
-function crear(socket, datos = { titulo: 'Sala de prueba', max: 6, tipo: 'publica' }) {
+function crear(
+  socket,
+  datos = { titulo: 'Sala de prueba', max: 6, tipo: 'publica' },
+  nom = 'Jugador',
+) {
   let respuesta
-  socket.trigger('partidas:crear', datos, 'Jugador', (resultado) => {
+  socket.trigger('partidas:crear', datos, nom, (resultado) => {
     respuesta = resultado
   })
   return respuesta
@@ -127,6 +131,85 @@ test('eventos de partidas', async (t) => {
       },
     ])
     socket.trigger('disconnect')
+  })
+
+  await t.test('valida nombres y rechaza duplicados dentro de la misma partida', () => {
+    const io = new FakeIO()
+    const invalido = conectar(io, 'nombre-invalido')
+    const anfitrion = conectar(io, 'anfitrion-nombres')
+    const repetido = conectar(io, 'nombre-repetido')
+    const sala = crear(anfitrion, undefined, 'Laia Garcia')
+
+    assert.deepEqual(
+      emitirRespuesta(
+        invalido,
+        'partidas:crear',
+        { titulo: 'Inválida', max: 6, tipo: 'publica' },
+        '  ',
+      ),
+      { error: 'El nombre debe tener entre 2 y 15 caracteres' },
+    )
+    assert.equal(invalido.data.partidaId, undefined)
+
+    assert.deepEqual(
+      emitirRespuesta(repetido, 'partidas:unirse', { id: sala.id }, 'x'),
+      { error: 'El nombre debe tener entre 2 y 15 caracteres' },
+    )
+    assert.deepEqual(
+      emitirRespuesta(
+        repetido,
+        'partidas:unirse',
+        { id: sala.id },
+        ' laia   gARCia ',
+      ),
+      { error: 'Ese nombre ya está en uso en esta partida. Elige otro.' },
+    )
+    assert.deepEqual(sala.jugadores.map((jugador) => jugador.nom), ['Laia Garcia'])
+    assert.equal(repetido.data.partidaId, undefined)
+
+    anfitrion.trigger('disconnect')
+    invalido.trigger('disconnect')
+    repetido.trigger('disconnect')
+  })
+
+  await t.test('permite usar el mismo nombre en partidas distintas', () => {
+    const io = new FakeIO()
+    const anfitrionUno = conectar(io, 'anfitrion-uno')
+    const anfitrionDos = conectar(io, 'anfitrion-dos')
+    const visitanteUno = conectar(io, 'visitante-uno')
+    const visitanteDos = conectar(io, 'visitante-dos')
+    const salaUno = crear(anfitrionUno, {
+      titulo: 'Sala uno',
+      max: 6,
+      tipo: 'privada',
+      codigo: 'codigo-uno',
+    }, 'Anfitrión uno')
+    const salaDos = crear(anfitrionDos, {
+      titulo: 'Sala dos',
+      max: 6,
+      tipo: 'privada',
+      codigo: 'codigo-dos',
+    }, 'Anfitrión dos')
+
+    assert.ok(emitirRespuesta(
+      visitanteUno,
+      'partidas:unirse',
+      { codigo: salaUno.codigo },
+      'Aina',
+    ).sala)
+    assert.ok(emitirRespuesta(
+      visitanteDos,
+      'partidas:unirse',
+      { codigo: salaDos.codigo },
+      'Aina',
+    ).sala)
+    assert.equal(salaUno.jugadores[1].nom, 'Aina')
+    assert.equal(salaDos.jugadores[1].nom, 'Aina')
+
+    visitanteUno.trigger('disconnect')
+    visitanteDos.trigger('disconnect')
+    anfitrionUno.trigger('disconnect')
+    anfitrionDos.trigger('disconnect')
   })
 
   await t.test('solo permite entrar en una sala privada con el código correcto', () => {

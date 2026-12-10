@@ -4,6 +4,8 @@
 // el mismo código que cuando matan los lobos (useRealtime -> PlazaView -> alMorir de PuebloScene).
 // El panel con los contadores y el desplegable está en VotacionUI.vue.
 import { socket } from '../socket.js';
+import { ponerAspecto } from './Personajes.js';
+import { EVENTOS } from './eventos.js';
 
 // Centro de la plaza (el pozo). Todos miran hacia aquí.
 const CENTRO = { x: 560, y: 392 };
@@ -25,35 +27,100 @@ export class Votacion {
         this.escena = escena;
         this.mapa = mapa;
         this.estoyFijo = false; // true mientras estoy parado en la plaza
+        this.ordenPendiente = null;
+        this.posicionPendiente = null;
 
         this.alRecibirFase = (datos) => {
             if (datos.fase === 'debate') {
-                this.irALaPlaza(datos.orden);
+                this.ordenPendiente = null;
+                if (!Array.isArray(datos.orden)) {
+                    return;
+                }
+                this.ordenPendiente = [...datos.orden];
+                this.aplicarOrdenPendiente();
             } else if (datos.fase === 'noche' || datos.fase === 'dia') {
+                this.ordenPendiente = null;
+                this.posicionPendiente = null;
                 this.soltar();
             }
         };
 
+        this.alRecibirJugadorMovido = (datos) => {
+            if (datos.id !== socket.id || !datos.posicionFija) {
+                return;
+            }
+            this.posicionPendiente = {
+                x: datos.x,
+                y: datos.y,
+                dir: datos.dir,
+                forma: datos.forma,
+            };
+            this.aplicarPosicionPendiente();
+        };
+
         socket.on('votacion:fase', this.alRecibirFase);
+        socket.on('jugadorMovido', this.alRecibirJugadorMovido);
+    }
+
+    // Aplica la orden en cuanto Phaser haya creado al jugador local.
+    aplicarOrdenPendiente() {
+        if (this.ordenPendiente !== null) {
+            this.irALaPlaza(this.ordenPendiente);
+        }
+    }
+
+    aplicarPosicionPendiente() {
+        if (this.posicionPendiente !== null && this.escena.jugador !== null) {
+            this.aplicarPosicion(this.posicionPendiente);
+            this.posicionPendiente = null;
+        }
     }
 
     // "orden" es la lista de ids de los jugadores vivos. Mi posición en la lista
-    // dice qué sitio del octógono me toca: el primero el 0, el segundo el 1...
+    // dice qué sitio del octógono me toca: el primero va al sitio 0, el segundo al 1...
     irALaPlaza(orden) {
-        const jugador = this.escena.jugador;
         const posicion = orden.indexOf(socket.id);
-        if (jugador === null || posicion === -1) {
+        if (posicion === -1) {
+            this.ordenPendiente = null;
             return; // si no estoy en la lista (estoy muerto), me quedo donde estoy
         }
 
-        const punto = PUNTOS_PLAZA[posicion];
+        const jugador = this.escena.jugador;
+        if (jugador === null) {
+            this.ordenPendiente = [...orden];
+            return;
+        }
 
-        // Por si estaba durmiendo en la cama
+        const punto = PUNTOS_PLAZA[posicion];
+        if (!punto) {
+            this.ordenPendiente = null;
+            return;
+        }
+        this.ordenPendiente = null;
+
+        this.aplicarPosicion({
+            x: punto.x,
+            y: punto.y,
+            dir: this.mirarAlCentro(punto),
+            forma: 'aldeano',
+        });
+    }
+
+    aplicarPosicion(posicion) {
+        const jugador = this.escena.jugador;
         this.escena.enCama = false;
         jugador.body.enable = true;
         // body.reset mueve a la vez el sprite y su caja de choque
-        jugador.body.reset(punto.x, punto.y);
-        jugador.direccion = this.mirarAlCentro(punto);
+        jugador.body.reset(posicion.x, posicion.y);
+        jugador.direccion = posicion.dir;
+        jugador.forma = posicion.forma || 'aldeano';
+        ponerAspecto(jugador, {
+            forma: jugador.forma,
+            direccion: jugador.direccion,
+            andando: false,
+            durmiendo: false,
+        });
+        this.escena.game.events.emit(EVENTOS.CAMBIO_FORMA, jugador.forma);
         this.escena.cameras.main.startFollow(jugador, true, 1, 1);
 
         // dialogoAbierto = true hace que el juego no lea las teclas: me quedo quieto
@@ -82,5 +149,6 @@ export class Votacion {
     // Se llama al cerrar la escena
     destruir() {
         socket.off('votacion:fase', this.alRecibirFase);
+        socket.off('jugadorMovido', this.alRecibirJugadorMovido);
     }
 }

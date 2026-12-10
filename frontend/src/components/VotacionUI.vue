@@ -20,6 +20,7 @@ const estoyVivo = ref(true);      // false si estoy muerto: no puedo votar
 const resultado = ref(null);      // texto del resultado, o null
 
 let intervalo = null;
+let temporizadorResultado = null;
 
 // Formato m:ss, por ejemplo 1:00 o 0:07
 const tiempo = computed(() => {
@@ -40,6 +41,11 @@ function empezarContador(total) {
 }
 
 function alRecibirFase(datos) {
+  if (datos.fase === 'noche' && fase.value === 'resultado') {
+    return;
+  }
+  clearTimeout(temporizadorResultado);
+  temporizadorResultado = null;
   fase.value = datos.fase;
   resultado.value = null;
   empezarContador(datos.segundos);
@@ -57,6 +63,7 @@ function alRecibirFase(datos) {
 function alRecibirResultado(datos) {
   fase.value = 'resultado';
   clearInterval(intervalo);
+  clearTimeout(temporizadorResultado);
 
   if (datos.eliminado === null) {
     resultado.value = 'Nadie ha sido eliminado.';
@@ -65,6 +72,12 @@ function alRecibirResultado(datos) {
   } else {
     resultado.value = datos.eliminado.nom + ' ha sido eliminado.';
   }
+
+  temporizadorResultado = setTimeout(() => {
+    resultado.value = null;
+    fase.value = 'noche';
+    temporizadorResultado = null;
+  }, 5000);
 }
 
 function votar() {
@@ -87,13 +100,14 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   clearInterval(intervalo);
+  clearTimeout(temporizadorResultado);
   socket.off('votacion:fase', alRecibirFase);
   socket.off('votacion:resultado', alRecibirResultado);
 });
 </script>
 
 <template>
-  <!-- Aviso pequeño de 5 segundos -->
+  <!-- Aviso pequeño de 10 segundos -->
   <div v-if="fase === 'aviso'" class="aviso-plaza">
     Serás redirigido a la plaza en <strong>{{ segundos }}</strong>
   </div>

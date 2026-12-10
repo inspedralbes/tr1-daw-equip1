@@ -1,0 +1,304 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { registrarPueblo } = require('../sockets/pueblo')
+const { registrarVotacion } = require('../sockets/votacion')
+const estado = require('../state/jugadores')
+
+class FakeSocket {
+  constructor(id, io) {
+    this.id = id
+    this.data = {}
+    this.handlers = new Map()
+    this.events = []
+    this.io = io
+    this.rooms = new Set()
+    io.sockets.sockets.set(id, this)
+  }
+
+  on(event, handler) {
+    const handlers = this.handlers.get(event) ?? []
+    handlers.push(handler)
+    this.handlers.set(event, handlers)
+  }
+
+  emit(event, ...args) {
+    this.events.push({ event, args })
+  }
+
+  trigger(event, ...args) {
+    for (const handler of this.handlers.get(event) ?? []) {
+      handler(...args)
+    }
+  }
+
+  join(room) {
+    this.rooms.add(room)
+  }
+
+  leave(room) {
+    this.rooms.delete(room)
+  }
+
+  to(room) {
+    return this.io.to(room)
+  }
+}
+
+class FakeIO {
+  constructor() {
+    this.sockets = { sockets: new Map() }
+    this.events = []
+    this.connectionHandlers = []
+  }
+
+  on(event, handler) {
+    if (event === 'connection') {
+      this.connectionHandlers.push(handler)
+    }
+  }
+
+  to(room) {
+    return {
+      emit: (event, ...args) => this.events.push({ room, event, args }),
+    }
+  }
+
+  connect(socket) {
+    for (const handler of this.connectionHandlers) {
+      handler(socket)
+    }
+  }
+}
+
+test('una votación que elimina al último lobo termina la partida y detiene sus fases', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
+
+  const io = new FakeIO()
+  let actualizarVotacion = () => false
+  registrarPueblo(io, (...args) => actualizarVotacion(...args))
+  actualizarVotacion = registrarVotacion(io)
+
+  const partidaId = `votacion-${Date.now()}`
+  const jugadores = Array.from({ length: 6 }, (_, indice) => {
+    const esLobo = indice === 0
+    const socket = new FakeSocket(`jugador-${indice}`, io)
+    socket.data = {
+      partidaId,
+      partidaEmpezada: true,
+      partidaMax: 6,
+      nom: `Jugador ${indice}`,
+      skin: `personaje${indice + 1}`,
+      rolPartida: esLobo ? 'lobo' : 'aldeano',
+      numeroDeLobo: esLobo ? 0 : -1,
+    }
+    io.connect(socket)
+    socket.trigger('player:join')
+    return socket
+  })
+
+  t.mock.timers.tick(50_001)
+  const aviso = io.events.find(({ event, args }) =>
+    event === 'votacion:fase' && args[0].fase === 'aviso',
+  )
+  assert.equal(aviso.args[0].segundos, 10)
+
+  estado.actualizarJugador(jugadores[0].id, {
+    x: 700,
+    y: 450,
+    dir: 'abajo',
+    andando: false,
+    forma: 'lobo',
+    durmiendo: false,
+  }, partidaId)
+  t.mock.timers.tick(10_001)
+  const debate = io.events.findLast(({ event, args }) =>
+    event === 'votacion:fase' && args[0].fase === 'debate',
+  )
+  assert.equal(debate.args[0].segundos, 40)
+  const posiciones = [
+    { x: 624, y: 414 },
+    { x: 586, y: 444 },
+    { x: 533, y: 444 },
+    { x: 495, y: 413 },
+    { x: 496, y: 370 },
+    { x: 534, y: 340 },
+  ]
+  const jugadoresEnPlaza = estado.listarJugadores(partidaId)
+  assert.deepEqual(
+    jugadoresEnPlaza.map(({ x, y }) => ({ x, y })),
+    posiciones,
+  )
+  assert.ok(jugadoresEnPlaza.every(({ forma }) => forma === 'aldeano'))
+  assert.equal(
+    io.events.filter(({ event }) => event === 'jugadorMovido').length,
+    jugadores.length,
+  )
+
+  jugadores[0].trigger('player:move', {
+    x: 20,
+    y: 30,
+    dir: 'izquierda',
+    andando: true,
+    forma: 'aldeano',
+    durmiendo: false,
+  })
+  assert.equal(estado.listarJugadores(partidaId)[0].posicionFija, true)
+  assert.deepEqual(
+    { x: estado.listarJugadores(partidaId)[0].x, y: estado.listarJugadores(partidaId)[0].y },
+    posiciones[0],
+  )
+
+  t.mock.timers.tick(40_001)
+  assert.ok(io.events.some(({ event, args }) =>
+    event === 'votacion:fase' &&
+    args[0].fase === 'votando' &&
+    args[0].segundos === 20,
+  ))
+  const lobo = jugadores[0]
+  for (const aldeano of jugadores.slice(1)) {
+    aldeano.trigger('votacion:votar', lobo.id)
+  }
+
+  t.mock.timers.tick(20_001)
+
+  const finales = io.events.filter(({ event }) => event === 'finDePartida')
+  assert.equal(finales.length, 1)
+  assert.equal(finales[0].args[0].ganador, 'aldeanos')
+  assert.ok(io.events.some(({ event, args }) =>
+    event === 'votacion:resultado' && args[0].eliminado.id === lobo.id,
+  ))
+
+  const fasesAntesDeAvanzar = io.events.filter(({ event }) => event === 'votacion:fase').length
+  t.mock.timers.tick(60_000)
+  assert.equal(
+    io.events.filter(({ event }) => event === 'votacion:fase').length,
+    fasesAntesDeAvanzar,
+  )
+
+  for (const jugador of jugadores) {
+    jugador.trigger('player:leave')
+  }
+})
+
+test('reenvía el debate al jugador que entra durante la fase y le asigna un sitio libre', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
+
+  const io = new FakeIO()
+  let actualizarVotacion = () => false
+  registrarPueblo(io, (...args) => actualizarVotacion(...args))
+  actualizarVotacion = registrarVotacion(io)
+
+  const partidaId = `debate-${Date.now()}`
+  const jugadores = Array.from({ length: 5 }, (_, indice) => {
+    const esLobo = indice === 0
+    const socket = new FakeSocket(`jugador-debate-${indice}`, io)
+    socket.data = {
+      partidaId,
+      partidaEmpezada: true,
+      partidaMax: 6,
+      nom: `Jugador ${indice}`,
+      skin: `personaje${indice + 1}`,
+      rolPartida: esLobo ? 'lobo' : 'aldeano',
+      numeroDeLobo: esLobo ? 0 : -1,
+    }
+    io.connect(socket)
+    socket.trigger('player:join')
+    return socket
+  })
+
+  t.mock.timers.tick(50_001)
+  t.mock.timers.tick(10_001)
+
+  const nuevoJugador = new FakeSocket('jugador-debate-nuevo', io)
+  nuevoJugador.data = {
+    partidaId,
+    partidaEmpezada: true,
+    partidaMax: 6,
+    nom: 'Jugador nuevo',
+    skin: 'personaje6',
+    rolPartida: 'aldeano',
+    numeroDeLobo: -1,
+  }
+  io.connect(nuevoJugador)
+  nuevoJugador.trigger('player:join')
+
+  const faseReenviada = nuevoJugador.events.find(({ event }) => event === 'votacion:fase')
+  assert.ok(faseReenviada)
+  assert.equal(faseReenviada.args[0].fase, 'debate')
+  assert.ok(faseReenviada.args[0].segundos > 0)
+  assert.deepEqual(faseReenviada.args[0].orden, [
+    ...jugadores.map((jugador) => jugador.id),
+    nuevoJugador.id,
+  ])
+  assert.deepEqual(
+    {
+      x: estado.listarJugadores(partidaId)[5].x,
+      y: estado.listarJugadores(partidaId)[5].y,
+    },
+    { x: 534, y: 340 },
+  )
+  assert.ok(io.events.some(({ event, args }) =>
+    event === 'votacion:fase' &&
+    args[0].fase === 'debate' &&
+    args[0].orden.includes(nuevoJugador.id),
+  ))
+
+  for (const jugador of [...jugadores, nuevoJugador]) {
+    jugador.trigger('player:leave')
+  }
+})
+
+test('mantiene los mismos límites de fase en las rondas posteriores', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
+
+  const io = new FakeIO()
+  let actualizarVotacion = () => false
+  registrarPueblo(io, (...args) => actualizarVotacion(...args))
+  actualizarVotacion = registrarVotacion(io)
+
+  const partidaId = `ronda-siguiente-${Date.now()}`
+  const jugadores = Array.from({ length: 6 }, (_, indice) => {
+    const esLobo = indice === 0
+    const socket = new FakeSocket(`jugador-ronda-${indice}`, io)
+    socket.data = {
+      partidaId,
+      partidaEmpezada: true,
+      partidaMax: 6,
+      nom: `Jugador ${indice}`,
+      skin: `personaje${indice + 1}`,
+      rolPartida: esLobo ? 'lobo' : 'aldeano',
+      numeroDeLobo: esLobo ? 0 : -1,
+    }
+    io.connect(socket)
+    socket.trigger('player:join')
+    return socket
+  })
+
+  t.mock.timers.tick(120_001)
+  t.mock.timers.tick(30_001)
+  t.mock.timers.tick(110_001)
+
+  const avisos = io.events.filter(({ event, args }) =>
+    event === 'votacion:fase' && args[0].fase === 'aviso',
+  )
+  assert.equal(avisos.length, 2)
+  assert.equal(avisos[1].args[0].segundos, 10)
+
+  t.mock.timers.tick(10_001)
+  const debates = io.events.filter(({ event, args }) =>
+    event === 'votacion:fase' && args[0].fase === 'debate',
+  )
+  assert.equal(debates.length, 2)
+  assert.equal(debates[1].args[0].segundos, 40)
+
+  t.mock.timers.tick(40_001)
+  const votaciones = io.events.filter(({ event, args }) =>
+    event === 'votacion:fase' && args[0].fase === 'votando',
+  )
+  assert.equal(votaciones.length, 2)
+  assert.equal(votaciones[1].args[0].segundos, 20)
+
+  for (const jugador of jugadores) {
+    jugador.trigger('player:leave')
+  }
+})

@@ -1,27 +1,28 @@
-// Votación del pueblo. Todo el reloj lo lleva el servidor para que todos vean lo mismo.
-//
-// Un día entero se reparte así:
-//   dia     -> no pasa nada (el primer día dura 55 s y los siguientes 115 s)
-//   aviso   -> "Serás redirigido a la plaza", 5 s
-//   debate  -> todos teletransportados a la plaza, quietos
-//   votando -> se abre el desplegable para votar
-//   resultado -> el más votado muere (mismo evento 'amanecer' que usan los lobos)
-//   (debate + votando + resultado = 60 s, el último minuto del día)
-//   noche   -> 30 s de espera, aquí no se hace nada (la noche ya está programada aparte)
-//
-// Resumen: primer día = 55 + 5 + 60 = 2 min. Los demás días = 115 + 5 + 60 = 3 min.
+// Las fases de votación se sincronizan con el reloj de pueblo.js.
+// Aviso: a 1:10 del final del día; plaza: a 1:00; votación: a 0:20.
 const estado = require('../state/jugadores');
+const { comprobarFinDePartida } = require('./pueblo');
 
-// Duraciones en segundos
-const SEGUNDOS_ESPERA_PRIMER_DIA = 55;
-const SEGUNDOS_ESPERA_DIA = 115;
-const SEGUNDOS_AVISO = 5;
-const SEGUNDOS_DEBATE = 35;
+const SEGUNDOS_AVISO_EMPIEZA = 70;
+const SEGUNDOS_DEBATE_EMPIEZA = 60;
+const SEGUNDOS_VOTO_EMPIEZA = 20;
+const SEGUNDOS_AVISO = 10;
+const SEGUNDOS_DEBATE = 40;
 const SEGUNDOS_VOTO = 20;
-const SEGUNDOS_RESULTADO = 5;
-const SEGUNDOS_NOCHE = 30;
 
-// Una entrada por partida: { votos, fase, esElPrimerDia, temporizador }
+const CENTRO_PLAZA = { x: 560, y: 392 };
+const PUNTOS_PLAZA = [
+  { x: 624, y: 414 },
+  { x: 586, y: 444 },
+  { x: 533, y: 444 },
+  { x: 495, y: 413 },
+  { x: 496, y: 370 },
+  { x: 534, y: 340 },
+  { x: 587, y: 340 },
+  { x: 625, y: 371 },
+];
+
+// Una entrada por partida: { votos, fase, dia, segundosDia, ordenDebate }
 const votaciones = new Map();
 
 function registrarVotacion(io) {
@@ -35,12 +36,33 @@ function registrarVotacion(io) {
 
       if (!votaciones.has(partidaId)) {
         votaciones.set(partidaId, {
-          votos: new Map(),      // id del que vota -> id del votado
+          votos: new Map(), // id del que vota -> id del votado
           fase: 'dia',
-          esElPrimerDia: true,
-          temporizador: null,
+          dia: null,
+          segundosDia: null,
+          ordenDebate: [],
         });
-        empezarDia(io, partidaId);
+      } else {
+        const votacion = votaciones.get(partidaId);
+        if (votacion.fase === 'aviso') {
+          socket.emit('votacion:fase', {
+            fase: 'aviso',
+            segundos: Math.max(0, votacion.segundosDia - SEGUNDOS_DEBATE_EMPIEZA),
+          });
+        } else if (votacion.fase === 'debate') {
+          const orden = actualizarOrdenDebate(votacion, partidaId);
+          const segundos = Math.max(0, votacion.segundosDia - SEGUNDOS_VOTO_EMPIEZA);
+          teletransportarJugadores(io, partidaId, orden);
+          socket.emit('votacion:fase', { fase: 'debate', segundos, orden });
+          socket.to(partidaId).emit('votacion:fase', { fase: 'debate', segundos, orden });
+        } else if (votacion.fase === 'votando') {
+          const candidatos = listarVivos(partidaId).map((j) => ({ id: j.id, nom: j.nom }));
+          socket.emit('votacion:fase', {
+            fase: 'votando',
+            segundos: votacion.segundosDia,
+            candidatos,
+          });
+        }
       }
     });
 
@@ -65,8 +87,6 @@ function registrarVotacion(io) {
     const alSalir = () => {
       if (partidaId === null) return;
       if (estado.contarJugadores(partidaId) === 0) {
-        const votacion = votaciones.get(partidaId);
-        if (votacion) clearTimeout(votacion.temporizador);
         votaciones.delete(partidaId);
       }
       partidaId = null;
@@ -74,6 +94,8 @@ function registrarVotacion(io) {
     socket.on('player:leave', alSalir);
     socket.on('disconnect', alSalir);
   });
+
+  return (partidaId, tiempo) => actualizarFase(io, partidaId, tiempo);
 }
 
 // Jugadores de la partida que no están muertos
@@ -81,37 +103,103 @@ function listarVivos(partidaId) {
   return estado.listarJugadores(partidaId).filter((j) => !j.muerto);
 }
 
-// Cambia de fase: avisa a todos y programa la siguiente
-function cambiarFase(io, partidaId, fase, segundos, extra, siguiente) {
-  const votacion = votaciones.get(partidaId);
-  if (!votacion) return;
+function actualizarOrdenDebate(votacion, partidaId) {
+  const idsVivos = listarVivos(partidaId).map((jugador) => jugador.id);
+  const vivos = new Set(idsVivos);
+  const orden = [...votacion.ordenDebate];
+  const asignados = new Set(orden.filter((id) => vivos.has(id)));
 
-  votacion.fase = fase;
-  io.to(partidaId).emit('votacion:fase', { fase, segundos, ...extra });
-  votacion.temporizador = setTimeout(() => siguiente(io, partidaId), segundos * 1000);
-}
+  for (let indice = 0; indice < orden.length; indice += 1) {
+    if (vivos.has(orden[indice])) continue;
 
-function empezarDia(io, partidaId) {
-  const votacion = votaciones.get(partidaId);
-  if (!votacion) return;
+    const nuevoId = idsVivos.find((id) => !asignados.has(id));
+    if (nuevoId === undefined) continue;
 
-  // El primer día dura menos que los demás
-  let segundos = SEGUNDOS_ESPERA_DIA;
-  if (votacion.esElPrimerDia) {
-    segundos = SEGUNDOS_ESPERA_PRIMER_DIA;
-    votacion.esElPrimerDia = false;
+    orden[indice] = nuevoId;
+    asignados.add(nuevoId);
   }
-  cambiarFase(io, partidaId, 'dia', segundos, {}, avisarPlaza);
+
+  for (const id of idsVivos) {
+    if (!asignados.has(id)) {
+      orden.push(id);
+      asignados.add(id);
+    }
+  }
+
+  votacion.ordenDebate = orden;
+  return orden;
 }
 
-function avisarPlaza(io, partidaId) {
-  cambiarFase(io, partidaId, 'aviso', SEGUNDOS_AVISO, {}, irAPlaza);
+// Cambia la fase de votación sin crear otro reloj.
+function cambiarFase(io, partidaId, fase, segundos, extra = {}) {
+  const votacion = votaciones.get(partidaId);
+  if (!votacion) return;
+
+  if (fase === 'dia' || fase === 'noche') {
+    estado.liberarPosicionesFijas(partidaId);
+  }
+  votacion.fase = fase;
+  if (fase === 'debate') {
+    votacion.ordenDebate = [...extra.orden];
+  }
+  io.to(partidaId).emit('votacion:fase', { fase, segundos, ...extra });
 }
 
-function irAPlaza(io, partidaId) {
-  // "orden" son los ids de los vivos: el primero va al sitio 0, el segundo al 1...
-  const orden = listarVivos(partidaId).map((j) => j.id);
-  cambiarFase(io, partidaId, 'debate', SEGUNDOS_DEBATE, { orden }, abrirVotacion);
+function teletransportarJugadores(io, partidaId, orden) {
+  orden.forEach((id, indice) => {
+    const punto = PUNTOS_PLAZA[indice];
+    if (!punto) return;
+
+    const dx = CENTRO_PLAZA.x - punto.x;
+    const dy = CENTRO_PLAZA.y - punto.y;
+    const dir = Math.abs(dx) > Math.abs(dy)
+      ? (dx > 0 ? 'derecha' : 'izquierda')
+      : (dy > 0 ? 'abajo' : 'arriba');
+    const jugador = estado.fijarPosicionJugador(id, partidaId, {
+      x: punto.x,
+      y: punto.y,
+      dir,
+    });
+
+    if (jugador) {
+      io.to(partidaId).emit('jugadorMovido', jugador);
+    }
+  });
+}
+
+function actualizarFase(io, partidaId, tiempo) {
+  const votacion = votaciones.get(partidaId);
+  if (!votacion) return false;
+
+  if (tiempo.esDeNoche) {
+    votacion.segundosDia = null;
+    if (votacion.fase !== 'noche') {
+      cambiarFase(io, partidaId, 'noche', tiempo.segundos);
+    }
+    return false;
+  }
+
+  votacion.segundosDia = tiempo.segundos;
+  if (votacion.dia !== tiempo.dia) {
+    votacion.dia = tiempo.dia;
+    votacion.votos.clear();
+    votacion.ordenDebate = [];
+    cambiarFase(io, partidaId, 'dia', tiempo.segundos);
+  }
+
+  if (tiempo.segundos === SEGUNDOS_AVISO_EMPIEZA) {
+    cambiarFase(io, partidaId, 'aviso', SEGUNDOS_AVISO);
+  } else if (tiempo.segundos === SEGUNDOS_DEBATE_EMPIEZA) {
+    const orden = actualizarOrdenDebate(votacion, partidaId);
+    teletransportarJugadores(io, partidaId, orden);
+    cambiarFase(io, partidaId, 'debate', SEGUNDOS_DEBATE, { orden });
+  } else if (tiempo.segundos === SEGUNDOS_VOTO_EMPIEZA) {
+    abrirVotacion(io, partidaId);
+  } else if (tiempo.segundos === 0) {
+    return contarVotos(io, partidaId);
+  }
+
+  return false;
 }
 
 function abrirVotacion(io, partidaId) {
@@ -120,12 +208,12 @@ function abrirVotacion(io, partidaId) {
 
   votacion.votos.clear();
   const candidatos = listarVivos(partidaId).map((j) => ({ id: j.id, nom: j.nom }));
-  cambiarFase(io, partidaId, 'votando', SEGUNDOS_VOTO, { candidatos }, contarVotos);
+  cambiarFase(io, partidaId, 'votando', SEGUNDOS_VOTO, { candidatos });
 }
 
 function contarVotos(io, partidaId) {
   const votacion = votaciones.get(partidaId);
-  if (!votacion) return;
+  if (!votacion || votacion.fase !== 'votando') return false;
 
   // Cuántos votos tiene cada jugador. Las abstenciones (null) no cuentan para nadie.
   const cuenta = new Map();
@@ -165,12 +253,11 @@ function contarVotos(io, partidaId) {
 
   votacion.fase = 'resultado';
   io.to(partidaId).emit('votacion:resultado', { eliminado });
-  votacion.temporizador = setTimeout(() => empezarNoche(io, partidaId), SEGUNDOS_RESULTADO * 1000);
-}
-
-// La noche ya está programada aparte: aquí solo se espera 30 s y vuelve el día
-function empezarNoche(io, partidaId) {
-  cambiarFase(io, partidaId, 'noche', SEGUNDOS_NOCHE, {}, empezarDia);
+  const partidaTerminada = eliminado !== null && comprobarFinDePartida(io, partidaId);
+  if (partidaTerminada) {
+    votaciones.delete(partidaId);
+  }
+  return partidaTerminada;
 }
 
 module.exports = { registrarVotacion };
