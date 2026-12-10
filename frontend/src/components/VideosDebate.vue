@@ -3,6 +3,8 @@
   Recibe mi cámara y las de los demás y las pone en <video>.
 -->
 <script setup>
+import { computed } from 'vue';
+
 const props = defineProps({
   videoLocal: { type: Object, default: null },
   videosRemotos: { type: Object, default: () => ({}) },
@@ -20,10 +22,15 @@ function ponerStream(elemento, stream) {
 function estaVivo(id) {
   return props.jugadores[id]?.muerto !== true;
 }
+
+const hayMuchasCamaras = computed(() => {
+  const remotasVivas = Object.keys(props.videosRemotos).filter(estaVivo).length;
+  return remotasVivas + (props.videoLocal ? 1 : 0) > 4;
+});
 </script>
 
 <template>
-  <div class="videos-debate">
+  <div class="videos-debate" :class="{ 'muchas-camaras': hayMuchasCamaras }">
     <div v-if="videoLocal" class="video-caja">
       <video :ref="(el) => ponerStream(el, videoLocal)" autoplay muted playsinline></video>
       <span>Tú</span>
@@ -46,6 +53,15 @@ function estaVivo(id) {
   flex-direction: column;
   gap: 6px;
   z-index: 20;
+}
+.videos-debate.muchas-camaras {
+  left: 10px;
+  right: 10px;
+  display: grid;
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: 160px;
+  justify-content: space-between;
 }
 .video-caja {
   position: relative;

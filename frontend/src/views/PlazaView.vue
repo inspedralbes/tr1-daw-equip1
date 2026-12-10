@@ -69,6 +69,7 @@ const {
   jugadoresRemotos,
   esDeNoche,
   (casa) => lienzo.value?.posicionInicialDeCasa(casa) ?? null,
+  estoyMuerto,
 );
 if (import.meta.env.DEV) {
   window.diagnostico = diagnostico;

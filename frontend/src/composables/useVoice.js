@@ -1,6 +1,6 @@
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { socket } from '@/socket';
-import { calcularGananciaVoz } from '@/game/voz.js';
+import { calcularGananciaVoz, puedeTransmitirVoz } from '@/game/voz.js';
 
 const MSG_AUTOPLAY_BLOQUEADO = 'El navegador bloqueó la reproducción de audio. Interactúa con el juego para oír a los demás.';
 const INTERVALO_GANANCIAS_MS = 150;
@@ -20,7 +20,13 @@ function describirError(error) {
     return error?.message || 'No se ha podido iniciar la voz.';
 }
 
-export function useVoice(miId, jugadoresRemotos, esDeNoche, posicionInicialDeCasa = null) {
+export function useVoice(
+    miId,
+    jugadoresRemotos,
+    esDeNoche,
+    posicionInicialDeCasa = null,
+    estoyMuerto = ref(false),
+) {
     const microfonoActivo = ref(false);
     const activando = ref(false);
     const errorVoz = ref('');
@@ -123,9 +129,35 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche, posicionInicialDeCas
         return calcularGananciaVoz(distancia);
     }
 
+    function reemplazarPistaAudio(par) {
+        if (!par.transceptor) return Promise.resolve();
+        const jugadorRemoto = jugadoresRemotos.value[par.id];
+        const pista = streamLocal?.getAudioTracks()[0] ?? null;
+        const pistaPermitida = jugadorRemoto && puedeTransmitirVoz(
+            estoyMuerto.value,
+            jugadorRemoto.muerto === true,
+        ) ? pista : null;
+        if (par.transceptor.sender.track === pistaPermitida) return Promise.resolve();
+        return par.transceptor.sender.replaceTrack(pistaPermitida);
+    }
+
+    function actualizarPistasAudio() {
+        for (const par of pares.values()) {
+            par.trackLista = reemplazarPistaAudio(par);
+            void par.trackLista.catch((error) => {
+                errorVoz.value = describirError(error);
+            });
+        }
+    }
+
     function actualizarGanancias() {
         for (const [id, par] of pares) {
             if (par.audio) {
+                const jugadorRemoto = jugadoresRemotos.value[id];
+                par.audio.muted = !jugadorRemoto || !puedeTransmitirVoz(
+                    jugadorRemoto.muerto === true,
+                    estoyMuerto.value,
+                );
                 const ganancia = calcularGanancia(id);
                 if (par.audio.volume !== ganancia) {
                     par.audio.volume = ganancia;
@@ -271,9 +303,7 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche, posicionInicialDeCas
             actualizarConexiones();
         };
 
-        par.trackLista = streamLocal && transceptor
-            ? transceptor.sender.replaceTrack(streamLocal.getAudioTracks()[0] ?? null)
-            : Promise.resolve();
+        par.trackLista = reemplazarPistaAudio(par);
 
         par.trackVideoLista = streamVideo && transceptorVideo
             ? transceptorVideo.sender.replaceTrack(streamVideo.getVideoTracks()[0] ?? null)
@@ -375,7 +405,7 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche, posicionInicialDeCas
             }
             par.transceptor.direction = 'sendrecv';
             par.transceptorVideo.direction = 'sendrecv';
-            par.trackLista = par.transceptor.sender.replaceTrack(streamLocal?.getAudioTracks()[0] ?? null);
+            par.trackLista = reemplazarPistaAudio(par);
             par.trackVideoLista = par.transceptorVideo.sender.replaceTrack(streamVideo?.getVideoTracks()[0] ?? null);
             await aplicarCandidatosPendientes(par);
             await par.trackLista;
@@ -459,16 +489,17 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche, posicionInicialDeCas
                     errorVoz.value = describirError(error);
                 });
         }
+        actualizarPistasAudio();
         actualizarGanancias();
         actualizarConexiones();
         actualizarVocesRecibidas();
     }
 
     async function encenderCamara() {
-        if (streamVideo) return;
+        if (streamVideo || estoyMuerto.value) return;
         try {
             const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-            if (terminado || !videoVisible.value) {
+            if (terminado || !videoVisible.value || estoyMuerto.value) {
                 stream.getTracks().forEach((pista) => pista.stop());
                 return;
             }
@@ -541,10 +572,8 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche, posicionInicialDeCas
             }
 
             actualizarSilencioNoche();
-            const pistaLocal = streamLocal.getAudioTracks()[0] ?? null;
             await Promise.all([...pares.values()].map((par) => {
-                if (!par.transceptor) return Promise.resolve();
-                par.trackLista = par.transceptor.sender.replaceTrack(pistaLocal);
+                par.trackLista = reemplazarPistaAudio(par);
                 return par.trackLista;
             }));
             if (terminado) return;
@@ -646,6 +675,11 @@ export function useVoice(miId, jugadoresRemotos, esDeNoche, posicionInicialDeCas
     intervaloGanancias = setInterval(actualizarGanancias, INTERVALO_GANANCIAS_MS);
 
     watch([miId, jugadoresRemotos], sincronizarJugadores, { immediate: true });
+    watch(estoyMuerto, (muerto) => {
+        actualizarPistasAudio();
+        actualizarGanancias();
+        if (muerto) apagarCamara();
+    });
     watch(esDeNoche, actualizarSilencioNoche, { immediate: true });
     watch(miId, (id) => {
         if (id) void activarVoz();
