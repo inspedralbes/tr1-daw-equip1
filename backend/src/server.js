@@ -51,3 +51,26 @@ actualizarVotacion = registrarVotacion(io)
 server.listen(port, () => {
   console.log(`Servidor escoltant a http://localhost:${port}`)
 });
+
+const { loginTester, validarToken } = require("./auth")
+
+// Antes de io.on("connection", ...)
+io.use((socket, next) => {
+    const usuarioTester = validarToken(socket.handshake.auth?.token)
+    socket.data.modo = usuarioTester ? "tester" : "normal"
+    socket.data.usuarioTester = usuarioTester
+    next()
+})
+
+io.on("connection", (socket) => {
+    console.log("Jugador conectado:", socket.id, socket.data.modo)
+    socket.join(`lobby:${socket.data.modo}`)
+
+    socket.on("auth:tester", (datos, cb) => {
+        if (typeof cb !== "function") return
+        const token = loginTester(datos?.usuario, datos?.contrasena)
+        cb(token ? { token } : { error: "Usuari o contrasenya incorrectes" })
+    })
+
+    registrarPartidas(socket, io)
+})

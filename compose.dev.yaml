@@ -4,6 +4,8 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     environment:
+      TESTERS: ${TESTERS:-}
+      TESTER_SECRET: ${TESTER_SECRET:-}
       NODE_ENV: development
       PORT: ${BACKEND_PORT:-3000}
       TURN_SHARED_SECRET: ${TURN_SHARED_SECRET:-}
