@@ -34,8 +34,10 @@ function entrar() {
   }
 
   error.value = ''
-  // Si antes era tester, deja de serlo: se borra el token y el socket vuelve a ser normal
-  if (store.esTester) {
+  // Si antes era tester, deja de serlo: se borra el token y el socket vuelve a ser normal.
+  // Se mira el token del socket (no solo el del store) porque "Cambiar nombre" borra el
+  // del store, pero el socket sigue conectado como tester hasta que se reconecta.
+  if (store.esTester || socket.auth?.token) {
     store.limpiarNom()
     reconectarConToken('')
   }

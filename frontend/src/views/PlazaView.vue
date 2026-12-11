@@ -409,6 +409,12 @@ onBeforeUnmount(() => {
         <p v-if="errorCamara" class="error-camara" role="alert">{{ errorCamara }}</p>
     <ChatPanel :estoy-muerto="estoyMuerto" @enviar="enviarMensaje" />
 
+    <!-- Aviso de modo tester y sus teclas (solo para quien ha entrado como tester) -->
+    <p v-if="usuario.esTester" class="badge-tester" :class="{ 'con-panel': panelAbierto }">
+      <strong>MODE TESTER</strong>
+      <span>N: fase · M: morir</span>
+    </p>
+
     <!-- Botón para abrir y cerrar el panel -->
     <button type="button" class="boton-panel" :class="{ 'con-panel': panelAbierto }" @click="abrirOCerrarPanel">
       <span v-if="panelAbierto">Cerrar ▶</span>
@@ -860,6 +866,42 @@ onBeforeUnmount(() => {
 }
 
 /* Botón pegado al borde derecho. Cuando el panel está abierto se mueve a su izquierda. */
+/* Abajo a la derecha: la única esquina libre del HUD */
+.badge-tester {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 3px solid #1b213b;
+  background: #bf2a23;
+  box-shadow: 0 3px 0 #1b213b;
+  color: #f7f5ec;
+  pointer-events: none; /* no tapa clics del juego */
+  transition: right 0.3s;
+}
+
+.badge-tester strong {
+  font-family: 'Press Start 2P', 'Courier New', monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
+}
+
+.badge-tester span {
+  font-family: 'Pixelify Sans', 'Courier New', monospace;
+  font-size: 13px;
+}
+
+/* Con el panel de la partida abierto (300px) se aparta, como el botón del panel */
+.badge-tester.con-panel {
+  right: 312px;
+}
+
 .boton-panel {
   position: absolute;
   top: 16px;
