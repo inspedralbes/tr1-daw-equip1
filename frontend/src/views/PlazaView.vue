@@ -328,6 +328,7 @@ function alCerrarDialogo() {
 // perquè les tecles WASD tornin a moure el personatge.
 function soltarFoco(event) {
   if (event.target.closest(".xat")) return;
+  if (!event.target.closest(".lienzo")) return;
   document.activeElement?.blur();
 }
 
@@ -406,7 +407,7 @@ onBeforeUnmount(() => {
     />
         <p v-if="errorVoz" class="error-voz" role="alert">{{ errorVoz }}</p>
         <p v-if="errorCamara" class="error-camara" role="alert">{{ errorCamara }}</p>
-    <ChatPanel @enviar="enviarMensaje" />
+    <ChatPanel :estoy-muerto="estoyMuerto" @enviar="enviarMensaje" />
 
     <!-- Botón para abrir y cerrar el panel -->
     <button type="button" class="boton-panel" :class="{ 'con-panel': panelAbierto }" @click="abrirOCerrarPanel">

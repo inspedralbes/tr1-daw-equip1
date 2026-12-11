@@ -197,6 +197,7 @@ function cambiarDeMomento(io, partidaId, noche, actualizarVotacion) {
     if (victima !== null) {
       victima.muerto = true;
       muerto = { id: victima.id, nom: victima.nom };
+      emitirMensajeSistema(io, partidaId, `${victima.nom} ha muerto esta noche`);
     }
   }
   noche.borrarVotos();
@@ -254,6 +255,10 @@ function pararReloj(partidaId) {
   }
 }
 
+function emitirMensajeSistema(io, partidaId, text) {
+  io.to(partidaId).emit('chat:mensaje', { tipo: 'sistema', text });
+}
+
 function describirSenalValida(descripcion, tipo) {
   return (
     descripcion !== null &&
@@ -307,8 +312,11 @@ function registrarPueblo(
       if (!jugador) return;
 
       const idPartida = partidaId;
+      const nombre = jugador.nom;
       estado.quitarJugador(socket.id, idPartida);
       noche.quitarJugador(socket.id);
+      socket.leave(idPartida);
+      emitirMensajeSistema(io, idPartida, `${nombre} ha abandonado la partida`);
       io.to(idPartida).emit('jugadorSale', socket.id);
       jugador = null;
 
@@ -376,6 +384,7 @@ function registrarPueblo(
         miPersonaje: jugador.personaje,
         jugadores: estado.listarJugadores(partidaId),
         esDeNoche: noche.obtenerEsDeNoche(),
+        estoyMuerto: jugador.muerto === true,
       });
 
       // La cuenta atrás empieza con el primer jugador. Al que entra se le envía ya el tiempo.
@@ -488,10 +497,11 @@ function registrarPueblo(
 
     // Tecla M: me muero sin esperar a los lobos (para hacer pruebas)
     socket.on('prueba:morir', () => {
-      if (!jugador) return;
+      if (!jugador || jugador.muerto) return;
       jugador.muerto = true;
       // Los demás reciben mis datos con muerto = true y dejan de verme
       socket.to(partidaId).emit('jugadorMovido', jugador);
+      emitirMensajeSistema(io, partidaId, `${jugador.nom} ha muerto`);
       comprobarFinDePartida(io, partidaId);
     });
 
@@ -523,7 +533,16 @@ function registrarPueblo(
       const missatge = text.trim().slice(0, 200);
       if (!missatge) return;
 
-      io.to(partidaId).emit('chat:mensaje', { nom: jugador.nom, text: missatge });
+      const estaMuerto = jugador.muerto === true;
+      const canal = estaMuerto ? 'muertos' : 'vivos';
+      for (const destinatario of estado.listarJugadores(partidaId)) {
+        if ((destinatario.muerto === true) !== estaMuerto) continue;
+        io.to(destinatario.id).emit('chat:mensaje', {
+          canal,
+          nom: jugador.nom,
+          text: missatge,
+        });
+      }
     });
 
     socket.on('player:leave', quitarJugador);

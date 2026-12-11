@@ -173,6 +173,12 @@ test('una votación que elimina al último lobo termina la partida y detiene sus
   assert.ok(io.events.some(({ event, args }) =>
     event === 'votacion:resultado' && args[0].eliminado.id === lobo.id,
   ))
+  assert.ok(io.events.some(({ room, event, args }) =>
+    room === partidaId &&
+    event === 'chat:mensaje' &&
+    args[0].tipo === 'sistema' &&
+    args[0].text === 'Jugador 0 ha sido expulsado por votación',
+  ))
 
   const fasesAntesDeAvanzar = io.events.filter(({ event }) => event === 'votacion:fase').length
   t.mock.timers.tick(60_000)
@@ -360,6 +366,69 @@ test('mantiene los mismos límites de fase en las rondas posteriores', (t) => {
   assert.equal(votaciones[1].args[0].segundos, 20)
 
   for (const jugador of jugadores) {
+    jugador.trigger('player:leave')
+  }
+})
+
+test('el chat separa vivos y muertos y anuncia eliminaciones y salidas', (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] })
+
+  const io = new FakeIO()
+  registrarPueblo(io)
+  registrarVotacion(io)
+
+  const partidaId = `chat-${Date.now()}`
+  const jugadores = Array.from({ length: 6 }, (_, indice) => {
+    const esLobo = indice < 2
+    const socket = new FakeSocket(`chat-jugador-${indice}`, io)
+    socket.data = {
+      partidaId,
+      partidaEmpezada: true,
+      partidaMax: 6,
+      nom: `Jugador ${indice}`,
+      skin: `personaje${indice + 1}`,
+      rolPartida: esLobo ? 'lobo' : 'aldeano',
+      numeroDeLobo: esLobo ? indice : -1,
+    }
+    io.connect(socket)
+    socket.trigger('player:join')
+    return socket
+  })
+
+  jugadores[0].trigger('chat:enviar', 'mensaje para vivos')
+  const mensajeVivos = io.events.filter(({ event, args }) =>
+    event === 'chat:mensaje' && args[0].text === 'mensaje para vivos',
+  )
+  assert.deepEqual(
+    mensajeVivos.map(({ room }) => room).sort(),
+    jugadores.map(({ id }) => id).sort(),
+  )
+  assert.ok(mensajeVivos.every(({ args }) => args[0].canal === 'vivos'))
+
+  jugadores[2].trigger('prueba:morir')
+  assert.ok(io.events.some(({ room, event, args }) =>
+    room === partidaId &&
+    event === 'chat:mensaje' &&
+    args[0].tipo === 'sistema' &&
+    args[0].text === 'Jugador 2 ha muerto',
+  ))
+
+  jugadores[2].trigger('chat:enviar', 'mensaje para muertos')
+  const mensajeMuertos = io.events.filter(({ event, args }) =>
+    event === 'chat:mensaje' && args[0].text === 'mensaje para muertos',
+  )
+  assert.deepEqual(mensajeMuertos.map(({ room }) => room), [jugadores[2].id])
+  assert.equal(mensajeMuertos[0].args[0].canal, 'muertos')
+
+  jugadores[5].trigger('player:leave')
+  assert.ok(io.events.some(({ room, event, args }) =>
+    room === partidaId &&
+    event === 'chat:mensaje' &&
+    args[0].tipo === 'sistema' &&
+    args[0].text === 'Jugador 5 ha abandonado la partida',
+  ))
+
+  for (const jugador of jugadores.slice(0, 5)) {
     jugador.trigger('player:leave')
   }
 })

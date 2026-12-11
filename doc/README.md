@@ -33,7 +33,7 @@ al detall de les regles del lobby, consulta el [README del backend](../backend/R
 | Esdeveniment | Direcció | Dades | Descripció |
 |---|---|---|---|
 | `player:join` | client → servidor | — | Entra al mapa després d'haver començat la partida. |
-| `bienvenida` | servidor → jugador | `{ miId, miCasa, miPersonaje, jugadores, esDeNoche }` | Estat inicial i jugadors de la sala. |
+| `bienvenida` | servidor → jugador | `{ miId, miCasa, miPersonaje, jugadores, esDeNoche, estoyMuerto }` | Estat inicial, estat de mort i jugadors de la sala. |
 | `jugadorNuevo` | servidor → resta de la sala | Dades del jugador | Un jugador ha entrat al mapa. |
 | `player:move` | client → servidor | `{ x, y, dir, andando, forma, durmiendo }` | Actualitza la posició i l'estat visual. |
 | `jugadorMovido` | servidor → sala | Dades del jugador | Comunica un moviment o canvi d'estat. |
@@ -75,7 +75,7 @@ sala qui pot consultar-la.
 | Esdeveniment | Direcció | Dades | Descripció |
 |---|---|---|---|
 | `chat:enviar` | client → servidor | Text | Envia un missatge de xat de fins a 200 caràcters. |
-| `chat:mensaje` | servidor → sala | `{ nom, text }` | Distribueix el missatge als jugadors. |
+| `chat:mensaje` | servidor → jugadors | `{ canal, nom, text }` o `{ tipo: 'sistema', text }` | Els missatges del canal `vivos` només s'envien als vius; els del canal `muertos`, només als morts. Els avisos de sistema (eliminació o sortida) arriben a tota la partida. |
 | `voice:ice-servers` | client → servidor | Callback | Demana la configuració ICE de la partida activa. |
 | `voice:offer` | client → servidor → jugador | `{ to, description }` | Reenvia una oferta WebRTC al destinatari. |
 | `voice:answer` | client → servidor → jugador | `{ to, description }` | Reenvia la resposta WebRTC al destinatari. |

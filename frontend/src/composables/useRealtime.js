@@ -59,6 +59,7 @@ export function useRealtime() {
       miCasa.value = datos.miCasa;
       miPersonaje.value = datos.miPersonaje;
       esDeNoche.value = datos.esDeNoche;
+      estoyMuerto.value = datos.estoyMuerto === true;
 
       const otros = {};
       for (const jugador of datos.jugadores) {

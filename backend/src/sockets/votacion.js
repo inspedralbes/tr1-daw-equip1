@@ -250,6 +250,10 @@ function contarVotos(io, partidaId) {
       jugador.muerto = true;
       eliminado = { id: jugador.id, nom: jugador.nom };
       io.to(partidaId).emit('amanecer', { muerto: eliminado, porVotacion: true });
+      io.to(partidaId).emit('chat:mensaje', {
+        tipo: 'sistema',
+        text: `${jugador.nom} ha sido expulsado por votación`,
+      });
     }
   }
 
