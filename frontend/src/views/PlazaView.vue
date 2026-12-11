@@ -463,16 +463,6 @@ onBeforeUnmount(() => {
         </p>
       </section>
 
-      <!-- Teclas de prueba: solo las ve quien ha entrado como tester -->
-      <section v-if="usuario.esTester">
-        <h2>Controles de tester</h2>
-        <p class="controles">
-          N: pasar ya a la siguiente fase<br />
-          M: morir y ser fantasma<br />
-          V: saltar a la votación
-        </p>
-      </section>
-
       <button type="button" class="boton-abandonar" @click="solicitarAbandono">
         Abandonar partida
       </button>
