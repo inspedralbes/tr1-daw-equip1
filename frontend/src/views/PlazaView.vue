@@ -412,7 +412,7 @@ onBeforeUnmount(() => {
     <!-- Aviso de modo tester y sus teclas (solo para quien ha entrado como tester) -->
     <p v-if="usuario.esTester" class="badge-tester" :class="{ 'con-panel': panelAbierto }">
       <strong>MODE TESTER</strong>
-      <span>N: fase · M: morir</span>
+      <span>N: fase · M: morir · V: votación</span>
     </p>
 
     <!-- Botón para abrir y cerrar el panel -->
@@ -459,9 +459,17 @@ onBeforeUnmount(() => {
           WASD / flechas: andar<br />
           E: usar el tablón o el pozo<br />
           E de noche, siendo lobo, junto a una cama: atacar<br />
-          N: pasar ya a la siguiente fase (para probar)<br />
-          M: morir y ser fantasma (para probar)<br />
           De noche: los lobos salen en la plaza y los aldeanos duermen
+        </p>
+      </section>
+
+      <!-- Teclas de prueba: solo las ve quien ha entrado como tester -->
+      <section v-if="usuario.esTester">
+        <h2>Controles de tester</h2>
+        <p class="controles">
+          N: pasar ya a la siguiente fase<br />
+          M: morir y ser fantasma<br />
+          V: saltar a la votación
         </p>
       </section>
 

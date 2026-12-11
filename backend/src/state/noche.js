@@ -106,6 +106,7 @@ function crearEstadoNoche() {
         numeroDeLobo: (id) => numerosDeLobo.get(id) ?? -1,
         cambiarMomento,
         restarSegundo,
+        ponerSegundos: (segundos) => { segundosRestantes = segundos; }, // tecla V de los testers
         obtenerTiempo,
         obtenerEsDeNoche: () => esDeNoche,
         obtenerLobos,

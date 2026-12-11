@@ -434,7 +434,7 @@ test('el chat separa vivos y muertos y anuncia eliminaciones y salidas', (t) => 
   }
 })
 
-test('un jugador normal no puede usar las teclas de tester (N y M)', () => {
+test('un jugador normal no puede usar las teclas de tester (N, M y V)', () => {
   const io = new FakeIO()
   registrarPueblo(io)
   registrarVotacion(io)
@@ -461,6 +461,7 @@ test('un jugador normal no puede usar las teclas de tester (N y M)', () => {
   const eventosAntes = io.events.length
   jugadores[2].trigger('prueba:morir')
   jugadores[2].trigger('noche:cambiar')
+  jugadores[2].trigger('prueba:votacion')
 
   assert.equal(io.events.length, eventosAntes)
   assert.ok(!io.events.some(({ event, args }) =>
@@ -468,4 +469,58 @@ test('un jugador normal no puede usar las teclas de tester (N y M)', () => {
   ))
 
   for (const jugador of jugadores) jugador.trigger('disconnect')
+})
+
+test('la tecla V salta al momento de la votación, de día y de noche', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
+
+  const io = new FakeIO()
+  let actualizarVotacion = () => false
+  registrarPueblo(io, (...args) => actualizarVotacion(...args))
+  actualizarVotacion = registrarVotacion(io)
+
+  const partidaId = `saltar-${Date.now()}`
+  const jugadores = Array.from({ length: 6 }, (_, indice) => {
+    const esLobo = indice < 2
+    const socket = new FakeSocket(`saltar-jugador-${indice}`, io)
+    socket.data = {
+      partidaId,
+      partidaEmpezada: true,
+      partidaMax: 6,
+      nom: `Jugador ${indice}`,
+      skin: `personaje${indice + 1}`,
+      rolPartida: esLobo ? 'lobo' : 'aldeano',
+      numeroDeLobo: esLobo ? indice : -1,
+      modo: 'tester',
+    }
+    io.connect(socket)
+    socket.trigger('player:join')
+    return socket
+  })
+  const tester = jugadores[2]
+  const avisos = () => io.events.filter(({ event, args }) =>
+    event === 'votacion:fase' && args[0].fase === 'aviso',
+  ).length
+
+  // De día: el reloj salta a 71 s y en el siguiente segundo empieza el aviso
+  tester.trigger('prueba:votacion')
+  assert.equal(io.events.findLast(({ event }) => event === 'tiempo').args[0].segundos, 71)
+  t.mock.timers.tick(1_001)
+  assert.equal(avisos(), 1)
+
+  // Si la votación ya ha empezado, pulsar V otra vez no hace nada
+  tester.trigger('prueba:votacion')
+  t.mock.timers.tick(1_001)
+  assert.equal(avisos(), 1)
+
+  // De noche: primero se hace de día y luego salta a la votación
+  tester.trigger('noche:cambiar') // cuenta los votos y pasa a la noche
+  tester.trigger('prueba:votacion')
+  const tiempo = io.events.findLast(({ event }) => event === 'tiempo').args[0]
+  assert.equal(tiempo.esDeNoche, false)
+  assert.equal(tiempo.segundos, 71)
+  t.mock.timers.tick(1_001)
+  assert.equal(avisos(), 2)
+
+  for (const jugador of jugadores) jugador.trigger('player:leave')
 })

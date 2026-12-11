@@ -1,7 +1,8 @@
 // Escena del pueblo. Crea las piezas del juego y controla a mi jugador.
 // Controles: WASD o flechas para andar, E para usar (o atacar siendo lobo),
-// N para pasar a la siguiente fase y M para morir (las dos últimas, para probar).
+// N para pasar a la siguiente fase, M para morir y V para saltar a la votación (solo testers).
 import * as Phaser from "phaser";
+import { socket } from "../socket.js";
 import {
     RUTA_ASSETS,
     CASAS,
@@ -146,7 +147,7 @@ export class PuebloScene extends Phaser.Scene {
 
         this.teclas = this.input.keyboard.addKeys(
             esTester
-                ? "W,A,S,D,UP,DOWN,LEFT,RIGHT,E,N,M"
+                ? "W,A,S,D,UP,DOWN,LEFT,RIGHT,E,N,M,V"
                 : "W,A,S,D,UP,DOWN,LEFT,RIGHT,E",
         );
 
@@ -170,6 +171,9 @@ export class PuebloScene extends Phaser.Scene {
                 this.game.events.emit(EVENTOS.PEDIR_MORIR);
             }
         });
+
+        // Tecla V: salta al momento de la votación
+        this.teclas.V.on("down", () => socket.emit("prueba:votacion"));
     }
 
     // Mensajes que llegan desde Vue

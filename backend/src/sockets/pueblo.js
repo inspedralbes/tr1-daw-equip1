@@ -507,6 +507,16 @@ function registrarPueblo(
       comprobarFinDePartida(io, partidaId);
     });
 
+    // Tecla V: salta a la votación. Pone el reloj del día a 71 s y en el siguiente segundo
+    // votacion.js empieza el aviso (a 70 s), luego el debate y la votación, como siempre.
+    socket.on('prueba:votacion', () => {
+      if (socket.data.modo !== 'tester' || !jugador || partidasTerminadas.has(partidaId)) return;
+      if (noche.obtenerEsDeNoche()) cambiarDeMomento(io, partidaId, noche, actualizarVotacion); // primero, de día
+      if (partidasTerminadas.has(partidaId) || noche.obtenerTiempo().segundos <= 71) return; // ya ha empezado
+      noche.ponerSegundos(71);
+      io.to(partidaId).emit('tiempo', noche.obtenerTiempo());
+    });
+
     // Un lobo vota a quién atacar esta noche: { victimaId } (null = se abstiene)
     socket.on('lobo:votar', (datos) => {
       if (!jugador) return;
