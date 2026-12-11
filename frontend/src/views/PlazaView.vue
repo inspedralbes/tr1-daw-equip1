@@ -460,6 +460,7 @@ onBeforeUnmount(() => {
       </section>
 
       <button type="button" class="boton-abandonar" @click="solicitarAbandono">
+      <img src="@/assets/icons/salir.svg" alt="" class="icona-pixel" />
         Abandonar partida
       </button>
     </aside>
@@ -936,6 +937,10 @@ onBeforeUnmount(() => {
   color: #fcebeb;
   cursor: pointer;
   font: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 .boton-abandonar:hover {
