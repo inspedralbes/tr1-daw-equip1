@@ -11,6 +11,12 @@ npm start
 
 En desenvolupament, executa `npm run dev`. El servidor escolta al port `3000` per defecte; es pot canviar amb la variable d'entorn `PORT`.
 
+En producció, defineix `CORS_ORIGIN` al `.env` amb els orígens del frontend
+separats per comes (per exemple, `https://thevillage.daw.inspedralbes.cat`).
+En desenvolupament amb Docker, configura `DEV_CORS_ORIGIN` al `.env`; el servidor
+accepta qualsevol origen només quan s'executa en mode de desenvolupament sense
+`CORS_ORIGIN`.
+
 ## Proves
 
 Executa `npm test` des de `backend/` per provar els esdeveniments de les partides

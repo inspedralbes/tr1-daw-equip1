@@ -30,6 +30,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: ${BACKEND_PORT:?Configure BACKEND_PORT in the root .env file}
+      CORS_ORIGIN: ${CORS_ORIGIN:?Configure CORS_ORIGIN in the root .env file}
       TURN_SHARED_SECRET: ${TURN_SHARED_SECRET:?Configure TURN_SHARED_SECRET in the root .env file}
       TURN_ICE_SERVERS: ${TURN_ICE_SERVERS:-[]}
     ports:
