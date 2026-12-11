@@ -51,6 +51,13 @@ class FakeIO {
   }
 }
 
+// Última lista de partidas enviada al lobby de un modo ("normal" o "tester")
+function ultimaLista(io, modo = 'normal') {
+  return io.events
+    .filter((event) => event.event === 'partidas:lista' && event.room === `lobby:${modo}`)
+    .at(-1)?.args[0]
+}
+
 function conectar(io, id) {
   const socket = new FakeSocket(id, io)
   registrarPartidas(socket, io)
@@ -111,7 +118,7 @@ test('eventos de partidas', async (t) => {
     const privada = crear(socket, { titulo: 'Privada', max: 8, tipo: 'privada', codigo: '1234' })
 
     assert.equal(privada.max, 8)
-    assert.deepEqual(io.events.at(-1).args[0], [])
+    assert.deepEqual(ultimaLista(io), [])
 
     const publica = crear(socket, {
       titulo: 'x'.repeat(35),
@@ -120,7 +127,7 @@ test('eventos de partidas', async (t) => {
     })
 
     assert.equal(publica.titulo.length, 30)
-    assert.deepEqual(io.events.at(-1).args[0], [
+    assert.deepEqual(ultimaLista(io), [
       {
         id: publica.id,
         titulo: publica.titulo,
@@ -142,17 +149,14 @@ test('eventos de partidas', async (t) => {
 
     marcarPartidaTerminada(io, terminada.id)
 
-    assert.deepEqual(io.events.at(-1), {
-      event: 'partidas:lista',
-      args: [[{
-        id: activa.id,
-        titulo: activa.titulo,
-        tipo: 'publica',
-        max: activa.max,
-        empezada: false,
-        jugadores: ['Jugador activo'],
-      }]],
-    })
+    assert.deepEqual(ultimaLista(io), [{
+      id: activa.id,
+      titulo: activa.titulo,
+      tipo: 'publica',
+      max: activa.max,
+      empezada: false,
+      jugadores: ['Jugador activo'],
+    }])
 
     anfitrionTerminada.trigger('partidas:solicitarLista')
     assert.deepEqual(anfitrionTerminada.events.at(-1), {
@@ -413,9 +417,7 @@ test('eventos de partidas', async (t) => {
     assert.deepEqual(emitirRespuesta(anfitrion, 'partidas:comenzar'), { ok: true })
     assert.equal(anfitrion.data.partidaEmpezada, true)
     assert.equal(visitante.data.partidaEmpezada, true)
-    const listaEnJuego = io.events
-      .filter((event) => event.event === 'partidas:lista')
-      .at(-1).args[0]
+    const listaEnJuego = ultimaLista(io)
     assert.deepEqual(listaEnJuego, [
       {
         id: sala.id,
@@ -452,5 +454,51 @@ test('eventos de partidas', async (t) => {
     espectador.trigger('disconnect')
     visitante.trigger('disconnect')
     anfitrion.trigger('disconnect')
+  })
+})
+
+test('separación entre testers y jugadores normales', async (t) => {
+  await t.test('cada lobby solo ve las partidas de su modo', () => {
+    const io = new FakeIO()
+    const tester = new FakeSocket('tester-lista', io)
+    tester.data.modo = 'tester'
+    registrarPartidas(tester, io)
+    const normal = conectar(io, 'normal-lista')
+
+    const salaTester = crear(tester, { titulo: 'Sala tester', max: 6, tipo: 'publica' }, 'Tester')
+
+    assert.equal(salaTester.modo, 'tester')
+    assert.deepEqual(ultimaLista(io, 'normal'), [])
+    assert.deepEqual(ultimaLista(io, 'tester').map((sala) => sala.id), [salaTester.id])
+
+    normal.trigger('partidas:solicitarLista')
+    assert.deepEqual(normal.events.at(-1), { event: 'partidas:lista', args: [[]] })
+
+    tester.trigger('disconnect')
+    normal.trigger('disconnect')
+  })
+
+  await t.test('un jugador normal no puede unirse a una partida de tester', () => {
+    const io = new FakeIO()
+    const tester = new FakeSocket('tester-unirse', io)
+    tester.data.modo = 'tester'
+    registrarPartidas(tester, io)
+    const normal = conectar(io, 'normal-unirse')
+
+    const publica = crear(tester, { titulo: 'Pública', max: 6, tipo: 'publica' }, 'Tester')
+    assert.deepEqual(
+      emitirRespuesta(normal, 'partidas:unirse', { id: publica.id }, 'Normal'),
+      { error: 'La partida no existe' },
+    )
+
+    const privada = crear(tester, { titulo: 'Privada', max: 6, tipo: 'privada', codigo: '9999' }, 'Tester')
+    assert.deepEqual(
+      emitirRespuesta(normal, 'partidas:unirse', { codigo: privada.codigo }, 'Normal'),
+      { error: 'La partida no existe' },
+    )
+    assert.equal(normal.data.partidaId, undefined)
+
+    tester.trigger('disconnect')
+    normal.trigger('disconnect')
   })
 })
