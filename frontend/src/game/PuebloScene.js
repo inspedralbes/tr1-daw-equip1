@@ -141,22 +141,30 @@ export class PuebloScene extends Phaser.Scene {
     }
 
     prepararTeclado() {
+        // Las teclas N y M son solo para testers (PhaserCanvas pone 'esTester' en el registry)
+        const esTester = this.registry.get("esTester") === true;
+
         this.teclas = this.input.keyboard.addKeys(
-            "W,A,S,D,UP,DOWN,LEFT,RIGHT,E,N,M",
+            esTester
+                ? "W,A,S,D,UP,DOWN,LEFT,RIGHT,E,N,M"
+                : "W,A,S,D,UP,DOWN,LEFT,RIGHT,E",
         );
 
         this.teclas.E.on("down", () => {
             this.usarInteractuable();
         });
 
+        if (!esTester) return;
+
         //'down' salta una vez cada vez que se pulsa la tecla
+        // Tecla N: salta a la siguiente fase (solo testers)
         this.teclas.N.on("down", () => {
             if (!this.dialogoAbierto) {
                 this.game.events.emit(EVENTOS.PEDIR_CAMBIO_NOCHE);
             }
         });
 
-        // Tecla M: me muero sin esperar a los lobos (para hacer pruebas)
+        // Tecla M: me muero sin esperar a los lobos (solo testers)
         this.teclas.M.on("down", () => {
             if (!this.estoyMuerto) {
                 this.game.events.emit(EVENTOS.PEDIR_MORIR);
