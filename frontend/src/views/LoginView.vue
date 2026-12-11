@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import { socket, reconectarConToken } from '@/socket'
 import FondoPueblo from '@/components/FondoPueblo.vue';
 
 const store = useUserStore()
@@ -11,7 +12,21 @@ const nom = ref('')
 
 const error = ref('')
 
+// Formulario de tester
+const modoTester = ref(false)
+const usuario = ref('')
+const contrasena = ref('')
+const comprobando = ref(false)
+
+function canviarMode() {
+  modoTester.value = !modoTester.value
+  contrasena.value = ''
+  error.value = ''
+}
+
 function entrar() {
+  if (modoTester.value) return entrarTester()
+
   const nomNet = nom.value.trim()
   if (nomNet.length < 2 || nomNet.length > 15) {
     error.value = 'El nom ha de tenir entre 2 i 15 caràcters'
@@ -19,8 +34,45 @@ function entrar() {
   }
 
   error.value = ''
+  // Si antes era tester, deja de serlo: se borra el token y el socket vuelve a ser normal
+  if (store.esTester) {
+    store.limpiarNom()
+    reconectarConToken('')
+  }
   store.guardarUsuari(nomNet)
   router.push('/salas')
+}
+
+function entrarTester() {
+  const usuariNet = usuario.value.trim()
+  if (usuariNet.length < 2 || usuariNet.length > 15 || !contrasena.value) {
+    error.value = 'Introdueix un usuari (2-15 caràcters) i la contrasenya'
+    return
+  }
+
+  error.value = ''
+  comprobando.value = true
+  // El servidor comprueba usuario y contraseña. Si tarda más de 5 s, damos error.
+  socket.timeout(5000).emit(
+    'auth:tester',
+    { usuario: usuariNet, contrasena: contrasena.value },
+    (err, res) => {
+      comprobando.value = false
+      if (err) {
+        error.value = "No s'ha pogut connectar amb el servidor"
+        return
+      }
+      if (!res?.token) {
+        error.value = res?.error || 'Usuari o contrasenya incorrectes'
+        return
+      }
+
+      contrasena.value = ''
+      store.guardarTester(usuariNet, res.token)
+      reconectarConToken(res.token)
+      router.push('/salas')
+    },
+  )
 }
 </script>
 
@@ -31,20 +83,42 @@ function entrar() {
       <header class="login-heading">
         <p class="login-eyebrow">PLAZA CENTRAL</p>
         <h1 id="login-title">Benvingut al poble</h1>
-        <p class="login-intro">Tria un nom i entra a la partida</p>
+        <p class="login-intro">
+          {{ modoTester ? 'Entra amb el teu compte de tester' : 'Tria un nom i entra a la partida' }}
+        </p>
       </header>
 
       <form class="login-form" @submit.prevent="entrar">
-        <label class="visually-hidden" for="player-name">Introdueix el teu nom</label>
-        <input id="player-name" v-model="nom" type="text" name="name" placeholder="Introdueix el teu nom"
-          autocomplete="nickname" maxlength="15" :aria-invalid="Boolean(error)"
-          :aria-describedby="error ? 'login-error' : undefined" />
+        <template v-if="!modoTester">
+          <label class="visually-hidden" for="player-name">Introdueix el teu nom</label>
+          <input id="player-name" v-model="nom" type="text" name="name" placeholder="Introdueix el teu nom"
+            autocomplete="nickname" maxlength="15" :aria-invalid="Boolean(error)"
+            :aria-describedby="error ? 'login-error' : undefined" />
+        </template>
+
+        <template v-else>
+          <label class="visually-hidden" for="tester-user">Usuari tester</label>
+          <input id="tester-user" v-model="usuario" type="text" name="username" placeholder="Usuari tester"
+            autocomplete="username" maxlength="15" :aria-invalid="Boolean(error)"
+            :aria-describedby="error ? 'login-error' : undefined" />
+
+          <label class="visually-hidden" for="tester-password">Contrasenya</label>
+          <input id="tester-password" v-model="contrasena" type="password" name="password"
+            class="login-password" placeholder="Contrasenya" autocomplete="current-password"
+            :aria-invalid="Boolean(error)" :aria-describedby="error ? 'login-error' : undefined" />
+        </template>
 
         <p v-if="error" id="login-error" class="login-error" role="alert">
           {{ error }}
         </p>
 
-        <button class="login-submit" type="submit">Entrar</button>
+        <button class="login-submit" type="submit" :disabled="comprobando">
+          {{ comprobando ? 'Comprovant...' : 'Entrar' }}
+        </button>
+
+        <button class="login-tester" type="button" @click="canviarMode">
+          {{ modoTester ? 'Tornar a jugador normal' : 'Entrar com a tester' }}
+        </button>
       </form>
     </section>
   </main>
@@ -234,6 +308,40 @@ function entrar() {
 .login-submit:focus-visible {
   outline: 3px solid var(--sand);
   outline-offset: 4px;
+}
+
+.login-submit:disabled {
+  cursor: wait;
+  filter: grayscale(0.4);
+  transform: none;
+}
+
+/* La contraseña no lleva el icono del aldeano */
+.login-form .login-password {
+  padding-right: 14px;
+  background-image: none;
+}
+
+/* Enlace discreto para cambiar entre jugador normal y tester */
+.login-tester {
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--wood);
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.login-tester:hover {
+  color: var(--ink);
+}
+
+.login-tester:focus-visible {
+  outline: 3px solid var(--forest);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
