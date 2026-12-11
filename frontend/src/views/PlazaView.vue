@@ -127,6 +127,13 @@ function mostrarCartel(texto) {
   }, 3000);
 }
 
+// Ullals que surten un moment quan un llop ataca
+
+
+
+// El llop vota una víctima (si vota null s'absté, i llavors no hi ha ullals)
+
+
 // Cada vez que llega un tiempo nuevo (una vez por segundo)
 watch(tiempo, (nuevo, anterior) => {
   // Se lo pasamos a Phaser para que oscurezca el pueblo
@@ -155,6 +162,9 @@ watch(amanecer, (datos) => {
   } else {
     texto = texto + datos.muerto.nom + " ha muerto esta noche";
   }
+
+ 
+
   mostrarCartel(texto);
 });
 
@@ -396,7 +406,10 @@ onBeforeUnmount(() => {
         <button type="button" @click="volverALasSalas">Volver a las salas</button>
       </div>
     </div>
-    <p v-if="aviso && !dialogo" class="aviso">[E] {{ aviso }}</p>
+    <p v-if="aviso && !dialogo" class="aviso">
+    <img v-if="aviso.startsWith('Atacar')" src="@/assets/icons/colmillos.svg" alt="" class="icona-aviso" />
+      [E] {{ aviso }}
+    </p>
     <DialogoPueblo v-if="dialogo" :dialogo="dialogo" @cerrar="alCerrarDialogo" />
     <VotacionUI />
         <VideosDebate
@@ -464,6 +477,7 @@ onBeforeUnmount(() => {
       </section>
 
       <button type="button" class="boton-abandonar" @click="solicitarAbandono">
+      <img src="@/assets/icons/salir.svg" alt="" class="icona-pixel" />
         Abandonar partida
       </button>
     </aside>
@@ -783,6 +797,16 @@ onBeforeUnmount(() => {
   font-family: monospace;
   font-size: 16px;
   border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aviso .icona-aviso {
+  width: 24px;
+  height: auto;
+  flex-shrink: 0;
+  image-rendering: pixelated;
 }
 
 .error-voz,
@@ -976,6 +1000,18 @@ onBeforeUnmount(() => {
   color: #fcebeb;
   cursor: pointer;
   font: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.boton-abandonar .icona-pixel {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  image-rendering: pixelated;
 }
 
 .boton-abandonar:hover {
@@ -1084,6 +1120,7 @@ onBeforeUnmount(() => {
     width: 100%;
   }
 }
+
 
 /* Cartel de pergamino en el centro de la pantalla */
 .cartel {
