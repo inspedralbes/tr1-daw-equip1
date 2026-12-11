@@ -389,6 +389,7 @@ test('el chat separa vivos y muertos y anuncia eliminaciones y salidas', (t) => 
       skin: `personaje${indice + 1}`,
       rolPartida: esLobo ? 'lobo' : 'aldeano',
       numeroDeLobo: esLobo ? indice : -1,
+      modo: 'tester', // prueba:morir solo funciona para testers
     }
     io.connect(socket)
     socket.trigger('player:join')
@@ -431,4 +432,40 @@ test('el chat separa vivos y muertos y anuncia eliminaciones y salidas', (t) => 
   for (const jugador of jugadores.slice(0, 5)) {
     jugador.trigger('player:leave')
   }
+})
+
+test('un jugador normal no puede usar las teclas de tester (N y M)', () => {
+  const io = new FakeIO()
+  registrarPueblo(io)
+  registrarVotacion(io)
+
+  const partidaId = `normal-${Date.now()}`
+  const jugadores = Array.from({ length: 6 }, (_, indice) => {
+    const esLobo = indice < 2
+    const socket = new FakeSocket(`normal-jugador-${indice}`, io)
+    socket.data = {
+      partidaId,
+      partidaEmpezada: true,
+      partidaMax: 6,
+      nom: `Jugador ${indice}`,
+      skin: `personaje${indice + 1}`,
+      rolPartida: esLobo ? 'lobo' : 'aldeano',
+      numeroDeLobo: esLobo ? indice : -1,
+      modo: 'normal',
+    }
+    io.connect(socket)
+    socket.trigger('player:join')
+    return socket
+  })
+
+  const eventosAntes = io.events.length
+  jugadores[2].trigger('prueba:morir')
+  jugadores[2].trigger('noche:cambiar')
+
+  assert.equal(io.events.length, eventosAntes)
+  assert.ok(!io.events.some(({ event, args }) =>
+    event === 'chat:mensaje' && args[0]?.text === 'Jugador 2 ha muerto',
+  ))
+
+  for (const jugador of jugadores) jugador.trigger('disconnect')
 })

@@ -491,12 +491,14 @@ function registrarPueblo(
 
     // Tecla N: salta a la siguiente fase sin esperar (para hacer pruebas)
     socket.on('noche:cambiar', () => {
+      if (socket.data.modo !== 'tester') return; // solo testers
       if (!jugador || partidasTerminadas.has(partidaId)) return;
       cambiarDeMomento(io, partidaId, noche, actualizarVotacion);
     });
 
     // Tecla M: me muero sin esperar a los lobos (para hacer pruebas)
     socket.on('prueba:morir', () => {
+      if (socket.data.modo !== 'tester') return; // solo testers
       if (!jugador || jugador.muerto) return;
       jugador.muerto = true;
       // Los demás reciben mis datos con muerto = true y dejan de verme
