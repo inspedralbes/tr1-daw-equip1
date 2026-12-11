@@ -7,6 +7,8 @@ const MSG_AUTOPLAY_BLOQUEADO = 'El navegador bloqueó la reproducción de audio.
 const INTERVALO_GANANCIAS_MS = 150;
 const REINTENTO_OFERTA_MS = 4000;
 const MAX_REINTENTOS_OFERTA = 3;
+const UMBRAL_VOZ = 0.02; // volumen mínimo para considerar que alguien habla (0 a 1)
+const MS_SEGUIR_HABLANDO = 500; // tras la última palabra sigue "hablando" un rato, para que no parpadee
 
 function describirError(error) {
     if (error?.name === 'NotAllowedError' || error?.name === 'SecurityError') {
@@ -38,7 +40,9 @@ export function useVoice(
     const videoVisible = ref(false);
     const videoLocal = ref(null);
     const videosRemotos = ref({});
+    const hablando = ref([]); // IDs de los jugadores que están hablando ahora
     const pares = new Map();
+    let contextoAudio = null; // solo para medir el volumen de los demás
     let streamLocal = null;
     let streamVideo = null;
     let terminado = false;
@@ -99,6 +103,45 @@ export function useVoice(
     function reanudarAudio() {
         for (const par of pares.values()) {
             reproducirAudioRemoto(par);
+        }
+        void contextoAudio?.resume();
+    }
+
+    // Conecta un analizador a la voz que llega de otro jugador para saber si habla
+    function crearAnalizador(par) {
+        if (typeof AudioContext === 'undefined') return;
+        contextoAudio ??= new AudioContext();
+        if (contextoAudio.state === 'suspended') escucharGestoParaAudio();
+        par.fuenteAudio = contextoAudio.createMediaStreamSource(par.streamRemoto);
+        par.analizador = contextoAudio.createAnalyser();
+        par.analizador.fftSize = 512;
+        par.fuenteAudio.connect(par.analizador);
+        par.muestras = new Uint8Array(par.analizador.fftSize);
+        par.ultimaVoz = 0;
+    }
+
+    // Volumen medio de la voz de un jugador ahora mismo (0 a 1)
+    function medirVolumen(par) {
+        par.analizador.getByteTimeDomainData(par.muestras);
+        let suma = 0;
+        for (const muestra of par.muestras) {
+            const valor = (muestra - 128) / 128;
+            suma += valor * valor;
+        }
+        return Math.sqrt(suma / par.muestras.length);
+    }
+
+    // Mira quién habla y solo cambia la lista si es distinta a la anterior
+    function actualizarHablando() {
+        const ahora = Date.now();
+        const ids = [];
+        for (const [id, par] of pares) {
+            if (!par.analizador) continue;
+            if (medirVolumen(par) > UMBRAL_VOZ) par.ultimaVoz = ahora;
+            if (ahora - par.ultimaVoz < MS_SEGUIR_HABLANDO) ids.push(id);
+        }
+        if (ids.join() !== hablando.value.join()) {
+            hablando.value = ids;
         }
     }
 
@@ -176,6 +219,7 @@ export function useVoice(
         audio.playsInline = true;
         audio.srcObject = par.streamRemoto;
         par.audio = audio;
+        crearAnalizador(par);
         void aplicarSalidaAudio(audio, media.altavoz);
         actualizarGanancias();
         reproducirAudioRemoto(par);
@@ -191,7 +235,7 @@ export function useVoice(
             }
             // Solo dejamos de escuchar el gesto si ya no queda ningún audio pausado.
             const quedanPausados = [...pares.values()].some((p) => p.audio && p.audio.paused);
-            if (!quedanPausados) dejarDeEscucharGesto();
+            if (!quedanPausados && contextoAudio?.state !== 'suspended') dejarDeEscucharGesto();
         }).catch((error) => {
             if (error?.name === 'NotAllowedError') {
                 errorVoz.value = MSG_AUTOPLAY_BLOQUEADO;
@@ -614,6 +658,7 @@ export function useVoice(
         }
         par.audio?.pause();
         if (par.audio) par.audio.srcObject = null;
+        par.fuenteAudio?.disconnect();
         par.pc.close();
     }
 
@@ -673,6 +718,9 @@ export function useVoice(
             destruirPar(par);
         }
         pares.clear();
+        void contextoAudio?.close();
+        contextoAudio = null;
+        hablando.value = [];
         dejarDeEscucharGesto();
         streamLocal?.getTracks().forEach((pista) => pista.stop());
         streamLocal = null;
@@ -718,7 +766,10 @@ export function useVoice(
 
     // El volumen depende de posiciones que cambian por mutación o por eventos
     // que no disparan los watch, así que lo recalculamos periódicamente.
-    intervaloGanancias = setInterval(actualizarGanancias, INTERVALO_GANANCIAS_MS);
+    intervaloGanancias = setInterval(() => {
+        actualizarGanancias();
+        actualizarHablando();
+    }, INTERVALO_GANANCIAS_MS);
 
     watch([miId, jugadoresRemotos], sincronizarJugadores, { immediate: true });
     watch(estoyMuerto, (muerto) => {
@@ -743,6 +794,7 @@ export function useVoice(
         videoVisible,
         videoLocal,
         videosRemotos,
+        hablando,
         diagnostico,
     };
 }
