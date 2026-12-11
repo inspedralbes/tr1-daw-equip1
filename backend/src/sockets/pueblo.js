@@ -491,18 +491,30 @@ function registrarPueblo(
 
     // Tecla N: salta a la siguiente fase sin esperar (para hacer pruebas)
     socket.on('noche:cambiar', () => {
+      if (socket.data.modo !== 'tester') return; // solo testers
       if (!jugador || partidasTerminadas.has(partidaId)) return;
       cambiarDeMomento(io, partidaId, noche, actualizarVotacion);
     });
 
     // Tecla M: me muero sin esperar a los lobos (para hacer pruebas)
     socket.on('prueba:morir', () => {
+      if (socket.data.modo !== 'tester') return; // solo testers
       if (!jugador || jugador.muerto) return;
       jugador.muerto = true;
       // Los demás reciben mis datos con muerto = true y dejan de verme
       socket.to(partidaId).emit('jugadorMovido', jugador);
       emitirMensajeSistema(io, partidaId, `${jugador.nom} ha muerto`);
       comprobarFinDePartida(io, partidaId);
+    });
+
+    // Tecla V: salta a la votación. Pone el reloj del día a 71 s y en el siguiente segundo
+    // votacion.js empieza el aviso (a 70 s), luego el debate y la votación, como siempre.
+    socket.on('prueba:votacion', () => {
+      if (socket.data.modo !== 'tester' || !jugador || partidasTerminadas.has(partidaId)) return;
+      if (noche.obtenerEsDeNoche()) cambiarDeMomento(io, partidaId, noche, actualizarVotacion); // primero, de día
+      if (partidasTerminadas.has(partidaId) || noche.obtenerTiempo().segundos <= 71) return; // ya ha empezado
+      noche.ponerSegundos(71);
+      io.to(partidaId).emit('tiempo', noche.obtenerTiempo());
     });
 
     // Un lobo vota a quién atacar esta noche: { victimaId } (null = se abstiene)

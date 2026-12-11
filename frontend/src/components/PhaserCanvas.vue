@@ -16,6 +16,7 @@ import {
 import {
     EVENTOS
 } from '@/game/eventos.js';
+import { useUserStore } from '@/stores/user';
 
 // Eventos que este componente envía a PlazaView.vue
 const emit = defineEmits([
@@ -34,6 +35,7 @@ const emit = defineEmits([
 
 const contenedor = ref(null); // div donde Phaser pone el canvas
 let game = null;
+const user = useUserStore();
 
 onMounted(() => {
     game = new Phaser.Game({
@@ -57,6 +59,8 @@ onMounted(() => {
         callbacks: {
             // preBoot se ejecuta antes de la escena, así no se pierde ningún mensaje
             preBoot(juego) {
+                // La escena lo lee para activar las teclas de tester (N y M)
+                juego.registry.set('esTester', user.esTester);
                 juego.events.on(EVENTOS.ESCENA_LISTA, () => {
                     emit('escenaLista');
                 });
