@@ -1,7 +1,7 @@
-
 const partidas = []
 const SKINS_DISPONIBLES = require('../state/skins')
 const TAMANOS_PARTIDA = [6, 8]
+const MODOS = ["normal", "tester"]
 const ERROR_NOMBRE_INVALIDO = 'El nombre debe tener entre 2 y 15 caracteres'
 const ERROR_NOMBRE_REPETIDO = 'Ese nombre ya está en uso en esta partida. Elige otro.'
 let ultimoIdPartida = 0
@@ -9,6 +9,11 @@ let ultimoIdPartida = 0
 function generarIdPartida() {
     ultimoIdPartida = Math.max(Date.now(), ultimoIdPartida + 1)
     return ultimoIdPartida
+}
+
+// Cualquier socket que no sea tester cuenta como "normal"
+function modoDe(socket) {
+    return socket.data.modo === "tester" ? "tester" : "normal"
 }
 
 function normalizarNombre(nom) {
@@ -67,9 +72,10 @@ function repartirRoles(partida, io) {
     }
 }
 
-function listaPublica() {
+// Solo devuelve las partidas del modo indicado ("normal" o "tester")
+function listaPublica(modo) {
     return partidas
-        .filter(p => p.tipo === "publica" && !p.terminada)
+        .filter(p => p.tipo === "publica" && !p.terminada && p.modo === modo)
         .map(p => ({
             id: p.id,
             titulo: p.titulo,
@@ -80,12 +86,19 @@ function listaPublica() {
         }))
 }
 
+// Cada lobby recibe solo la lista de su modo
+function emitirListas(io) {
+    for (const modo of MODOS) {
+        io.to(`lobby:${modo}`).emit("partidas:lista", listaPublica(modo))
+    }
+}
+
 function marcarPartidaTerminada(io, partidaId) {
     const partida = partidas.find(p => String(p.id) === String(partidaId))
     if (!partida || partida.terminada) return
 
     partida.terminada = true
-    io.emit("partidas:lista", listaPublica())
+    emitirListas(io)
 }
 
 function quitar(socket, io) {
@@ -113,14 +126,14 @@ function quitar(socket, io) {
         io.to(String(partida.id)).emit("sala:actualizada", partida)
     }
 
-    io.emit("partidas:lista", listaPublica())
+    emitirListas(io)
 }
 
 function registrarPartidas(socket, io) {
-    socket.emit("partidas:lista", listaPublica())
+    socket.emit("partidas:lista", listaPublica(modoDe(socket)))
 
     socket.on("partidas:solicitarLista", () => {
-        socket.emit("partidas:lista", listaPublica())
+        socket.emit("partidas:lista", listaPublica(modoDe(socket)))
     })
 
     socket.on("partidas:crear", (datos, nom, cb) => {
@@ -143,6 +156,7 @@ function registrarPartidas(socket, io) {
             max,
             tipo: datos.tipo,
             codigo: datos.codigo,
+            modo: modoDe(socket),
             admin: socket.id,
             empezada: false,
             terminada: false,
@@ -158,7 +172,7 @@ function registrarPartidas(socket, io) {
         socket.data.nom = nombre
         socket.join(String(partida.id))
 
-        io.emit("partidas:lista", listaPublica())
+        emitirListas(io)
 
         responder(partida)
     })
@@ -171,8 +185,10 @@ function registrarPartidas(socket, io) {
         if (!nombre) return responder({ error: ERROR_NOMBRE_INVALIDO })
 
         const { id, codigo } = datos ?? {}
+        // Solo se buscan partidas del mismo modo: testers y normales no se ven
         const partida = partidas.find(p =>
-            id ? p.id === Number(id) : p.codigo === codigo
+            p.modo === modoDe(socket) &&
+            (id ? p.id === Number(id) : p.codigo === codigo)
         )
 
         if (!partida) return responder({ error: "La partida no existe" })
@@ -203,7 +219,7 @@ function registrarPartidas(socket, io) {
         socket.join(String(partida.id))
 
         io.to(String(partida.id)).emit("sala:actualizada", partida)
-        io.emit("partidas:lista", listaPublica())
+        emitirListas(io)
 
         responder({ sala: partida })
     })
@@ -268,7 +284,7 @@ function registrarPartidas(socket, io) {
             if (miembro) miembro.data.partidaEmpezada = true
         }
 
-        io.emit("partidas:lista", listaPublica())
+        emitirListas(io)
         io.to(String(partida.id)).emit("sala:comenzada", partida.id)
         responder({ ok: true })
     })
