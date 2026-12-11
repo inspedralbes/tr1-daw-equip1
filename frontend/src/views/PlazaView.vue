@@ -64,6 +64,7 @@ const {
   videoVisible,
   videoLocal,
   videosRemotos,
+  hablando,
 } = useVoice(
   miId,
   jugadoresRemotos,
@@ -271,6 +272,11 @@ watch(jugadoresRemotos, (jugadores) => {
 // Solo los licántropos reciben del servidor los IDs de sus compañeros
 watch(companerosLobo, (ids) => {
   lienzo.value.enviarCompanerosLobo(ids);
+});
+
+// Quién está hablando: Phaser anima el altavoz junto a su nombre
+watch(hablando, (ids) => {
+  lienzo.value?.enviarHablando(ids);
 });
 
 // Me he movido: lo envío al servidor
