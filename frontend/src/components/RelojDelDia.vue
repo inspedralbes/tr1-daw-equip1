@@ -30,7 +30,7 @@ const texto = computed(() => {
     if (segundos.length === 1) {
         segundos = '0' + segundos;
     }
-    return 'Día ' + props.tiempo.dia + ' · ' + minutos + ':' + segundos;
+    return 'Dia ' + props.tiempo.dia + ' · ' + minutos + ':' + segundos;
 });
 </script>
 

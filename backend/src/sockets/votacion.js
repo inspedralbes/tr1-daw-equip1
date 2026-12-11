@@ -252,7 +252,7 @@ function contarVotos(io, partidaId) {
       io.to(partidaId).emit('amanecer', { muerto: eliminado, porVotacion: true });
       io.to(partidaId).emit('chat:mensaje', {
         tipo: 'sistema',
-        text: `${jugador.nom} ha sido expulsado por votación`,
+        text: `${jugador.nom} ha estat expulsat per votació`,
       });
     }
   }

@@ -15,7 +15,7 @@ const nombreAlternativo = ref(user.nom)
 const mostrarCambioNombre = ref(false)
 const uniendo = ref(false)
 
-const ERROR_NOMBRE_REPETIDO = 'Ese nombre ya está en uso en esta partida. Elige otro.'
+const ERROR_NOMBRE_REPETIDO = 'Aquest nom ja està en ús en aquesta partida. Tria’n un altre.'
 
 onMounted(() => store.cargarLista())
 
@@ -69,13 +69,13 @@ async function unirse() {
 function guardarNombreAlternativo() {
   const nombre = nombreAlternativo.value.trim()
   if (nombre.length < 2 || nombre.length > 15) {
-    errorNombre.value = 'El nombre debe tener entre 2 y 15 caracteres'
+    errorNombre.value = 'El nom ha de tenir entre 2 i 15 caràcters'
     return
   }
 
   user.guardarUsuari(nombre)
   errorNombre.value = ''
-  errorPartida.value = 'Nombre actualizado. Vuelve a intentar unirte a la partida.'
+  errorPartida.value = 'Nom actualitzat. Torna a intentar unir-te a la partida.'
   mostrarCambioNombre.value = false
 }
 
@@ -83,34 +83,34 @@ const crear = () => router.push('/crear')
 
 function cambiarNombre() {
   user.limpiarNom()
-  router.push('/')
+  router.push({ name: 'login' })
 }
 </script>
 
 <template>
   <main class="rooms-screen">
     <FondoPueblo />
-    <nav class="rooms-nav" aria-label="Navegación">
+    <nav class="rooms-nav" aria-label="Navegació">
       <button class="rooms-back" type="button" @click="cambiarNombre">
         <span aria-hidden="true">←</span>
-        <span>Cambiar nombre</span>
+        <span>Canviar el nom</span>
       </button>
     </nav>
-    <p v-if="user.esTester" class="badge-tester" title="Solo ves y juegas partidas de testers">
+    <p v-if="user.esTester" class="badge-tester" title="Només veus i jugues partides de testers">
       MODE TESTER
     </p>
     <section class="rooms-content" aria-labelledby="rooms-title">
       <header class="rooms-heading">
-        <p class="rooms-eyebrow">PLAZA CENTRAL</p>
-        <h1 id="rooms-title">Salas del pueblo</h1>
-        <p class="rooms-intro">Elige una partida y que empiece la historia.</p>
+        <p class="rooms-eyebrow">PLAÇA CENTRAL</p>
+        <h1 id="rooms-title">Sales del poble</h1>
+        <p class="rooms-intro">Tria una partida i que comenci la història.</p>
       </header>
 
       <form class="join-form" @submit.prevent="unirse">
-        <label for="room-code">¿Tienes un código?</label>
+        <label for="room-code">Tens un codi?</label>
         <div class="join-controls">
-          <input id="room-code" v-model="codigo" placeholder="Escribe el código" :disabled="uniendo" />
-          <button class="button button-green" type="submit" :disabled="uniendo">Unirse</button>
+          <input id="room-code" v-model="codigo" placeholder="Escriu el codi" :disabled="uniendo" />
+          <button class="button button-green" type="submit" :disabled="uniendo">Unir-se</button>
         </div>
       </form>
 
@@ -123,7 +123,7 @@ function cambiarNombre() {
         class="name-change-form"
         @submit.prevent="guardarNombreAlternativo"
       >
-        <label for="replacement-name">Prueba con otro nombre para esta partida</label>
+        <label for="replacement-name">Prova amb un altre nom per a aquesta partida</label>
         <div class="join-controls">
           <input
             id="replacement-name"
@@ -134,23 +134,23 @@ function cambiarNombre() {
             :aria-invalid="Boolean(errorNombre)"
             :aria-describedby="errorNombre ? 'replacement-name-error' : undefined"
           />
-          <button class="button button-green" type="submit">Guardar nombre</button>
+          <button class="button button-green" type="submit">Desar el nom</button>
         </div>
         <p v-if="errorNombre" id="replacement-name-error" class="name-error" role="alert">
           {{ errorNombre }}
         </p>
         <p class="name-change-help">
-          Después, vuelve a seleccionar la sala o pulsa «Unirse» con el código.
+          Després, torna a seleccionar la sala o prem «Unir-se» amb el codi.
         </p>
       </form>
 
       <h2 class="section-heading">
-        Partidas públicas
+        Partides públiques
         <span class="room-count">{{ partidasPublicas.length }}</span>
       </h2>
 
       <p v-if="partidasPublicas.length === 0" class="empty-state">
-        No hay partidas públicas disponibles
+        No hi ha partides públiques disponibles
       </p>
 
       <ul v-else class="room-list">
@@ -171,20 +171,20 @@ function cambiarNombre() {
                 <span v-if="nombresJugadores(p)" class="room-players">
                   {{ nombresJugadores(p) }}
                 </span>
-                <span v-else class="room-players">Esperando jugadores</span>
+                <span v-else class="room-players">Esperant jugadors</span>
               </span>
               <span class="room-capacity">
                 {{ contarJugadores(p) }} / {{ p.max }}
-                <span class="room-capacity-label">jugadores</span>
+                <span class="room-capacity-label">jugadors</span>
               </span>
             </span>
-            <span v-if="p.empezada" class="room-status">EN JUEGO</span>
+            <span v-if="p.empezada" class="room-status">EN JOC</span>
           </button>
         </li>
       </ul>
 
       <footer class="rooms-footer">
-        <p>¿No encuentras tu partida?</p>
+        <p>No trobes la teva partida?</p>
         <button class="button button-red" type="button" @click="crear">
           Crear una sala
         </button>

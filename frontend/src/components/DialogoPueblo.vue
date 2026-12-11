@@ -90,11 +90,11 @@ onBeforeUnmount(() => {
     <div class="botones">
       <button v-if="pagina > 0" type="button" @click="anterior">◀ Anterior</button>
       <button type="button" class="principal" @click="siguiente">
-        <span v-if="esLaUltima">Cerrar</span>
-        <span v-else>Siguiente ▶</span>
+        <span v-if="esLaUltima">Tancar</span>
+        <span v-else>Següent ▶</span>
       </button>
     </div>
-    <p class="ayuda-teclas">E / Enter: siguiente · Esc: cerrar</p>
+    <p class="ayuda-teclas">E / Enter: següent · Esc: tancar</p>
   </div>
 </template>
 

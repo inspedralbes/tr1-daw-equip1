@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import InicioView from '@/views/InicioView.vue'
 import LoginView from '@/views/LoginView.vue'
 import PlazaView from '@/views/PlazaView.vue'
 import SalasView from '@/views/SalasView.vue'
@@ -9,7 +10,8 @@ import { validarAcceso } from './guards'
 const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/', name: 'login', component: LoginView },
+    { path: '/', name: 'inicio', component: InicioView },
+    { path: '/login', name: 'login', component: LoginView },
     {
       path: '/plaza',
       name: 'plaza',

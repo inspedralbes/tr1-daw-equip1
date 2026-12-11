@@ -4,34 +4,34 @@
 // Páginas del tablón con el número de jugadores y de lobos de la partida
 export function comoJugar(numeroDeJugadores, numeroDeLobos) {
     // Plural: "se esconden 2 LOBOS"
-    let lobos = numeroDeLobos + ' LOBOS';
-    let verbo = 'se esconden';
+    let lobos = numeroDeLobos + ' LLOPS';
+    let verbo = 's\'amaguen';
 
     // Singular: "se esconde 1 LOBO"
     if (numeroDeLobos === 1) {
-        lobos = '1 LOBO';
-        verbo = 'se esconde';
+        lobos = '1 LLOP';
+        verbo = 's\'amaga';
     }
 
     return [{
-            subtitulo: '¿De qué va?',
-            texto: 'Sois ' + numeroDeJugadores + ' vecinos del pueblo.\nEntre vosotros ' + verbo + ' ' + lobos + '.\n\nLos aldeanos tienen que descubrir quiénes son antes de que sea tarde.',
+            subtitulo: 'De què va?',
+            texto: 'Sou ' + numeroDeJugadores + ' veïns del poble.\nEntre vosaltres ' + verbo + ' ' + lobos + '.\n\nEls vilatans han de descobrir qui són abans que sigui massa tard.',
         },
         {
-            subtitulo: 'El día',
-            texto: 'Paseáis por el pueblo, habláis y os fijáis en todo.\n\nLas casas no tienen techo: lo que pasa dentro se ve desde fuera.\n\nCada noche el POZO de la plaza elige a alguien y le susurra una pista verdadera sobre los lobos. ¿La contará tal cual... o mentirá?',
+            subtitulo: 'El dia',
+            texto: 'Passegeu pel poble, parleu i us fixeu en tot.\n\nLes cases no tenen sostre: el que passa a dins es veu des de fora.\n\nCada nit el POU de la plaça tria algú i li xiuxiueja una pista certa sobre els llops. L\'explicarà tal qual... o mentirà?',
         },
         {
-            subtitulo: 'La noche',
-            texto: 'Los aldeanos vuelven a su casa y duermen.\n\nLos lobos salen, se reúnen en la plaza y pueden eliminar a 1 aldeano (o a nadie).',
+            subtitulo: 'La nit',
+            texto: 'Els vilatans tornen a casa seva i dormen.\n\nEls llops surten, es reuneixen a la plaça i poden eliminar 1 vilatà (o ningú).',
         },
         {
-            subtitulo: 'La votación',
-            texto: 'Al amanecer se descubre qué ha pasado y se debate.\n\nDespués, todos votan. Si alguien saca mayoría, queda expulsado.',
+            subtitulo: 'La votació',
+            texto: 'A trenc d\'alba es descobreix què ha passat i es debat.\n\nDesprés, tothom vota. Si algú treu majoria, queda expulsat.',
         },
         {
-            subtitulo: '¿Quién gana?',
-            texto: 'Ganan los ALDEANOS si expulsan a ' + lobos + '.\n\nGanan los LOBOS si llegan a ser tantos como los aldeanos (por ejemplo, 2 contra 2).',
+            subtitulo: 'Qui guanya?',
+            texto: 'Guanyen els VILATANS si expulsen ' + lobos + '.\n\nGuanyen els LLOPS si arriben a ser tants com els vilatans (per exemple, 2 contra 2).',
         },
     ];
 }
@@ -39,7 +39,7 @@ export function comoJugar(numeroDeJugadores, numeroDeLobos) {
 // Ventana del tablón: { titulo, icono, paginas }
 export function dialogoDelTablon(numeroDeJugadores, numeroDeLobos) {
     return {
-        titulo: 'Tablón de anuncios',
+        titulo: 'Tauler d\'anuncis',
         icono: 'icono_tablon',
         paginas: comoJugar(numeroDeJugadores, numeroDeLobos),
     };
@@ -51,11 +51,11 @@ export function dialogoDelTablon(numeroDeJugadores, numeroDeLobos) {
 // Antes de la primera noche el pozo no dice nada
 export function dialogoPozoEnSilencio() {
     return {
-        titulo: 'El pozo',
+        titulo: 'El pou',
         icono: 'icono_pozo',
         paginas: [{
-            subtitulo: 'Silencio',
-            texto: 'Te asomas al pozo, pero solo se oye el agua.\n\nCada noche el pozo elige a alguien y le susurra un secreto sobre los lobos.',
+            subtitulo: 'Silenci',
+            texto: 'Treus el cap al pou, però només se sent l\'aigua.\n\nCada nit el pou tria algú i li xiuxiueja un secret sobre els llops.',
         }],
     };
 }
@@ -63,11 +63,11 @@ export function dialogoPozoEnSilencio() {
 // Hoy el pozo ha elegido a otra persona
 export function dialogoPozoDeOtro(nombreDelElegido) {
     return {
-        titulo: 'El pozo',
+        titulo: 'El pou',
         icono: 'icono_pozo',
         paginas: [{
-            subtitulo: 'No es tu turno',
-            texto: 'El eco no te contesta.\n\nHoy el pozo solo le habla a ' + nombreDelElegido + '.\nPregúntale qué ha oído... y decide si le crees.',
+            subtitulo: 'No és el teu torn',
+            texto: 'L\'eco no et contesta.\n\nAvui el pou només parla amb ' + nombreDelElegido + '.\nPregunta-li què ha sentit... i decideix si te\'l creus.',
         }],
     };
 }
@@ -75,15 +75,15 @@ export function dialogoPozoDeOtro(nombreDelElegido) {
 // Hoy el pozo me ha elegido a mí: mi pista secreta
 export function dialogoPozoConPista(dia, pista) {
     return {
-        titulo: 'El pozo',
+        titulo: 'El pou',
         icono: 'icono_pozo',
         paginas: [{
-                subtitulo: 'El pozo te ha elegido (día ' + dia + ')',
-                texto: 'Te asomas y el eco te susurra:\n\n«' + pista + '»',
+                subtitulo: 'El pou t\'ha triat (dia ' + dia + ')',
+                texto: 'Treus el cap i l\'eco et xiuxiueja:\n\n«' + pista + '»',
             },
             {
-                subtitulo: 'Solo tú lo has oído',
-                texto: 'Nadie más puede escuchar al pozo hoy.\n\nPuedes contarlo tal cual... o mentir.\nEl pozo nunca miente. Tú, quizá sí.',
+                subtitulo: 'Només tu ho has sentit',
+                texto: 'Ningú més pot escoltar el pou avui.\n\nPots explicar-ho tal qual... o mentir.\nEl pou no menteix mai. Tu, potser sí.',
             },
         ],
     };

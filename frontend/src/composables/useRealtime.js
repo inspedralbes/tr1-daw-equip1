@@ -33,16 +33,16 @@ export function useRealtime() {
     socket = salaSocket;
 
     const entrar = () => {
-      estadoRed.value = "Recuperando partida…";
+      estadoRed.value = "Recuperant la partida…";
       socket.emit("player:join");
     };
 
     const alErrorDeConexion = () => {
-      estadoRed.value = "No se puede conectar con el servidor";
+      estadoRed.value = "No es pot connectar amb el servidor";
     };
 
     const alDesconectar = () => {
-      estadoRed.value = "Desconectado";
+      estadoRed.value = "Desconnectat";
       jugadoresRemotos.value = {};
       miId.value = null;
       miCasa.value = null;
@@ -53,7 +53,7 @@ export function useRealtime() {
 
     // Respuesta a player:join: mi id, mi casa, la lista de todos los jugadores y si es de noche
     const alRecibirBienvenida = (datos) => {
-      estadoRed.value = "Conectado";
+      estadoRed.value = "Connectat";
       errorEntrada.value = null;
       miId.value = datos.miId;
       miCasa.value = datos.miCasa;
@@ -139,15 +139,15 @@ export function useRealtime() {
     };
 
     const alLlenarseSala = () => {
-      estadoRed.value = "La sala está llena";
+      estadoRed.value = "La sala és plena";
     };
     const alNoDisponible = () => {
-      estadoRed.value = "El personaje no está disponible";
+      estadoRed.value = "El personatge no està disponible";
     };
     const alRechazarEntrada = () => {
-      estadoRed.value = "No se pudo recuperar la partida";
+      estadoRed.value = "No s'ha pogut recuperar la partida";
       errorEntrada.value =
-        "Se perdió el acceso a la partida. Vuelve a las salas e intenta entrar de nuevo.";
+        "S'ha perdut l'accés a la partida. Torna a les sales i intenta entrar de nou.";
     };
 
     manejadores = {
@@ -176,7 +176,7 @@ export function useRealtime() {
     }
 
     if (socket.connected) entrar();
-    else estadoRed.value = "Conectando…";
+    else estadoRed.value = "Connectant…";
   }
 
   // Añade o cambia un jugador en la lista de los demás

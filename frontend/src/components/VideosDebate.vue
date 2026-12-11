@@ -33,7 +33,7 @@ const hayMuchasCamaras = computed(() => {
   <div class="videos-debate" :class="{ 'muchas-camaras': hayMuchasCamaras }">
     <div v-if="videoLocal" class="video-caja">
       <video :ref="(el) => ponerStream(el, videoLocal)" autoplay muted playsinline></video>
-      <span>Tú</span>
+      <span>Tu</span>
     </div>
     <template v-for="(stream, id) in videosRemotos" :key="id">
       <div v-if="estaVivo(id)" class="video-caja">
