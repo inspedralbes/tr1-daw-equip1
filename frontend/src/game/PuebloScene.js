@@ -93,10 +93,13 @@ export class PuebloScene extends Phaser.Scene {
 
         // El juego ocupa toda la ventana: al cambiar su tamaño se recalcula el zoom
         this.scale.on("resize", this.ajustarZoom, this);
-        // Cuando la escena se cierra (shutdown), se deja de escuchar. once es como on, pero solo se ejecuta una vez.
-        this.events.once("shutdown", () => {
+        const alCerrarEscena = () => {
             this.scale.off("resize", this.ajustarZoom, this);
-        });
+            this.events.off("shutdown", alCerrarEscena);
+            this.events.off("destroy", alCerrarEscena);
+        };
+        this.events.once("shutdown", alCerrarEscena);
+        this.events.once("destroy", alCerrarEscena);
     }
 
     // Zoom que toca: el de constantes.js, o el de la cama si estoy en ella.
@@ -221,8 +224,8 @@ export class PuebloScene extends Phaser.Scene {
         this.game.events.on(EVENTOS.TIEMPO, alRecibirTiempo);
         this.game.events.on(EVENTOS.ESTOY_MUERTO, alMorir);
 
-        // Al cerrar la escena se dejan de escuchar los mensajes
-        this.events.once("shutdown", () => {
+        // Al cerrar o destruir la escena se dejan de escuchar los mensajes.
+        const alCerrarEscena = () => {
             this.game.events.off(EVENTOS.MI_CASA, alRecibirMiCasa);
             this.game.events.off(EVENTOS.MI_ROL, alRecibirMiRol);
             this.game.events.off(EVENTOS.MOMENTO, alRecibirMomento);
@@ -231,7 +234,11 @@ export class PuebloScene extends Phaser.Scene {
             this.game.events.off(EVENTOS.ESTOY_MUERTO, alMorir);
             this.multijugador.destruir();
             this.votacion.destruir();
-        });
+            this.events.off("shutdown", alCerrarEscena);
+            this.events.off("destroy", alCerrarEscena);
+        };
+        this.events.once("shutdown", alCerrarEscena);
+        this.events.once("destroy", alCerrarEscena);
     }
 
     // Color de mi nombre: rojo si soy lobo, dorado si soy aldeano

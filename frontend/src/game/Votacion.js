@@ -46,9 +46,13 @@ export class Votacion {
         };
 
         this.alRecibirJugadorMovido = (datos) => {
-            if (datos.id !== socket.id || !datos.posicionFija) {
+            if (datos.id !== socket.id) {
                 return;
             }
+            if (!datos.posicionFija) {
+                return;
+            }
+
             this.posicionPendiente = {
                 x: datos.x,
                 y: datos.y,
@@ -70,9 +74,10 @@ export class Votacion {
     }
 
     aplicarPosicionPendiente() {
-        if (this.posicionPendiente !== null && this.escena.jugador !== null) {
-            this.aplicarPosicion(this.posicionPendiente);
-            this.posicionPendiente = null;
+        if (this.posicionPendiente !== null && this.escena.jugador?.body) {
+            if (this.aplicarPosicion(this.posicionPendiente)) {
+                this.posicionPendiente = null;
+            }
         }
     }
 
@@ -86,7 +91,7 @@ export class Votacion {
         }
 
         const jugador = this.escena.jugador;
-        if (jugador === null) {
+        if (!jugador?.body) {
             this.ordenPendiente = [...orden];
             return;
         }
@@ -108,6 +113,9 @@ export class Votacion {
 
     aplicarPosicion(posicion) {
         const jugador = this.escena.jugador;
+        if (!jugador?.body) {
+            return false;
+        }
         this.escena.enCama = false;
         jugador.body.enable = true;
         // body.reset mueve a la vez el sprite y su caja de choque
@@ -126,6 +134,7 @@ export class Votacion {
         // dialogoAbierto = true hace que el juego no lea las teclas: me quedo quieto
         this.escena.dialogoAbierto = true;
         this.estoyFijo = true;
+        return true;
     }
 
     // Dirección en la que hay que mirar para ver el centro de la plaza
