@@ -3,22 +3,22 @@ import { socket } from '@/socket';
 import { calcularGananciaVoz, puedeTransmitirVoz } from '@/game/voz.js';
 import { aplicarSalidaAudio, restriccionDispositivo, useMediaStore } from '@/stores/media';
 
-const MSG_AUTOPLAY_BLOQUEADO = 'El navegador bloqueó la reproducción de audio. Interactúa con el juego para oír a los demás.';
+const MSG_AUTOPLAY_BLOQUEADO = 'El navegador ha bloquejat la reproducció d\'àudio. Interactua amb el joc per sentir els altres.';
 const INTERVALO_GANANCIAS_MS = 150;
 const REINTENTO_OFERTA_MS = 4000;
 const MAX_REINTENTOS_OFERTA = 3;
 
 function describirError(error) {
     if (error?.name === 'NotAllowedError' || error?.name === 'SecurityError') {
-        return 'No se ha concedido permiso para usar el micrófono.';
+        return 'No s\'ha concedit permís per fer servir el micròfon.';
     }
     if (error?.name === 'NotFoundError' || error?.name === 'DevicesNotFoundError') {
-        return 'No se ha encontrado ningún micrófono.';
+        return 'No s\'ha trobat cap micròfon.';
     }
     if (error?.name === 'NotReadableError' || error?.name === 'TrackStartError') {
-        return 'El micrófono no está disponible o lo está usando otra aplicación.';
+        return 'El micròfon no està disponible o l\'està fent servir una altra aplicació.';
     }
-    return error?.message || 'No se ha podido iniciar la voz.';
+    return error?.message || 'No s\'ha pogut iniciar la veu.';
 }
 
 export function useVoice(
@@ -55,21 +55,21 @@ export function useVoice(
 
         solicitudServidoresIce = new Promise((resolve, reject) => {
             if (!socket.connected) {
-                reject(new Error('No hay conexión con el servidor para obtener la configuración ICE.'));
+                reject(new Error('No hi ha connexió amb el servidor per obtenir la configuració ICE.'));
                 return;
             }
 
             socket.timeout(5000).emit('voice:ice-servers', (error, respuesta) => {
                 if (error) {
-                    reject(new Error('El servidor no respondió a la solicitud de configuración ICE.'));
+                    reject(new Error('El servidor no ha respost a la sol·licitud de configuració ICE.'));
                     return;
                 }
                 if (respuesta?.error) {
-                    reject(new Error(respuesta.mensaje || 'El servidor no pudo configurar STUN/TURN.'));
+                    reject(new Error(respuesta.mensaje || 'El servidor no ha pogut configurar STUN/TURN.'));
                     return;
                 }
                 if (!Array.isArray(respuesta?.iceServers)) {
-                    reject(new Error('El servidor devolvió una configuración ICE no válida.'));
+                    reject(new Error('El servidor ha retornat una configuració ICE no vàlida.'));
                     return;
                 }
                 servidoresIce = respuesta.iceServers;
@@ -215,7 +215,7 @@ export function useVoice(
     }
 
     function emitirErrorConexion() {
-        errorVoz.value = 'No se ha podido conectar el audio. Comprueba la conexión y la configuración STUN/TURN.';
+        errorVoz.value = 'No s\'ha pogut connectar l\'àudio. Comprova la connexió i la configuració STUN/TURN.';
     }
 
     function actualizarSilencioNoche() {
@@ -229,7 +229,7 @@ export function useVoice(
         if (pares.has(id)) return pares.get(id);
         if (typeof miId.value !== 'string') return null;
         if (typeof RTCPeerConnection === 'undefined') {
-            errorVoz.value = 'Este navegador no es compatible con WebRTC.';
+            errorVoz.value = 'Aquest navegador no és compatible amb WebRTC.';
             return null;
         }
 
@@ -404,7 +404,7 @@ export function useVoice(
                 transceptor.receiver.track.kind === 'video' && transceptor.mid !== null
             )) ?? transceptores.find((transceptor) => transceptor.receiver.track.kind === 'video') ?? null;
             if (!par.transceptor || !par.transceptorVideo) {
-                throw new Error('La oferta de voz no incluye los transceptores de audio y vídeo.');
+                throw new Error('L\'oferta de veu no inclou els transceptors d\'àudio i vídeo.');
             }
             par.transceptor.direction = 'sendrecv';
             par.transceptorVideo.direction = 'sendrecv';
@@ -467,8 +467,8 @@ export function useVoice(
 
     function alErrorSenal({ codigo } = {}) {
         errorVoz.value = codigo === 'senal-no-valida'
-            ? 'El servidor ha rechazado una señal de voz no válida.'
-            : 'Ha ocurrido un error al establecer la voz.';
+            ? 'El servidor ha rebutjat un senyal de veu no vàlid.'
+            : 'S\'ha produït un error en establir la veu.';
     }
 
     function sincronizarJugadores() {
@@ -519,7 +519,7 @@ export function useVoice(
             }));
         } catch (error) {
             console.warn('No se ha podido activar la cámara:', error?.name);
-            errorCamara.value = `No se ha podido enviar la cámara: ${describirError(error)}`;
+            errorCamara.value = `No s'ha pogut enviar la càmera: ${describirError(error)}`;
         }
     }
 
@@ -561,7 +561,7 @@ export function useVoice(
 
         try {
             if (!navigator.mediaDevices?.getUserMedia) {
-                throw new Error('El micrófono requiere HTTPS o acceder desde localhost.');
+                throw new Error('El micròfon necessita HTTPS o accedir des de localhost.');
             }
             streamLocal = await navigator.mediaDevices.getUserMedia({
                 audio: restriccionDispositivo(media.microfono, {

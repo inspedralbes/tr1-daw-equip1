@@ -89,7 +89,7 @@ function entrarTester() {
     </nav>
     <section class="login-panel" aria-labelledby="login-title">
       <header class="login-heading">
-        <p class="login-eyebrow">PLAZA CENTRAL</p>
+        <p class="login-eyebrow">PLAÇA CENTRAL</p>
         <h1 id="login-title">Benvinguts al poble</h1>
         <p class="login-intro">
           {{ modoTester ? 'Entra amb el teu compte de tester' : 'Tria un nom i entra a la partida' }}

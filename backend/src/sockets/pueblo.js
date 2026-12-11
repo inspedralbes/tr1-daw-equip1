@@ -192,7 +192,7 @@ function cambiarDeMomento(io, partidaId, noche, actualizarVotacion) {
     if (victima !== null) {
       victima.muerto = true;
       muerto = { id: victima.id, nom: victima.nom };
-      emitirMensajeSistema(io, partidaId, `${victima.nom} ha muerto esta noche`);
+      emitirMensajeSistema(io, partidaId, `${victima.nom} ha mort aquesta nit`);
     }
   }
   noche.borrarVotos();
@@ -307,7 +307,7 @@ function registrarPueblo(
       estado.quitarJugador(socket.id, idPartida);
       noche.quitarJugador(socket.id);
       socket.leave(idPartida);
-      emitirMensajeSistema(io, idPartida, `${nombre} ha abandonado la partida`);
+      emitirMensajeSistema(io, idPartida, `${nombre} ha abandonat la partida`);
       io.to(idPartida).emit('jugadorSale', socket.id);
       jugador = null;
 
@@ -486,7 +486,7 @@ function registrarPueblo(
       jugador.muerto = true;
       // Los demás reciben mis datos con muerto = true y dejan de verme
       socket.to(partidaId).emit('jugadorMovido', jugador);
-      emitirMensajeSistema(io, partidaId, `${jugador.nom} ha muerto`);
+      emitirMensajeSistema(io, partidaId, `${jugador.nom} ha mort`);
       comprobarFinDePartida(io, partidaId);
     });
 

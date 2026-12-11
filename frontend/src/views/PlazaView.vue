@@ -26,7 +26,7 @@ import { reproducirSonido } from '@/sonidosUI.js';
 const usuario = useUserStore();
 let miNombre = usuario.nom;
 if (miNombre === "") {
-  miNombre = "Anónimo"; // si se entra en la página sin pasar por el login
+  miNombre = "Anònim"; // si se entra en la página sin pasar por el login
 }
 
 // Conexión con el servidor
@@ -82,9 +82,9 @@ const dialogoAbandono = ref(null);
 // Fin de la partida: título grande según quién ha ganado
 const tituloDelFinal = computed(() => {
   if (finDePartida.value.ganador === "lobos") {
-    return "Ganan los lobos";
+    return "Guanyen els llops";
   }
-  return "Ganan los aldeanos";
+  return "Guanyen els vilatans";
 });
 
 // ¿He ganado yo? Gano si mi bando es el que ha ganado (aunque esté muerto)
@@ -145,7 +145,7 @@ watch(tiempo, (nuevo, anterior) => {
     return;
   }
   if (nuevo.esDeNoche) {
-    mostrarCartel("Cae la noche");
+    mostrarCartel("Cau la nit");
   }
 });
 
@@ -154,14 +154,14 @@ watch(amanecer, (datos) => {
   if (datos.porVotacion) {
     return;
   }
-  let texto = 'Amanece · Día ' + tiempo.value.dia + '\n';
+  let texto = 'Clareja · Dia ' + tiempo.value.dia + '\n';
 
   if (datos.muerto === null) {
-    texto = texto + "Esta noche no ha muerto nadie";
+    texto = texto + "Aquesta nit no ha mort ningú";
   } else if (datos.muerto.id === miId.value) {
-    texto = texto + "Los lobos te han matado";
+    texto = texto + "Els llops t'han matat";
   } else {
-    texto = texto + datos.muerto.nom + " ha muerto esta noche";
+    texto = texto + datos.muerto.nom + " ha mort aquesta nit";
   }
 
  
@@ -199,16 +199,16 @@ const panelAbierto = ref(false);
 // Textos y números para el panel
 const momentoDelDia = computed(() => {
   if (esDeNoche.value) {
-    return "Noche";
+    return "Nit";
   }
-  return "Día";
+  return "Dia";
 });
 
 const nombreDeMiRol = computed(() => {
   if (miRol.value === null) {
-    return "Esperando asignación";
+    return "Esperant assignació";
   }
-  return miRol.value.rol === "lobo" ? "Lobo" : "Aldeano";
+  return miRol.value.rol === "lobo" ? "Llop" : "Vilatà";
 });
 
 watch(miRol, (rol) => {
@@ -224,9 +224,9 @@ watch(miRol, (rol) => {
 
 const miEstado = computed(() => {
   if (estoyMuerto.value) {
-    return "Muerto (fantasma)";
+    return "Mort (fantasma)";
   }
-  return "Vivo";
+  return "Viu";
 });
 
 const nombreDeMiCasa = computed(() => {
@@ -332,12 +332,12 @@ function alMirarElPozo() {
 // Texto del panel: a quién le habla hoy el pozo
 const textoDelPozo = computed(() => {
   if (pozo.value === null) {
-    return 'En silencio';
+    return 'En silenci';
   }
   if (pozo.value.elegido.id === miId.value) {
-    return '¡Hoy te habla a ti!';
+    return 'Avui et parla a tu!';
   }
-  return 'Hoy habla con ' + pozo.value.elegido.nom;
+  return 'Avui parla amb ' + pozo.value.elegido.nom;
 });
 
 function alCerrarDialogo() {
@@ -377,7 +377,7 @@ onBeforeUnmount(() => {
       <div class="error-partida-caja">
         <h2>Partida no disponible</h2>
         <p>{{ errorEntrada }}</p>
-        <button type="button" autofocus @click="volverALasSalas">Volver a las salas</button>
+        <button type="button" autofocus @click="volverALasSalas">Tornar a les sales</button>
       </div>
     </div>
 
@@ -385,8 +385,8 @@ onBeforeUnmount(() => {
       aria-live="polite">
       <img src="/assets/pueblo/ui/panel_rol.jpg" alt="" />
       <div class="texto-rol">
-        <span>Tu rol es</span>
-        <strong>{{ miRol?.rol === "lobo" ? "LOBO" : "ALDEANO" }}</strong>
+        <span>El teu rol és</span>
+        <strong>{{ miRol?.rol === "lobo" ? "LLOP" : "VILATÀ" }}</strong>
       </div>
     </div>
 
@@ -401,11 +401,11 @@ onBeforeUnmount(() => {
         <div class="astro"></div>
 
         <h2>{{ tituloDelFinal }}</h2>
-        <p v-if="heGanado" class="mi-resultado ganado">¡Has ganado!</p>
-        <p v-else class="mi-resultado perdido">Has perdido</p>
+        <p v-if="heGanado" class="mi-resultado ganado">Has guanyat!</p>
+        <p v-else class="mi-resultado perdido">Has perdut</p>
 
         <div v-if="finDePartida.lobos.length > 0" class="lobos">
-          <p>Los lobos eran</p>
+          <p>Els llops eren</p>
           <div class="fila-lobos">
             <div v-for="nombre in finDePartida.lobos" :key="nombre" class="lobo">
               <div class="sprite-lobo"></div>
@@ -414,7 +414,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <button type="button" @click="volverALasSalas">Volver a las salas</button>
+        <button type="button" @click="volverALasSalas">Tornar a les sales</button>
       </div>
     </div>
     <p v-if="aviso && !dialogo" class="aviso">
@@ -436,41 +436,41 @@ onBeforeUnmount(() => {
     <!-- Aviso de modo tester y sus teclas (solo para quien ha entrado como tester) -->
     <p v-if="usuario.esTester" class="badge-tester" :class="{ 'con-panel': panelAbierto }">
       <strong>MODE TESTER</strong>
-      <span>N: fase · M: morir · V: votación</span>
+      <span>N: fase · M: morir · V: votació</span>
     </p>
 
     <!-- Botón para abrir y cerrar el panel -->
     <button type="button" class="boton-panel" :class="{ 'con-panel': panelAbierto }" @click="abrirOCerrarPanel">
-      <span v-if="panelAbierto">Cerrar ▶</span>
+      <span v-if="panelAbierto">Tancar ▶</span>
       <span v-else>◀ Partida</span>
     </button>
 
     <!-- Panel con la información de la partida -->
     <aside class="panel" :class="{ abierto: panelAbierto }">
-      <h1>El Pueblo Duerme</h1>
+      <h1>El Poble Dorm</h1>
 
       <section>
-        <h2>Tú</h2>
-        <p><strong>Nombre:</strong> {{ miNombre }}</p>
+        <h2>Tu</h2>
+        <p><strong>Nom:</strong> {{ miNombre }}</p>
         <p><strong>Casa:</strong> {{ nombreDeMiCasa }}</p>
         <p><strong>Zona:</strong> {{ zona }}</p>
         <p><strong>Rol:</strong> {{ nombreDeMiRol }}</p>
-        <p><strong>Estado:</strong> {{ miEstado }}</p>
-        <p><strong>Forma:</strong> {{ forma }}</p>
+        <p><strong>Estat:</strong> {{ miEstado }}</p>
+        <p><strong>Forma:</strong> {{ forma === 'lobo' ? 'llop' : 'vilatà' }}</p>
       </section>
 
       <section>
         <h2>Partida</h2>
-        <p><strong>Momento:</strong> {{ momentoDelDia }}</p>
-        <p><strong>Pozo:</strong> {{ textoDelPozo }}</p>
-        <p><strong>Red:</strong> {{ estadoRed }}</p>
-        <p><strong>Voz:</strong> {{ conexionesActivas }} conexiones · {{ vocesRecibidas }} pistas recibidas</p>
+        <p><strong>Moment:</strong> {{ momentoDelDia }}</p>
+        <p><strong>Pou:</strong> {{ textoDelPozo }}</p>
+        <p><strong>Xarxa:</strong> {{ estadoRed }}</p>
+        <p><strong>Veu:</strong> {{ conexionesActivas }} connexions · {{ vocesRecibidas }} pistes rebudes</p>
       </section>
 
       <section>
-        <h2>Jugadores ({{ numeroDeJugadores }})</h2>
+        <h2>Jugadors ({{ numeroDeJugadores }})</h2>
         <ul>
-          <li>{{ miNombre }} (tú)</li>
+          <li>{{ miNombre }} (tu)</li>
           <li v-for="jugador in jugadoresRemotos" :key="jugador.id">
             {{ jugador.nom }} · casa {{ jugador.casa }}
           </li>
@@ -478,18 +478,18 @@ onBeforeUnmount(() => {
       </section>
 
       <section>
-        <h2>Controles</h2>
+        <h2>Controls</h2>
         <p class="controles">
-          WASD / flechas: andar<br />
-          E: usar el tablón o el pozo<br />
-          E de noche, siendo lobo, junto a una cama: atacar<br />
-          De noche: los lobos salen en la plaza y los aldeanos duermen
+          WASD / fletxes: caminar<br />
+          E: fer servir el tauler o el pou<br />
+          E de nit, sent llop, al costat d'un llit: atacar<br />
+          De nit: els llops surten a la plaça i els vilatans dormen
         </p>
       </section>
 
       <button type="button" class="boton-abandonar" @click="solicitarAbandono">
       <img src="@/assets/icons/salir.svg" alt="" class="icona-pixel" />
-        Abandonar partida
+        Abandonar la partida
       </button>
     </aside>
 
@@ -500,10 +500,10 @@ onBeforeUnmount(() => {
       aria-describedby="texto-dialogo-abandono"
       @cancel.prevent="cancelarAbandono"
     >
-      <p class="dialogo-abandono-eyebrow">SALIR DE LA PARTIDA</p>
-      <h2 id="titulo-dialogo-abandono">¿Abandonar la partida?</h2>
+      <p class="dialogo-abandono-eyebrow">SORTIR DE LA PARTIDA</p>
+      <h2 id="titulo-dialogo-abandono">Vols abandonar la partida?</h2>
       <p id="texto-dialogo-abandono">
-        Volverás a la lista de salas y dejarás esta partida.
+        Tornaràs a la llista de sales i deixaràs aquesta partida.
       </p>
       <div class="dialogo-abandono-acciones">
         <button
@@ -512,7 +512,7 @@ onBeforeUnmount(() => {
           autofocus
           @click="cancelarAbandono"
         >
-          Seguir jugando
+          Continuar jugant
         </button>
         <button
           type="button"
@@ -612,7 +612,7 @@ onBeforeUnmount(() => {
   color: #ff8a7a;
 }
 
-/* Etiqueta de "¡Has ganado!" o "Has perdido" */
+/* Etiqueta de "Has guanyat!" o "Has perdido" */
 .mi-resultado {
   display: inline-block;
   margin: 0 0 14px;

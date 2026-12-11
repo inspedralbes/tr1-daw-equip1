@@ -21,11 +21,11 @@ const volverASalas = () => router.push('/salas')
 async function crearPartida() {
   errorCrear.value = ''
   if (!titulo.value.trim()) {
-    errorCrear.value = 'Pon un título a la partida'
+    errorCrear.value = 'Posa un títol a la partida'
     return
   }
   if (!tamanosPartida.includes(Number(maxPersonas.value))) {
-    errorCrear.value = 'Las partidas deben ser de 6 u 8 jugadores'
+    errorCrear.value = 'Les partides han de ser de 6 o 8 jugadors'
     return
   }
 
@@ -46,37 +46,37 @@ async function crearPartida() {
   <main class="create-screen">
     <FondoPueblo />
     <section class="create-panel" aria-labelledby="create-title">
-      <nav class="create-nav" aria-label="Navegación de salas">
+      <nav class="create-nav" aria-label="Navegació de sales">
         <button class="create-back" type="button" @click="volverASalas">
           <span aria-hidden="true">←</span>
-          <span>Volver a salas</span>
+          <span>Tornar a les sales</span>
         </button>
       </nav>
 
       <header class="create-heading">
-        <p class="create-eyebrow">PLAZA CENTRAL</p>
+        <p class="create-eyebrow">PLAÇA CENTRAL</p>
         <h1 id="create-title">Crear una sala</h1>
-        <p>Prepara la partida y reúne a tus vecinos.</p>
+        <p>Prepara la partida i reuneix els teus veïns.</p>
       </header>
 
       <form class="create-form" @submit.prevent="crearPartida">
         <div class="create-field">
-          <label for="titulo-partida">Título de la partida</label>
-          <input id="titulo-partida" v-model="titulo" type="text" placeholder="Partida de Juan"
+          <label for="titulo-partida">Títol de la partida</label>
+          <input id="titulo-partida" v-model="titulo" type="text" placeholder="Partida de la Joana"
             :aria-invalid="Boolean(errorCrear)" @input="errorCrear = ''" />
         </div>
 
         <div class="create-field">
-          <label for="max-personas">Máximo de personas:</label>
+          <label for="max-personas">Màxim de persones:</label>
           <select id="max-personas" v-model.number="maxPersonas">
             <option v-for="tamano in tamanosPartida" :key="tamano" :value="tamano">
-              {{ tamano }} jugadores
+              {{ tamano }} jugadors
             </option>
           </select>
         </div>
 
         <div class="create-field">
-          <label for="tipo-partida">Tipo:</label>
+          <label for="tipo-partida">Tipus:</label>
           <select id="tipo-partida" v-model="tipo">
             <option value="publica">Pública</option>
             <option value="privada">Privada</option>
@@ -84,7 +84,7 @@ async function crearPartida() {
         </div>
 
         <div v-if="tipo === 'privada'" class="create-code">
-          <p>Código de la partida: <strong>{{ codigo }}</strong></p>
+          <p>Codi de la partida: <strong>{{ codigo }}</strong></p>
         </div>
 
         <p v-if="errorCrear" class="create-error" role="alert">
