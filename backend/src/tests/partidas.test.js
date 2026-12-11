@@ -333,9 +333,7 @@ test('eventos de partidas', async (t) => {
 
     visitante.trigger('disconnect', 'transport close')
 
-    const salas = io.events
-      .filter(({ event }) => event === 'partidas:lista')
-      .at(-1).args[0]
+    const salas = ultimaLista(io)
     assert.equal(salas.length, 1)
     assert.deepEqual(salas[0].jugadores, ['Jugador'])
     assert.equal(visitante.data.partidaId, null)
