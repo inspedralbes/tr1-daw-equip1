@@ -406,7 +406,10 @@ onBeforeUnmount(() => {
         <button type="button" @click="volverALasSalas">Volver a las salas</button>
       </div>
     </div>
-    <p v-if="aviso && !dialogo" class="aviso">[E] {{ aviso }}</p>
+    <p v-if="aviso && !dialogo" class="aviso">
+    <img v-if="aviso.startsWith('Atacar')" src="@/assets/icons/colmillos.svg" alt="" class="icona-aviso" />
+      [E] {{ aviso }}
+    </p>
     <DialogoPueblo v-if="dialogo" :dialogo="dialogo" @cerrar="alCerrarDialogo" />
     <VotacionUI />
         <VideosDebate
@@ -790,6 +793,16 @@ onBeforeUnmount(() => {
   font-family: monospace;
   font-size: 16px;
   border-radius: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aviso .icona-aviso {
+  width: 24px;
+  height: auto;
+  flex-shrink: 0;
+  image-rendering: pixelated;
 }
 
 .error-voz,
@@ -1068,16 +1081,6 @@ onBeforeUnmount(() => {
   }
 }
 
-.colmillos {
-  position: absolute;
-  top: 25%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 2;
-  width: 120px;
-  image-rendering: pixelated;
-  pointer-events: none;
-}
 
 /* Cartel de pergamino en el centro de la pantalla */
 .cartel {
