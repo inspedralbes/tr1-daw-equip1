@@ -84,7 +84,7 @@ function entrarTester() {
     <section class="login-panel" aria-labelledby="login-title">
       <header class="login-heading">
         <p class="login-eyebrow">PLAZA CENTRAL</p>
-        <h1 id="login-title">Benvingut al poble</h1>
+        <h1 id="login-title">Benvinguts a The Village</h1>
         <p class="login-intro">
           {{ modoTester ? 'Entra amb el teu compte de tester' : 'Tria un nom i entra a la partida' }}
         </p>
