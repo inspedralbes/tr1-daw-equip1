@@ -34,6 +34,7 @@ al `.env` de l'arrel del projecte (no pugis el secret al repositori):
 |---|---|
 | `TURN_SHARED_SECRET` | Secret llarg i aleatori compartit entre el backend i Coturn |
 | `TURN_ICE_SERVERS` | Llista JSON amb les URL STUN/TURN accessibles als clients |
+| `TURN_EXTERNAL_IP` | Mapeig d'IP pública i IP privada del contenidor Coturn (`PUBLIC_IPV4/CONTAINER_IPV4`) |
 
 Genera'l amb `openssl rand -hex 32`. Afegeix-lo al `.env` de desplegament i
 substitueix el valor d'exemple de `.env.prod.example`; si ja tens un `.env`,
@@ -58,8 +59,11 @@ TURN_ICE_SERVERS=[{"urls":"stun:turn.example.net:3478"},{"urls":["turn:turn.exam
 El backend genera credencials temporals per a les URL `turn:` i les entrega al
 client només quan el jugador està en una partida activa. No incloguis
 `username` ni `credential` a `TURN_ICE_SERVERS`. Si Docker està darrere d'un
-NAT, cal configurar Coturn amb la IP pública i la traducció corresponent;
-confirma els ports i la configuració de xarxa amb qui administra el servidor.
+NAT, configura `TURN_EXTERNAL_IP` amb la IP pública del servidor i la IP privada
+actual del contenidor Coturn, separades per `/` (per exemple,
+`203.0.113.10/172.18.0.2`). La IP privada ha de coincidir amb la del contenidor
+i mantenir-se estable; si canvia, actualitza el mapeig. El NAT i el tallafoc han
+de reenviar els ports relay conservant el mateix número de port.
 
 ## Proves
 
