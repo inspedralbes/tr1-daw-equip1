@@ -1,7 +1,8 @@
 // Escena del pueblo. Crea las piezas del juego y controla a mi jugador.
 // Controles: WASD o flechas para andar, E para usar (o atacar siendo lobo),
-// N para pasar a la siguiente fase y M para morir (las dos últimas, para probar).
+// N para pasar a la siguiente fase, M para morir y V para saltar a la votación (solo testers).
 import * as Phaser from "phaser";
+import { socket } from "../socket.js";
 import {
     RUTA_ASSETS,
     CASAS,
@@ -92,10 +93,13 @@ export class PuebloScene extends Phaser.Scene {
 
         // El juego ocupa toda la ventana: al cambiar su tamaño se recalcula el zoom
         this.scale.on("resize", this.ajustarZoom, this);
-        // Cuando la escena se cierra (shutdown), se deja de escuchar. once es como on, pero solo se ejecuta una vez.
-        this.events.once("shutdown", () => {
+        const alCerrarEscena = () => {
             this.scale.off("resize", this.ajustarZoom, this);
-        });
+            this.events.off("shutdown", alCerrarEscena);
+            this.events.off("destroy", alCerrarEscena);
+        };
+        this.events.once("shutdown", alCerrarEscena);
+        this.events.once("destroy", alCerrarEscena);
     }
 
     // Zoom que toca: el de constantes.js, o el de la cama si estoy en ella.
@@ -141,27 +145,38 @@ export class PuebloScene extends Phaser.Scene {
     }
 
     prepararTeclado() {
+        // Las teclas N y M son solo para testers (PhaserCanvas pone 'esTester' en el registry)
+        const esTester = this.registry.get("esTester") === true;
+
         this.teclas = this.input.keyboard.addKeys(
-            "W,A,S,D,UP,DOWN,LEFT,RIGHT,E,N,M",
+            esTester
+                ? "W,A,S,D,UP,DOWN,LEFT,RIGHT,E,N,M,V"
+                : "W,A,S,D,UP,DOWN,LEFT,RIGHT,E",
         );
 
         this.teclas.E.on("down", () => {
             this.usarInteractuable();
         });
 
+        if (!esTester) return;
+
         //'down' salta una vez cada vez que se pulsa la tecla
+        // Tecla N: salta a la siguiente fase (solo testers)
         this.teclas.N.on("down", () => {
             if (!this.dialogoAbierto) {
                 this.game.events.emit(EVENTOS.PEDIR_CAMBIO_NOCHE);
             }
         });
 
-        // Tecla M: me muero sin esperar a los lobos (para hacer pruebas)
+        // Tecla M: me muero sin esperar a los lobos (solo testers)
         this.teclas.M.on("down", () => {
             if (!this.estoyMuerto) {
                 this.game.events.emit(EVENTOS.PEDIR_MORIR);
             }
         });
+
+        // Tecla V: salta al momento de la votación
+        this.teclas.V.on("down", () => socket.emit("prueba:votacion"));
     }
 
     // Mensajes que llegan desde Vue
@@ -196,7 +211,8 @@ export class PuebloScene extends Phaser.Scene {
             this.aplicarMomento();
         };
         const alCerrarDialogo = () => {
-            this.dialogoAbierto = false;
+            // Si la votación me ha fijado en la plaza, cerrar la ventana no me suelta
+            this.dialogoAbierto = this.votacion.estoyFijo;
             // La E que cierra la ventana también llega aquí: durante 250 ms no se puede volver a abrir
             this.momentoParaPoderReabrir = this.time.now + 250;
         };
@@ -208,8 +224,8 @@ export class PuebloScene extends Phaser.Scene {
         this.game.events.on(EVENTOS.TIEMPO, alRecibirTiempo);
         this.game.events.on(EVENTOS.ESTOY_MUERTO, alMorir);
 
-        // Al cerrar la escena se dejan de escuchar los mensajes
-        this.events.once("shutdown", () => {
+        // Al cerrar o destruir la escena se dejan de escuchar los mensajes.
+        const alCerrarEscena = () => {
             this.game.events.off(EVENTOS.MI_CASA, alRecibirMiCasa);
             this.game.events.off(EVENTOS.MI_ROL, alRecibirMiRol);
             this.game.events.off(EVENTOS.MOMENTO, alRecibirMomento);
@@ -218,7 +234,11 @@ export class PuebloScene extends Phaser.Scene {
             this.game.events.off(EVENTOS.ESTOY_MUERTO, alMorir);
             this.multijugador.destruir();
             this.votacion.destruir();
-        });
+            this.events.off("shutdown", alCerrarEscena);
+            this.events.off("destroy", alCerrarEscena);
+        };
+        this.events.once("shutdown", alCerrarEscena);
+        this.events.once("destroy", alCerrarEscena);
     }
 
     // Color de mi nombre: rojo si soy lobo, dorado si soy aldeano

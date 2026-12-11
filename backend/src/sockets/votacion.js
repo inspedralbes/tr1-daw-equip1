@@ -56,6 +56,8 @@ function registrarVotacion(io) {
           socket.emit('votacion:fase', { fase: 'debate', segundos, orden });
           socket.to(partidaId).emit('votacion:fase', { fase: 'debate', segundos, orden });
         } else if (votacion.fase === 'votando') {
+          // Quien vuelve a entrar en plena votación también tiene que estar en la plaza
+          teletransportarJugadores(io, partidaId, actualizarOrdenDebate(votacion, partidaId));
           const candidatos = listarVivos(partidaId).map((j) => ({ id: j.id, nom: j.nom }));
           socket.emit('votacion:fase', {
             fase: 'votando',
@@ -248,6 +250,10 @@ function contarVotos(io, partidaId) {
       jugador.muerto = true;
       eliminado = { id: jugador.id, nom: jugador.nom };
       io.to(partidaId).emit('amanecer', { muerto: eliminado, porVotacion: true });
+      io.to(partidaId).emit('chat:mensaje', {
+        tipo: 'sistema',
+        text: `${jugador.nom} ha sido expulsado por votación`,
+      });
     }
   }
 

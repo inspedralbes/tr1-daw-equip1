@@ -2,11 +2,6 @@ const estado = require('../state/jugadores');
 const { crearEstadoNoche } = require('../state/noche');
 const { crearPista } = require('../state/pistas');
 const { crearServidoresIce } = require('../turnCredentials');
-const {
-  programarLimpieza,
-  cancelarLimpieza,
-  esDesconexionRecuperable,
-} = require('./recuperacion');
 
 const estadosPorPartida = new Map();
 const alTerminarPartidaPorIo = new WeakMap();
@@ -197,6 +192,7 @@ function cambiarDeMomento(io, partidaId, noche, actualizarVotacion) {
     if (victima !== null) {
       victima.muerto = true;
       muerto = { id: victima.id, nom: victima.nom };
+      emitirMensajeSistema(io, partidaId, `${victima.nom} ha muerto esta noche`);
     }
   }
   noche.borrarVotos();
@@ -254,6 +250,10 @@ function pararReloj(partidaId) {
   }
 }
 
+function emitirMensajeSistema(io, partidaId, text) {
+  io.to(partidaId).emit('chat:mensaje', { tipo: 'sistema', text });
+}
+
 function describirSenalValida(descripcion, tipo) {
   return (
     descripcion !== null &&
@@ -273,9 +273,6 @@ function registrarPueblo(
   alTerminarPartidaPorIo.set(io, alTerminarPartida);
 
   io.on('connection', (socket) => {
-    if (socket.recovered) {
-      cancelarLimpieza(socket.id);
-    }
     let jugador = null;
     let partidaId = null;
     let noche = null;
@@ -303,12 +300,14 @@ function registrarPueblo(
     }
 
     function quitarJugador() {
-      cancelarLimpieza(socket.id);
       if (!jugador) return;
 
       const idPartida = partidaId;
+      const nombre = jugador.nom;
       estado.quitarJugador(socket.id, idPartida);
       noche.quitarJugador(socket.id);
+      socket.leave(idPartida);
+      emitirMensajeSistema(io, idPartida, `${nombre} ha abandonado la partida`);
       io.to(idPartida).emit('jugadorSale', socket.id);
       jugador = null;
 
@@ -339,21 +338,13 @@ function registrarPueblo(
       }
 
       partidaId = String(socket.data.partidaId);
-      if (socket.recovered) {
-        jugador = buscarJugador(partidaId, socket.id);
-        if (jugador === null) {
-          socket.emit('entradaRechazada', { motivo: 'sesion-no-recuperable' });
-          return;
-        }
-      } else {
-        jugador = estado.agregarJugador(
-          socket.id,
-          socket.data.nom,
-          socket.data.skin,
-          partidaId,
-          socket.data.partidaMax,
-        );
-      }
+      jugador = estado.agregarJugador(
+        socket.id,
+        socket.data.nom,
+        socket.data.skin,
+        partidaId,
+        socket.data.partidaMax,
+      );
 
       if (jugador === null) {
         socket.emit('salaLlena');
@@ -376,6 +367,7 @@ function registrarPueblo(
         miPersonaje: jugador.personaje,
         jugadores: estado.listarJugadores(partidaId),
         esDeNoche: noche.obtenerEsDeNoche(),
+        estoyMuerto: jugador.muerto === true,
       });
 
       // La cuenta atrás empieza con el primer jugador. Al que entra se le envía ya el tiempo.
@@ -482,17 +474,30 @@ function registrarPueblo(
 
     // Tecla N: salta a la siguiente fase sin esperar (para hacer pruebas)
     socket.on('noche:cambiar', () => {
+      if (socket.data.modo !== 'tester') return; // solo testers
       if (!jugador || partidasTerminadas.has(partidaId)) return;
       cambiarDeMomento(io, partidaId, noche, actualizarVotacion);
     });
 
     // Tecla M: me muero sin esperar a los lobos (para hacer pruebas)
     socket.on('prueba:morir', () => {
-      if (!jugador) return;
+      if (socket.data.modo !== 'tester') return; // solo testers
+      if (!jugador || jugador.muerto) return;
       jugador.muerto = true;
       // Los demás reciben mis datos con muerto = true y dejan de verme
       socket.to(partidaId).emit('jugadorMovido', jugador);
+      emitirMensajeSistema(io, partidaId, `${jugador.nom} ha muerto`);
       comprobarFinDePartida(io, partidaId);
+    });
+
+    // Tecla V: salta a la votación. Pone el reloj del día a 71 s y en el siguiente segundo
+    // votacion.js empieza el aviso (a 70 s), luego el debate y la votación, como siempre.
+    socket.on('prueba:votacion', () => {
+      if (socket.data.modo !== 'tester' || !jugador || partidasTerminadas.has(partidaId)) return;
+      if (noche.obtenerEsDeNoche()) cambiarDeMomento(io, partidaId, noche, actualizarVotacion); // primero, de día
+      if (partidasTerminadas.has(partidaId) || noche.obtenerTiempo().segundos <= 71) return; // ya ha empezado
+      noche.ponerSegundos(71);
+      io.to(partidaId).emit('tiempo', noche.obtenerTiempo());
     });
 
     // Un lobo vota a quién atacar esta noche: { victimaId } (null = se abstiene)
@@ -523,17 +528,20 @@ function registrarPueblo(
       const missatge = text.trim().slice(0, 200);
       if (!missatge) return;
 
-      io.to(partidaId).emit('chat:mensaje', { nom: jugador.nom, text: missatge });
+      const estaMuerto = jugador.muerto === true;
+      const canal = estaMuerto ? 'muertos' : 'vivos';
+      for (const destinatario of estado.listarJugadores(partidaId)) {
+        if ((destinatario.muerto === true) !== estaMuerto) continue;
+        io.to(destinatario.id).emit('chat:mensaje', {
+          canal,
+          nom: jugador.nom,
+          text: missatge,
+        });
+      }
     });
 
     socket.on('player:leave', quitarJugador);
-    socket.on('disconnect', (razon) => {
-      if (esDesconexionRecuperable(razon)) {
-        programarLimpieza(socket.id, quitarJugador);
-        return;
-      }
-      quitarJugador();
-    });
+    socket.on('disconnect', quitarJugador);
   });
 }
 

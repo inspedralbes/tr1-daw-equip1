@@ -96,6 +96,9 @@ function cambiarNombre() {
         <span>Cambiar nombre</span>
       </button>
     </nav>
+    <p v-if="user.esTester" class="badge-tester" title="Solo ves y juegas partidas de testers">
+      MODE TESTER
+    </p>
     <section class="rooms-content" aria-labelledby="rooms-title">
       <header class="rooms-heading">
         <p class="rooms-eyebrow">PLAZA CENTRAL</p>
@@ -248,6 +251,23 @@ function cambiarNombre() {
 .rooms-back:focus-visible {
   outline: 3px solid #d6aa69;
   outline-offset: 3px;
+}
+
+/* Aviso de que estás en modo tester (solo se ve si has entrado como tester) */
+.badge-tester {
+  position: absolute;
+  z-index: 1;
+  top: 28px;
+  right: 24px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 3px solid #1b213b;
+  background: #bf2a23;
+  box-shadow: 0 3px 0 #1b213b;
+  color: #f7f5ec;
+  font-family: 'Press Start 2P', 'Courier New', monospace;
+  font-size: 10px;
+  letter-spacing: 1px;
 }
 
 .rooms-content {
@@ -530,6 +550,11 @@ function cambiarNombre() {
   .rooms-nav {
     top: 12px;
     left: 12px;
+  }
+
+  .badge-tester {
+    top: 16px;
+    right: 12px;
   }
 
   .join-controls {

@@ -4,8 +4,11 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     environment:
+      TESTERS: ${TESTERS:-}
+      TESTER_SECRET: ${TESTER_SECRET:-}
       NODE_ENV: development
       PORT: ${BACKEND_PORT:-3000}
+      CORS_ORIGIN: ${DEV_CORS_ORIGIN:?Configure DEV_CORS_ORIGIN in the root .env file}
       TURN_SHARED_SECRET: ${TURN_SHARED_SECRET:-}
       TURN_ICE_SERVERS: ${TURN_ICE_SERVERS:-[]}
     ports:
@@ -20,7 +23,7 @@ services:
       dockerfile: Dockerfile
     environment:
       DOCKER_DEV: "true"
-      VITE_SOCKET_URL: ${VITE_SOCKET_URL:-http://localhost:3000}
+      VITE_SOCKET_URL: ${DEV_VITE_SOCKET_URL:?Configure DEV_VITE_SOCKET_URL in the root .env file}
     ports:
       - "${FRONTEND_PORT:-5173}:5173"
     volumes:

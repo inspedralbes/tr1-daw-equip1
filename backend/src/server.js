@@ -1,23 +1,21 @@
 const express = require("express")
 const http = require("http")
 const { Server } = require("socket.io")
-const { DURACION_RECUPERACION_MS } = require("./sockets/recuperacion")
+const { loginTester, validarToken } = require("./auth")
 
 const app = express()
 const server = http.createServer(app)
 const allowedOrigins = process.env.CORS_ORIGIN
-    ? process.env.CORS_ORIGIN.split(",")
-    : [
-        "https://thevillage.daw.inspedralbes.cat",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-      ]
+    ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim()).filter(Boolean)
+    : process.env.NODE_ENV === "production"
+        ? []
+        : true
+
+if (process.env.NODE_ENV === "production" && allowedOrigins.length === 0) {
+    throw new Error("CORS_ORIGIN must be configured in production")
+}
 
 const io = new Server(server, {
-    connectionStateRecovery: {
-        maxDisconnectionDuration: DURACION_RECUPERACION_MS,
-        skipMiddlewares: false
-    },
     cors: {
         origin: allowedOrigins,
         methods: ["GET", "POST"]
@@ -29,9 +27,28 @@ const { registrarPueblo } = require("./sockets/pueblo")
 const { registrarVotacion } = require("./sockets/votacion")
 const port = process.env.PORT || 3000
 
-// Lobby: crear, listar y unirse a partidas
+// Modo del jugador: se decide UNA vez, al conectar, con el token que envía el cliente.
+// Con un token de tester válido -> "tester"; sin token o con uno inválido -> "normal".
+io.use((socket, next) => {
+    const usuarioTester = validarToken(socket.handshake.auth?.token)
+    socket.data.modo = usuarioTester ? "tester" : "normal"
+    socket.data.usuarioTester = usuarioTester
+    next()
+})
+
+// Lobby: login de tester, y crear, listar y unirse a partidas
 io.on("connection", (socket) => {
-    console.log("Jugador conectado:", socket.id)
+    console.log("Jugador conectado:", socket.id, socket.data.modo)
+
+    // Cada jugador solo recibe la lista de partidas de su modo
+    socket.join(`lobby:${socket.data.modo}`)
+
+    // Login de tester: { usuario, contrasena } -> { token } o { error }
+    socket.on("auth:tester", (datos, cb) => {
+        if (typeof cb !== "function") return
+        const token = loginTester(datos?.usuario, datos?.contrasena)
+        cb(token ? { token } : { error: "Usuari o contrasenya incorrectes" })
+    })
 
     registrarPartidas(socket, io)
 })
@@ -49,5 +66,5 @@ registrarPueblo(
 actualizarVotacion = registrarVotacion(io)
 
 server.listen(port, () => {
-  console.log(`Servidor escoltant a http://localhost:${port}`)
+  console.log(`Servidor escoltant al port ${port}`)
 });
