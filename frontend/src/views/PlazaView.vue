@@ -128,24 +128,11 @@ function mostrarCartel(texto) {
 }
 
 // Ullals que surten un moment quan un llop ataca
-const colmillosVisibles = ref(false);
-let temporizadorColmillos = null;
 
-function mostrarColmillos() {
-  colmillosVisibles.value = true;
-  clearTimeout(temporizadorColmillos);
-  temporizadorColmillos = setTimeout(() => {
-    colmillosVisibles.value = false;
-  }, 1500);
-}
+
 
 // El llop vota una víctima (si vota null s'absté, i llavors no hi ha ullals)
-function alVotarComoLobo(...datos) {
-  votarComoLobo(...datos);
-  if (datos[0] !== null && datos[0] !== undefined) {
-    mostrarColmillos();
-  }
-}
+
 
 // Cada vez que llega un tiempo nuevo (una vez por segundo)
 watch(tiempo, (nuevo, anterior) => {
@@ -176,9 +163,7 @@ watch(amanecer, (datos) => {
     texto = texto + datos.muerto.nom + " ha muerto esta noche";
   }
 
-  if (datos.muerto !== null) {
-    mostrarColmillos();
-  }
+ 
 
   mostrarCartel(texto);
 });
@@ -365,7 +350,6 @@ onBeforeUnmount(() => {
   desconectar();
   if (temporizadorRol) clearTimeout(temporizadorRol);
   if (temporizadorDelCartel) clearTimeout(temporizadorDelCartel);
-  if (temporizadorColmillos) clearTimeout(temporizadorColmillos);
   useChatStore().netejar();
 });
 </script>
@@ -375,7 +359,7 @@ onBeforeUnmount(() => {
     <PhaserCanvas ref="lienzo" @escena-lista="alEstarLaEscenaLista" @movimiento-local="alMoverme"
       @posicion-local="alActualizarPosicionLocal"
       @cambio-zona="zona = $event" @pedir-cambio-noche="pedirCambioDeMomento" @cambio-forma="forma = $event"
-      @aviso-cercano="aviso = $event" @abrir-dialogo="alAbrirDialogo" @votar-lobo="alVotarComoLobo"
+      @aviso-cercano="aviso = $event" @abrir-dialogo="alAbrirDialogo" @votar-lobo="votarComoLobo"
       @mirar-pozo="alMirarElPozo" @pedir-morir="morirParaProbar" />
 
     <div v-if="errorEntrada" class="error-partida" role="alert">
@@ -398,7 +382,6 @@ onBeforeUnmount(() => {
     <RelojDelDia v-if="tiempo" :tiempo="tiempo" />
     <PanelLobos v-if="verPanelDeLobos" :votos="votosDeLosLobos" :mi-id="miId" @abstenerse="votarComoLobo(null)" />
     <p v-if="cartel" class="cartel">{{ cartel }}</p>
-    <img v-if="colmillosVisibles" src="@/assets/icons/colmillos.svg" alt="" class="colmillos" />
 
     <!-- Fin de la partida: tapa todo el juego. La clase cambia los colores según quién gana -->
     <div v-if="finDePartida" class="fin-partida" :class="'gana-' + finDePartida.ganador">
