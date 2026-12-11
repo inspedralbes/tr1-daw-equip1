@@ -83,7 +83,7 @@ const crear = () => router.push('/crear')
 
 function cambiarNombre() {
   user.limpiarNom()
-  router.push('/')
+  router.push({ name: 'login' })
 }
 </script>
 
