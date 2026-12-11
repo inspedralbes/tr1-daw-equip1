@@ -51,6 +51,7 @@ services:
       - --realm=pixel-plaza
       - --use-auth-secret
       - --static-auth-secret=${TURN_SHARED_SECRET:?Configure TURN_SHARED_SECRET in the root .env file}
+      - --external-ip=${TURN_EXTERNAL_IP:?Configure TURN_EXTERNAL_IP as PUBLIC_IPV4/CONTAINER_IPV4 in the root .env file}
       - --min-port=49160
       - --max-port=49200
       - --fingerprint

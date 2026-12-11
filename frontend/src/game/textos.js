@@ -27,7 +27,7 @@ export function comoJugar(numeroDeJugadores, numeroDeLobos) {
         },
         {
             subtitulo: 'La votación',
-            texto: 'Al amanecer se descubre qué ha pasado y se debate.\n\nDespués, todos votan. Si alguien saca mayoría, queda expulsado y se revela su rol.',
+            texto: 'Al amanecer se descubre qué ha pasado y se debate.\n\nDespués, todos votan. Si alguien saca mayoría, queda expulsado.',
         },
         {
             subtitulo: '¿Quién gana?',
