@@ -44,6 +44,10 @@ services:
 
   coturn:
     image: coturn/coturn:4.6.2
+    # Red del host (lo que recomienda coturn): con la red de Docker coturn anunciaba su IP
+    # interna (172.x) y el relé no llegaba a los navegadores. Así tampoco hace falta
+    # publicar cientos de puertos UDP con Docker.
+    network_mode: host
     command:
       - -n
       - --log-file=stdout
@@ -51,16 +55,17 @@ services:
       - --realm=pixel-plaza
       - --use-auth-secret
       - --static-auth-secret=${TURN_SHARED_SECRET:?Configure TURN_SHARED_SECRET in the root .env file}
+      # IP pública que coturn da a los navegadores. Si TURN_EXTERNAL_IP está vacío,
+      # la imagen de coturn la detecta sola al arrancar.
+      - --external-ip=${TURN_EXTERNAL_IP:-$$(detect-external-ip)}
+      # Cada conexión de voz usa un puerto por cada URL TURN (UDP y TCP): con 6 jugadores
+      # son unas 60 y con 8 más de 100. Antes había 41 y se acababan.
       - --min-port=49160
-      - --max-port=49200
+      - --max-port=49360
       - --fingerprint
       - --no-multicast-peers
       - --denied-peer-ip=127.0.0.0-127.255.255.255
       - --denied-peer-ip=10.0.0.0-10.255.255.255
       - --denied-peer-ip=172.16.0.0-172.31.255.255
       - --denied-peer-ip=192.168.0.0-192.168.255.255
-    ports:
-      - "3478:3478/udp"
-      - "3478:3478/tcp"
-      - "49160-49200:49160-49200/udp"
     restart: unless-stopped

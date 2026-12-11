@@ -40,9 +40,12 @@ substitueix el valor d'exemple de `.env.prod.example`; si ja tens un `.env`,
 integra'l sense sobreescriure'n la resta. No exposis el secret al frontend ni el
 facis servir com a valor `VITE_*`.
 
-Coturn escolta al port `3478` per UDP i TCP, i utilitza el rang UDP
-`49160-49200` per retransmetre els mitjans. Obre aquests ports al tallafoc del
-servidor i de la xarxa. Per iniciar només el servei:
+Coturn funciona amb la xarxa del host (`network_mode: host`), escolta al port
+`3478` per UDP i TCP, i utilitza el rang UDP `49160-49360` per retransmetre els
+mitjans. Com que no passa per Docker, cal obrir aquests ports al tallafoc del
+servidor (per exemple amb `ufw allow 3478` i `ufw allow 49160:49360/udp`) i de la
+xarxa. La IP pública es pot fixar amb `TURN_EXTERNAL_IP`; si és buida, Coturn la
+detecta en arrencar. Per iniciar només el servei:
 
 ```sh
 docker compose -f compose.prod.yaml up -d coturn
@@ -57,9 +60,8 @@ TURN_ICE_SERVERS=[{"urls":"stun:turn.example.net:3478"},{"urls":["turn:turn.exam
 
 El backend genera credencials temporals per a les URL `turn:` i les entrega al
 client només quan el jugador està en una partida activa. No incloguis
-`username` ni `credential` a `TURN_ICE_SERVERS`. Si Docker està darrere d'un
-NAT, cal configurar Coturn amb la IP pública i la traducció corresponent;
-confirma els ports i la configuració de xarxa amb qui administra el servidor.
+`username` ni `credential` a `TURN_ICE_SERVERS`. Si `TURN_ICE_SERVERS` no té cap
+URL `turn:`, el backend ho avisa als logs en arrencar.
 
 ## Proves
 

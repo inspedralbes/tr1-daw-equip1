@@ -67,4 +67,8 @@ actualizarVotacion = registrarVotacion(io)
 
 server.listen(port, () => {
   console.log(`Servidor escoltant al port ${port}`)
+  // Sin servidores TURN la voz y la cámara solo funcionan si los jugadores pueden conectarse directamente
+  if (process.env.NODE_ENV === "production" && !/turns?:/i.test(process.env.TURN_ICE_SERVERS || "")) {
+    console.warn("AVISO: TURN_ICE_SERVERS no tiene ninguna URL turn:. La voz y la cámara pueden fallar entre redes distintas.")
+  }
 });

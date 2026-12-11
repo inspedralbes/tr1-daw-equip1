@@ -218,9 +218,12 @@ function contarVotos(io, partidaId) {
   if (!votacion || votacion.fase !== 'votando') return false;
 
   // Cuántos votos tiene cada jugador. Las abstenciones (null) no cuentan para nadie.
+  // El voto de quien se ha ido sí cuenta, pero los votos A quien se ha ido no:
+  // si no, el más votado podría ser alguien que ya no está y no se expulsaría a nadie.
+  const idsVivos = new Set(listarVivos(partidaId).map((j) => j.id));
   const cuenta = new Map();
   for (const idVotado of votacion.votos.values()) {
-    if (idVotado === null) {
+    if (idVotado === null || !idsVivos.has(idVotado)) {
       continue;
     }
     cuenta.set(idVotado, (cuenta.get(idVotado) || 0) + 1);

@@ -37,7 +37,8 @@ const hayMuchasCamaras = computed(() => {
     </div>
     <template v-for="(stream, id) in videosRemotos" :key="id">
       <div v-if="estaVivo(id)" class="video-caja">
-        <video :ref="(el) => ponerStream(el, stream)" autoplay playsinline></video>
+        <!-- muted: el sonido va por otro lado (useVoice); sin muted algunos navegadores no lo reproducen solo -->
+        <video :ref="(el) => ponerStream(el, stream)" autoplay muted playsinline></video>
         <span>{{ jugadores[id]?.nom ?? 'Jugador' }}</span>
       </div>
     </template>
@@ -53,6 +54,9 @@ const hayMuchasCamaras = computed(() => {
   flex-direction: column;
   gap: 6px;
   z-index: 20;
+  /* Con muchas cámaras la caja ocupa todo el ancho: que los clics pasen a través
+     (si no, tapa el desplegable de la votación aunque se vea por los huecos) */
+  pointer-events: none;
 }
 .videos-debate.muchas-camaras {
   left: 10px;

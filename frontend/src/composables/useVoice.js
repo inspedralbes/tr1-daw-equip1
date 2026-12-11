@@ -7,6 +7,15 @@ const MSG_AUTOPLAY_BLOQUEADO = 'El navegador bloqueó la reproducción de audio.
 const INTERVALO_GANANCIAS_MS = 150;
 const REINTENTO_OFERTA_MS = 4000;
 const MAX_REINTENTOS_OFERTA = 3;
+const MAX_REINICIOS_ICE = 3;
+// Con 6 jugadores cada uno envía su cámara a los otros 5: vídeo pequeño y con poco bitrate
+// para no saturar la red (si se satura, también se corta la voz).
+const RESTRICCIONES_VIDEO = {
+    width: { ideal: 320 },
+    height: { ideal: 240 },
+    frameRate: { ideal: 15, max: 15 },
+};
+const MAX_BITRATE_VIDEO = 150_000;
 
 function describirError(error) {
     if (error?.name === 'NotAllowedError' || error?.name === 'SecurityError') {
@@ -269,6 +278,7 @@ export function useVoice(
             temporizadorOferta: null,
             audioReofertaIniciada: false,
             audioReofertaPendiente: false,
+            reiniciosIce: 0,
         };
         pares.set(id, par);
 
@@ -301,7 +311,9 @@ export function useVoice(
 
         pc.onconnectionstatechange = () => {
             if (pc.connectionState === 'failed') {
-                emitirErrorConexion();
+                reiniciarIce(par);
+            } else if (pc.connectionState === 'connected') {
+                par.reiniciosIce = 0;
             }
             actualizarConexiones();
         };
@@ -328,6 +340,36 @@ export function useVoice(
             if (intento >= MAX_REINTENTOS_OFERTA) return;
             void iniciarOferta(par, intento + 1);
         }, REINTENTO_OFERTA_MS);
+    }
+
+    // La conexión con un jugador ha fallado: el que inició la llamada la vuelve a negociar
+    // con iceRestart (busca otro camino, por ejemplo por TURN). Antes se quedaba rota para siempre.
+    function reiniciarIce(par) {
+        if (terminado || pares.get(par.id) !== par) return;
+        if (par.reiniciosIce >= MAX_REINICIOS_ICE) {
+            emitirErrorConexion();
+            return;
+        }
+        if (miId.value.localeCompare(par.id) >= 0) return; // solo reinicia el que hace las ofertas
+        if (par.pc.signalingState !== 'stable') return;
+        par.reiniciosIce += 1;
+        void iniciarOferta(par, 1);
+    }
+
+    // Limita el bitrate del vídeo que envío a un jugador. Si aún no se ha negociado, no hace nada.
+    async function limitarVideo(par) {
+        const emisor = par.transceptorVideo?.sender;
+        if (!emisor?.track) return;
+        try {
+            const parametros = emisor.getParameters();
+            if (!parametros.encodings || parametros.encodings.length === 0) return;
+            for (const codificacion of parametros.encodings) {
+                codificacion.maxBitrate = MAX_BITRATE_VIDEO;
+            }
+            await emisor.setParameters(parametros);
+        } catch (error) {
+            console.warn('No se ha podido limitar el vídeo:', error?.name);
+        }
     }
 
     async function iniciarOferta(par, intento = 0) {
@@ -422,6 +464,7 @@ export function useVoice(
                     sdp: par.pc.localDescription.sdp,
                 },
             });
+            void limitarVideo(par); // si ya tenía la cámara encendida
         } catch (error) {
             errorVoz.value = describirError(error);
         }
@@ -502,7 +545,7 @@ export function useVoice(
         if (streamVideo || estoyMuerto.value) return;
         try {
             const stream = await navigator.mediaDevices.getUserMedia({
-                video: restriccionDispositivo(media.camara),
+                video: restriccionDispositivo(media.camara, RESTRICCIONES_VIDEO),
             });
             if (terminado || !videoVisible.value || estoyMuerto.value) {
                 stream.getTracks().forEach((pista) => pista.stop());
@@ -514,7 +557,8 @@ export function useVoice(
             const pista = stream.getVideoTracks()[0] ?? null;
             await Promise.all([...pares.values()].map((par) => {
                 if (!par.transceptorVideo) return Promise.resolve();
-                par.trackVideoLista = par.transceptorVideo.sender.replaceTrack(pista);
+                par.trackVideoLista = par.transceptorVideo.sender.replaceTrack(pista)
+                    .then(() => limitarVideo(par));
                 return par.trackVideoLista;
             }));
         } catch (error) {

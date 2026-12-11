@@ -176,7 +176,8 @@ onBeforeUnmount(() => {
   position: absolute;
   top: 88px;
   left: 50%;
-  z-index: 4;
+  /* Por encima de los vídeos del debate (20) y de los avisos de error de voz (21) */
+  z-index: 25;
   transform: translateX(-50%);
   min-width: 260px;
   padding: 12px 20px;

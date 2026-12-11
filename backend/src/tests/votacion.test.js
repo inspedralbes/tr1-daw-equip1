@@ -566,3 +566,50 @@ test('la tecla V salta al momento de la votación, de día y de noche', (t) => {
 
   for (const jugador of jugadores) jugador.trigger('player:leave')
 })
+
+test('los votos a un jugador que se ha ido no cuentan', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] })
+
+  const io = new FakeIO()
+  let actualizarVotacion = () => false
+  registrarPueblo(io, (...args) => actualizarVotacion(...args))
+  actualizarVotacion = registrarVotacion(io)
+
+  const partidaId = `voto-ido-${Date.now()}`
+  const jugadores = Array.from({ length: 6 }, (_, indice) => {
+    const esLobo = indice === 0
+    const socket = new FakeSocket(`voto-ido-${indice}`, io)
+    socket.data = {
+      partidaId,
+      partidaEmpezada: true,
+      partidaMax: 6,
+      nom: `Jugador ${indice}`,
+      skin: `personaje${indice + 1}`,
+      rolPartida: esLobo ? 'lobo' : 'aldeano',
+      numeroDeLobo: esLobo ? 0 : -1,
+    }
+    io.connect(socket)
+    socket.trigger('player:join')
+    return socket
+  })
+
+  t.mock.timers.tick(50_001)
+  t.mock.timers.tick(10_001)
+  t.mock.timers.tick(40_001)
+
+  // Dos votos al jugador 5 (que luego se va) y uno al jugador 4
+  jugadores[1].trigger('votacion:votar', jugadores[5].id)
+  jugadores[2].trigger('votacion:votar', jugadores[5].id)
+  jugadores[3].trigger('votacion:votar', jugadores[4].id)
+  jugadores[5].trigger('disconnect', 'transport close')
+
+  t.mock.timers.tick(20_001)
+
+  assert.ok(io.events.some(({ event, args }) =>
+    event === 'votacion:resultado' && args[0].eliminado?.id === jugadores[4].id,
+  ))
+
+  for (const jugador of jugadores.slice(0, 5)) {
+    jugador.trigger('player:leave')
+  }
+})
