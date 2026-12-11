@@ -2,11 +2,6 @@ const estado = require('../state/jugadores');
 const { crearEstadoNoche } = require('../state/noche');
 const { crearPista } = require('../state/pistas');
 const { crearServidoresIce } = require('../turnCredentials');
-const {
-  programarLimpieza,
-  cancelarLimpieza,
-  esDesconexionRecuperable,
-} = require('./recuperacion');
 
 const estadosPorPartida = new Map();
 const alTerminarPartidaPorIo = new WeakMap();
@@ -278,9 +273,6 @@ function registrarPueblo(
   alTerminarPartidaPorIo.set(io, alTerminarPartida);
 
   io.on('connection', (socket) => {
-    if (socket.recovered) {
-      cancelarLimpieza(socket.id);
-    }
     let jugador = null;
     let partidaId = null;
     let noche = null;
@@ -308,7 +300,6 @@ function registrarPueblo(
     }
 
     function quitarJugador() {
-      cancelarLimpieza(socket.id);
       if (!jugador) return;
 
       const idPartida = partidaId;
@@ -347,21 +338,13 @@ function registrarPueblo(
       }
 
       partidaId = String(socket.data.partidaId);
-      if (socket.recovered) {
-        jugador = buscarJugador(partidaId, socket.id);
-        if (jugador === null) {
-          socket.emit('entradaRechazada', { motivo: 'sesion-no-recuperable' });
-          return;
-        }
-      } else {
-        jugador = estado.agregarJugador(
-          socket.id,
-          socket.data.nom,
-          socket.data.skin,
-          partidaId,
-          socket.data.partidaMax,
-        );
-      }
+      jugador = estado.agregarJugador(
+        socket.id,
+        socket.data.nom,
+        socket.data.skin,
+        partidaId,
+        socket.data.partidaMax,
+      );
 
       if (jugador === null) {
         socket.emit('salaLlena');
@@ -558,13 +541,7 @@ function registrarPueblo(
     });
 
     socket.on('player:leave', quitarJugador);
-    socket.on('disconnect', (razon) => {
-      if (esDesconexionRecuperable(razon)) {
-        programarLimpieza(socket.id, quitarJugador);
-        return;
-      }
-      quitarJugador();
-    });
+    socket.on('disconnect', quitarJugador);
   });
 }
 

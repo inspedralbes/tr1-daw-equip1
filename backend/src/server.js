@@ -1,7 +1,6 @@
 const express = require("express")
 const http = require("http")
 const { Server } = require("socket.io")
-const { DURACION_RECUPERACION_MS } = require("./sockets/recuperacion")
 const { loginTester, validarToken } = require("./auth")
 
 const app = express()
@@ -17,10 +16,6 @@ if (process.env.NODE_ENV === "production" && allowedOrigins.length === 0) {
 }
 
 const io = new Server(server, {
-    connectionStateRecovery: {
-        maxDisconnectionDurationº: DURACION_RECUPERACION_MS,
-        skipMiddlewares: false
-    },
     cors: {
         origin: allowedOrigins,
         methods: ["GET", "POST"]
