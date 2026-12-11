@@ -36,6 +36,7 @@ import { Noche } from "./Noche.js";
 import { Multijugador } from "./Multijugador.js";
 import { dialogoDelTablon } from './textos.js';
 import { Votacion } from "./Votacion.js";
+import { Sonidos } from "./Sonidos.js";
 
 export class PuebloScene extends Phaser.Scene {
     constructor() {
@@ -49,6 +50,7 @@ export class PuebloScene extends Phaser.Scene {
         cargarPersonajes(this);
         Interactuables.cargar(this);
         Noche.cargar(this);
+        Sonidos.cargar(this);
     }
 
     // Crea el mundo cuando ya está todo descargado
@@ -59,6 +61,7 @@ export class PuebloScene extends Phaser.Scene {
         this.noche = new Noche(this, this.mapa);
         this.multijugador = new Multijugador(this, this.mapa);
         this.votacion = new Votacion(this, this.mapa);
+        this.sonidos = new Sonidos(this);
 
         // Estado de mi jugador
         this.jugador = null; // se crea cuando el servidor me da casa
@@ -234,6 +237,7 @@ export class PuebloScene extends Phaser.Scene {
             this.game.events.off(EVENTOS.ESTOY_MUERTO, alMorir);
             this.multijugador.destruir();
             this.votacion.destruir();
+            this.sonidos.destruir();
             this.events.off("shutdown", alCerrarEscena);
             this.events.off("destroy", alCerrarEscena);
         };
@@ -348,6 +352,7 @@ export class PuebloScene extends Phaser.Scene {
 
         // Dirección a la que mira. Si está quieto, mantiene la última.
         const andando = x !== 0 || y !== 0;
+        this.sonidos.pisar(andando, jugador.forma);
         if (andando) {
             if (Math.abs(x) > Math.abs(y)) {
                 if (x > 0) {
@@ -534,6 +539,7 @@ export class PuebloScene extends Phaser.Scene {
     // de noche, el lobo va a la plaza y el aldeano a la cama; de día, todos a su puerta.
     aplicarMomento() {
         this.noche.ponerNoche(this.esDeNoche);
+        this.sonidos.ponerMomento(this.esDeNoche);
         // De noche no se ven los nombres de los demás
         this.multijugador.mostrarNombres(!this.esDeNoche);
 
