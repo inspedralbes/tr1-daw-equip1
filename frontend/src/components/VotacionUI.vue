@@ -176,7 +176,7 @@ onBeforeUnmount(() => {
   position: absolute;
   top: 88px;
   left: 50%;
-  z-index: 4;
+  z-index: 30;
   transform: translateX(-50%);
   min-width: 260px;
   padding: 12px 20px;
