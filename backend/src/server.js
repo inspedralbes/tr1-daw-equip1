@@ -6,16 +6,18 @@ const { DURACION_RECUPERACION_MS } = require("./sockets/recuperacion")
 const app = express()
 const server = http.createServer(app)
 const allowedOrigins = process.env.CORS_ORIGIN
-    ? process.env.CORS_ORIGIN.split(",")
-    : [
-        "https://thevillage.daw.inspedralbes.cat",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-      ]
+    ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim()).filter(Boolean)
+    : process.env.NODE_ENV === "production"
+        ? []
+        : true
+
+if (process.env.NODE_ENV === "production" && allowedOrigins.length === 0) {
+    throw new Error("CORS_ORIGIN must be configured in production")
+}
 
 const io = new Server(server, {
     connectionStateRecovery: {
-        maxDisconnectionDuration: DURACION_RECUPERACION_MS,
+        maxDisconnectionDurationº: DURACION_RECUPERACION_MS,
         skipMiddlewares: false
     },
     cors: {
@@ -49,5 +51,5 @@ registrarPueblo(
 actualizarVotacion = registrarVotacion(io)
 
 server.listen(port, () => {
-  console.log(`Servidor escoltant a http://localhost:${port}`)
+  console.log(`Servidor escoltant al port ${port}`)
 });

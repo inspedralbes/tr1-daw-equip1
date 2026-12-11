@@ -14,10 +14,11 @@ La web queda a `http://localhost:5173`. Per jugar, posa un nom, crea una partida
 o uneix-te a una sala, tria un personatge i marca't com a llest. Per provar el
 multijugador, obre una altra pestanya amb un altre nom.
 
-En desenvolupament, el client es connecta al servidor Socket.IO al mateix host
-i al port `3000`. En producció, fa servir el mateix origen que la web; configura
-`VITE_SOCKET_URL` al fitxer `.env` si el servidor Socket.IO és en un altre origen.
-Aquest valor es fixa en compilar el frontend:
+En desenvolupament amb Docker, el client es connecta a la URL de
+`DEV_VITE_SOCKET_URL` definida al `.env`. En producció, fa servir el mateix
+origen que la web; configura `VITE_SOCKET_URL` al fitxer `.env` només si
+Socket.IO és en un altre origen. `VITE_SOCKET_URL` és públic i es fixa en
+compilar el frontend:
 
 ```sh
 docker compose -f compose.prod.yaml build frontend-build
