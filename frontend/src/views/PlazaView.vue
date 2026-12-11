@@ -208,7 +208,7 @@ const nombreDeMiRol = computed(() => {
   if (miRol.value === null) {
     return "Esperando asignación";
   }
-  return miRol.value.rol === "lobo" ? "Licántropo" : "Persona";
+  return miRol.value.rol === "lobo" ? "Lobo" : "Aldeano";
 });
 
 watch(miRol, (rol) => {
@@ -282,7 +282,7 @@ watch(jugadoresRemotos, (jugadores) => {
   lienzo.value.enviarJugadores(jugadores);
 });
 
-// Solo los licántropos reciben del servidor los IDs de sus compañeros
+// Solo los lobos reciben del servidor los IDs de sus compañeros
 watch(companerosLobo, (ids) => {
   lienzo.value.enviarCompanerosLobo(ids);
 });
@@ -386,7 +386,7 @@ onBeforeUnmount(() => {
       <img src="/assets/pueblo/ui/panel_rol.jpg" alt="" />
       <div class="texto-rol">
         <span>Tu rol es</span>
-        <strong>{{ miRol?.rol === "lobo" ? "LICÁNTROPO" : "PERSONA" }}</strong>
+        <strong>{{ miRol?.rol === "lobo" ? "LOBO" : "ALDEANO" }}</strong>
       </div>
     </div>
 

@@ -14,20 +14,29 @@ const tamanosPartida = [6, 8]
 const tipo = ref('publica')
 const codigo = String(Math.floor(1000 + Math.random() * 9000))
 const titulo = ref('')
+const errorCrear = ref('')
 
 const volverASalas = () => router.push('/salas')
 
 async function crearPartida() {
-  if (!titulo.value.trim()) return alert('Pon un título a la partida')
+  errorCrear.value = ''
+  if (!titulo.value.trim()) {
+    errorCrear.value = 'Pon un título a la partida'
+    return
+  }
   if (!tamanosPartida.includes(Number(maxPersonas.value))) {
-    return alert('Las partidas deben ser de 6 u 8 jugadores')
+    errorCrear.value = 'Las partidas deben ser de 6 u 8 jugadores'
+    return
   }
 
   const respuesta = await store.crear(
     { titulo: titulo.value.trim(), max: Number(maxPersonas.value), tipo: tipo.value, codigo },
     user.nom
   )
-  if (respuesta.error) return alert(respuesta.error)
+  if (respuesta.error) {
+    errorCrear.value = respuesta.error
+    return
+  }
 
   router.push('/lobby')
 }
@@ -53,7 +62,8 @@ async function crearPartida() {
       <form class="create-form" @submit.prevent="crearPartida">
         <div class="create-field">
           <label for="titulo-partida">Título de la partida</label>
-          <input id="titulo-partida" v-model="titulo" type="text" placeholder="Partida de Juan" />
+          <input id="titulo-partida" v-model="titulo" type="text" placeholder="Partida de Juan"
+            :aria-invalid="Boolean(errorCrear)" @input="errorCrear = ''" />
         </div>
 
         <div class="create-field">
@@ -76,6 +86,10 @@ async function crearPartida() {
         <div v-if="tipo === 'privada'" class="create-code">
           <p>Código de la partida: <strong>{{ codigo }}</strong></p>
         </div>
+
+        <p v-if="errorCrear" class="create-error" role="alert">
+          {{ errorCrear }}
+        </p>
 
         <button class="create-submit" type="submit">Crear partida</button>
       </form>
@@ -123,6 +137,17 @@ async function crearPartida() {
     inset 0 0 0 7px var(--sand),
     0 7px 0 var(--ink),
     0 18px 42px rgba(27, 33, 59, 0.4);
+}
+
+/* Mismo estilo que el error de unirse a una partida (.rooms-error en SalasView) */
+.create-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 3px solid #bf2a23;
+  background: #f7f5ec;
+  color: #76251e;
+  text-align: center;
+  text-shadow: none;
 }
 
 .create-heading {
