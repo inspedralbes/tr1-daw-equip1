@@ -1,6 +1,7 @@
 <script setup>
 import { watch, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
+import { reproducirSonido } from '@/sonidosUI.js'
 
 // Música del menú: suena en todas las pantallas menos en la partida
 const PANTALLAS_DE_JUEGO = ['plaza', 'partida']
@@ -48,7 +49,18 @@ watch(
   { immediate: true },
 )
 
+// Sonido al pulsar cualquier botón o enlace del menú.
+// Los que tienen data-sin-sonido ponen su propio sonido.
+function alHacerClic(evento) {
+  if (!enMenu) return
+  const boton = evento.target.closest('button, a, [role="button"]')
+  if (!boton || boton.disabled || boton.closest('[data-sin-sonido]')) return
+  reproducirSonido('button')
+}
+document.addEventListener('click', alHacerClic)
+
 onBeforeUnmount(() => {
+  document.removeEventListener('click', alHacerClic)
   dejarDeEsperarGesto()
   musica.pause()
 })

@@ -20,6 +20,7 @@ import { useUserStore } from "@/stores/user";
 import PanelLobos from "@/components/PanelLobos.vue";
 import { CASAS } from "@/game/constantes.js";
 import { dialogoPozoEnSilencio, dialogoPozoDeOtro, dialogoPozoConPista } from '@/game/textos.js';
+import { reproducirSonido } from '@/sonidosUI.js';
 
 // Mi nombre, guardado en el login
 const usuario = useUserStore();
@@ -241,6 +242,9 @@ const numeroDeJugadores = computed(() => {
 
 function abrirOCerrarPanel(evento) {
   panelAbierto.value = !panelAbierto.value;
+  if (panelAbierto.value) {
+    reproducirSonido('open-hud');
+  }
   // Se quita el foco del botón para que el Enter del juego no lo vuelva a pulsar
   evento.currentTarget.blur();
 }
@@ -295,6 +299,13 @@ function alActualizarPosicionLocal(posicion) {
 function alAbrirDialogo(datos) {
   dialogo.value = datos;
 }
+
+// Suena al abrirse la ventana del tablón o del pozo (no cuando solo cambia su texto)
+watch(dialogo, (nuevo, anterior) => {
+  if (nuevo !== null && anterior === null) {
+    reproducirSonido('open-hud');
+  }
+});
 
 // Me he asomado al pozo
 function alMirarElPozo() {

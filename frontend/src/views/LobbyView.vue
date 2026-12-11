@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { reproducirSonido } from '@/sonidosUI.js'
 import { useRouter } from 'vue-router'
 import { usePartidasStore } from '@/stores/partidas'
 import { useMediaStore } from '@/stores/media'
@@ -24,6 +25,18 @@ const totsListos = computed(() =>
   store.salaActual.jugadores.every((j) => j.skin && j.listo)
 )
 const irAPlaza = () => router.push('/plaza')
+
+// Cuando el servidor confirma que me he marcado como listo suena "mark-ready";
+// al desmarcarme, el clic normal de los botones
+watch(() => miJugador.value?.listo, (listo, antes) => {
+  if (antes === undefined) return // acaba de cargar la sala: no es un cambio mío
+  reproducirSonido(listo ? 'mark-ready' : 'button')
+})
+
+// Todos acaban de quedar listos para empezar
+watch(totsListos, (listos, antes) => {
+  if (listos && !antes) reproducirSonido('all-ready')
+})
 
 function jugadorConSkin(skin) {
   return store.salaActual.jugadores.find(j => j.skin === skin)
@@ -137,7 +150,7 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 
       <p v-if="errorPartida" class="lobby-alert" role="alert">{{ errorPartida }}</p>
       <footer class="lobby-actions">
-        <button class="lobby-button button-ready" :disabled="!miJugador?.skin"
+        <button class="lobby-button button-ready" data-sin-sonido :disabled="!miJugador?.skin"
           @click="store.cambiarEstadoListo(!miJugador.listo)">
           {{ miJugador?.listo ? 'Marcar como no listo' : 'Marcar como listo' }}
         </button>
