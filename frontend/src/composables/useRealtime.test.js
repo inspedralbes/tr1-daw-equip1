@@ -71,4 +71,34 @@ describe('useRealtime', () => {
 
     expect(realtime.estoyMuerto.value).toBe(true)
   })
+
+  it('un movimiento no copia la lista de jugadores; entrar o morir sí', () => {
+    const realtime = useRealtime()
+    const movimientos = []
+    realtime.alMoverseOtroJugador((jugador) => movimientos.push(jugador))
+    realtime.conectar()
+    eventHandlers.get('bienvenida')({
+      miId: 'yo',
+      miCasa: 0,
+      miPersonaje: 'personaje1',
+      esDeNoche: false,
+      jugadores: [{ id: 'otro', nom: 'Ana', casa: 1, x: null, y: null }],
+    })
+    const lista = realtime.jugadoresRemotos.value
+
+    eventHandlers.get('jugadorMovido')({ id: 'otro', nom: 'Ana', casa: 1, x: 10, y: 20 })
+
+    expect(realtime.jugadoresRemotos.value).toBe(lista)
+    expect(lista.otro.x).toBe(10)
+    expect(movimientos).toEqual([lista.otro])
+
+    eventHandlers.get('jugadorMovido')({ id: 'otro', nom: 'Ana', casa: 1, x: 10, y: 20, muerto: true })
+    expect(realtime.jugadoresRemotos.value).not.toBe(lista)
+    expect(realtime.jugadoresRemotos.value.otro.muerto).toBe(true)
+
+    const listaConMuerto = realtime.jugadoresRemotos.value
+    eventHandlers.get('jugadorNuevo')({ id: 'nuevo', nom: 'Pol', casa: 2, x: null, y: null })
+    expect(realtime.jugadoresRemotos.value).not.toBe(listaConMuerto)
+    expect(movimientos).toHaveLength(1)
+  })
 })

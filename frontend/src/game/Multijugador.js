@@ -31,6 +31,19 @@ export class Multijugador {
     };
     escena.game.events.on(EVENTOS.JUGADORES_REMOTOS, this.alRecibirJugadores);
 
+    // Un solo jugador se ha movido: no hace falta repasar a todos
+    this.alMoverseJugador = (datos) => {
+      const remoto = this.remotos.get(datos.id);
+      if (remoto === undefined) {
+        return; // todavía no lo tengo: llegará con la lista completa
+      }
+      this.actualizar(remoto, datos);
+    };
+    escena.game.events.on(
+      EVENTOS.JUGADOR_REMOTO_MOVIDO,
+      this.alMoverseJugador,
+    );
+
     this.alRecibirCompanerosLobo = (ids) => {
       this.companerosLobo = new Set(ids);
       for (const [id, remoto] of this.remotos) {
@@ -96,7 +109,14 @@ export class Multijugador {
       nombre,
     ]);
 
-    const remoto = { grupo: grupo, sprite: sprite, nombre: nombre };
+    // destinoX/destinoY: a dónde va el tween de movimiento (null si aún no se ha movido)
+    const remoto = {
+      grupo: grupo,
+      sprite: sprite,
+      nombre: nombre,
+      destinoX: datos.x,
+      destinoY: datos.y,
+    };
     this.remotos.set(datos.id, remoto);
     return remoto;
   }
@@ -105,11 +125,15 @@ export class Multijugador {
     remoto.nombre.setText(datos.nom);
     this.aplicarColorNombre(remoto, datos.id);
 
-    // Si ha cambiado de sitio, se mueve poco a poco con un tween en lugar de saltar
+    // Si ha cambiado de sitio, se mueve poco a poco con un tween en lugar de saltar.
+    // Se compara con el destino del tween, no con la posición actual: a mitad de un tween
+    // la posición todavía no es la final, y reiniciarlo haría que el personaje fuera a tirones.
     const haCambiadoDeSitio =
       datos.x !== null &&
-      (datos.x !== remoto.grupo.x || datos.y !== remoto.grupo.y);
+      (datos.x !== remoto.destinoX || datos.y !== remoto.destinoY);
     if (haCambiadoDeSitio) {
+      remoto.destinoX = datos.x;
+      remoto.destinoY = datos.y;
       this.escena.tweens.killTweensOf(remoto.grupo); // para el tween anterior
       this.escena.tweens.add({
         targets: remoto.grupo,
@@ -210,6 +234,10 @@ export class Multijugador {
     this.escena.game.events.off(
       EVENTOS.JUGADORES_REMOTOS,
       this.alRecibirJugadores,
+    );
+    this.escena.game.events.off(
+      EVENTOS.JUGADOR_REMOTO_MOVIDO,
+      this.alMoverseJugador,
     );
     this.escena.game.events.off(
       EVENTOS.COMPANEROS_LOBO,

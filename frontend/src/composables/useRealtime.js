@@ -179,9 +179,24 @@ export function useRealtime() {
     else estadoRed.value = "Conectando…";
   }
 
+  // Se llama cada vez que otro jugador solo se mueve (ver guardarJugador)
+  let alMoverseOtro = null;
+  function alMoverseOtroJugador(funcion) {
+    alMoverseOtro = funcion;
+  }
+
   // Añade o cambia un jugador en la lista de los demás
   function guardarJugador(jugador) {
     if (jugador === null || jugador.id === miId.value) {
+      return;
+    }
+    // Si ya estaba y solo se ha movido, se cambia el objeto sin copiar la lista.
+    // Así Vue no recalcula todo (voz, vídeos, lista de nombres) decenas de veces por segundo
+    // y Phaser solo actualiza a este jugador. Copiar la lista queda para entradas y muertes.
+    const actual = jugadoresRemotos.value[jugador.id];
+    if (actual !== undefined && (actual.muerto === true) === (jugador.muerto === true)) {
+      Object.assign(actual, jugador);
+      alMoverseOtro?.(actual);
       return;
     }
     const copia = { ...jugadoresRemotos.value };
@@ -283,6 +298,7 @@ export function useRealtime() {
     pozo,
     mirarElPozo,
     conectar,
+    alMoverseOtroJugador,
     votarComoLobo,
     morirParaProbar,
     enviarMovimiento,

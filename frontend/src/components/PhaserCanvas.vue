@@ -126,6 +126,11 @@ function enviarJugadores(jugadores) {
     game.events.emit(EVENTOS.JUGADORES_REMOTOS, jugadores);
 }
 
+// Otro jugador se ha movido: solo se actualiza ese jugador
+function moverJugador(jugador) {
+    game?.events.emit(EVENTOS.JUGADOR_REMOTO_MOVIDO, jugador);
+}
+
 function enviarCompanerosLobo(ids) {
     game.events.emit(EVENTOS.COMPANEROS_LOBO, ids);
 }
@@ -165,6 +170,7 @@ function posicionInicialDeCasa(casa) {
 defineExpose({
     ponerMiCasa,
     enviarJugadores,
+    moverJugador,
     enviarCompanerosLobo,
     ponerMiRol,
     ponerMomento,

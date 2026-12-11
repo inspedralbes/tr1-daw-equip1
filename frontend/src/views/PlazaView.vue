@@ -47,6 +47,7 @@ const {
   pozo,
   mirarElPozo,
   conectar,
+  alMoverseOtroJugador,
   enviarMovimiento,
   pedirCambioDeMomento,
   votarComoLobo,
@@ -263,9 +264,14 @@ watch(esDeNoche, (noche) => {
   lienzo.value.ponerMomento(noche);
 });
 
-// Ha cambiado la lista de los demás: se la paso a Phaser
+// Ha cambiado la lista de los demás (alguien entra, sale o muere): se la paso a Phaser
 watch(jugadoresRemotos, (jugadores) => {
   lienzo.value.enviarJugadores(jugadores);
+});
+
+// Otro jugador solo se ha movido: Phaser actualiza únicamente a ese jugador
+alMoverseOtroJugador((jugador) => {
+  lienzo.value?.moverJugador(jugador);
 });
 
 // Solo los licántropos reciben del servidor los IDs de sus compañeros
