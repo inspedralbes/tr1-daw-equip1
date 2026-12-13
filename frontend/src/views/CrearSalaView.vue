@@ -14,20 +14,29 @@ const tamanosPartida = [6, 8]
 const tipo = ref('publica')
 const codigo = String(Math.floor(1000 + Math.random() * 9000))
 const titulo = ref('')
+const errorCrear = ref('') // mensaje de error debajo del formulario ('' = no se ve)
 
 const volverASalas = () => router.push('/salas')
 
 async function crearPartida() {
-  if (!titulo.value.trim()) return alert('Posa un títol a la partida')
+  errorCrear.value = ''
+  if (!titulo.value.trim()) {
+    errorCrear.value = 'Posa un títol a la partida'
+    return
+  }
   if (!tamanosPartida.includes(Number(maxPersonas.value))) {
-    return alert('Les partides han de tenir 6 o 8 jugadors')
+    errorCrear.value = 'Les partides han de tenir 6 o 8 jugadors'
+    return
   }
 
   const respuesta = await store.crear(
     { titulo: titulo.value.trim(), max: Number(maxPersonas.value), tipo: tipo.value, codigo },
     user.nom
   )
-  if (respuesta.error) return alert(respuesta.error)
+  if (respuesta.error) {
+    errorCrear.value = respuesta.error
+    return
+  }
 
   router.push('/lobby')
 }
@@ -53,7 +62,9 @@ async function crearPartida() {
       <form class="create-form" @submit.prevent="crearPartida">
         <div class="create-field">
           <label for="titulo-partida">Títol de la partida</label>
-          <input id="titulo-partida" v-model="titulo" type="text" placeholder="Partida de la Laia" />
+          <input id="titulo-partida" v-model="titulo" type="text" placeholder="Partida de la Laia"
+            :aria-invalid="Boolean(errorCrear)" :aria-describedby="errorCrear ? 'create-error' : undefined"
+            @input="errorCrear = ''" />
         </div>
 
         <div class="create-field">
@@ -76,6 +87,10 @@ async function crearPartida() {
         <div v-if="tipo === 'privada'" class="create-code">
           <p>Codi de la partida: <strong>{{ codigo }}</strong></p>
         </div>
+
+        <p v-if="errorCrear" id="create-error" class="create-error" role="alert">
+          {{ errorCrear }}
+        </p>
 
         <button class="create-submit" type="submit">Crea la partida</button>
       </form>
@@ -245,6 +260,21 @@ async function crearPartida() {
   color: var(--ink);
   font-size: 20px;
   letter-spacing: 0.12em;
+}
+
+/* Mismo estilo que los errores del login (.login-error) y de las salas (.rooms-error) */
+.create-error {
+  padding: 10px 12px;
+  border: 3px solid var(--brick);
+  background: #f0e5cc;
+  color: #76251e;
+  font-size: 16px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.create-field input[aria-invalid='true'] {
+  border-color: var(--brick);
 }
 
 .create-submit {
