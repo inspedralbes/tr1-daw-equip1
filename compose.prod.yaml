@@ -53,7 +53,7 @@ services:
       - --static-auth-secret=${TURN_SHARED_SECRET:?Configure TURN_SHARED_SECRET in the root .env file}
       - --external-ip=${TURN_EXTERNAL_IP:?Configure TURN_EXTERNAL_IP as PUBLIC_IPV4/CONTAINER_IPV4 in the root .env file}
       - --min-port=49160
-      - --max-port=49200
+      - --max-port=49359
       - --fingerprint
       - --no-multicast-peers
       - --denied-peer-ip=127.0.0.0-127.255.255.255
@@ -63,5 +63,5 @@ services:
     ports:
       - "3478:3478/udp"
       - "3478:3478/tcp"
-      - "49160-49200:49160-49200/udp"
+      - "49160-49359:49160-49359/udp"
     restart: unless-stopped

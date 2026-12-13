@@ -1,6 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { reproducirSonido } from '@/sonidosUI.js'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { usePartidasStore } from '@/stores/partidas'
 import { useMediaStore } from '@/stores/media'
@@ -25,18 +24,6 @@ const totsListos = computed(() =>
   store.salaActual.jugadores.every((j) => j.skin && j.listo)
 )
 const irAPlaza = () => router.push('/plaza')
-
-// Cuando el servidor confirma que me he marcado como listo suena "mark-ready";
-// al desmarcarme, el clic normal de los botones
-watch(() => miJugador.value?.listo, (listo, antes) => {
-  if (antes === undefined) return // acaba de cargar la sala: no es un cambio mío
-  reproducirSonido(listo ? 'mark-ready' : 'button')
-})
-
-// Todos acaban de quedar listos para empezar
-watch(totsListos, (listos, antes) => {
-  if (listos && !antes) reproducirSonido('all-ready')
-})
 
 function jugadorConSkin(skin) {
   return store.salaActual.jugadores.find(j => j.skin === skin)
@@ -105,7 +92,7 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
       </p>
 
       <h2 class="skin-heading">Tria el teu personatge</h2>
-      <p class="skin-description">Els personatges triats per altres jugadors no estan disponibles.</p>
+      <p class="skin-description">Els personatges triats pels altres jugadors no estan disponibles.</p>
       <p v-if="errorSkin" class="lobby-alert" role="alert">{{ errorSkin }}</p>
       <div class="skins">
         <button v-for="skin in store.salaActual.skinsDisponibles" :key="skin" class="skin"
@@ -136,7 +123,7 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
             <span v-if="j.skin" class="player-skin">{{ nombrePersonaje(j.skin) }}</span>
             <span v-if="j.id === store.salaActual.admin" class="host-tag">Amfitrió</span>
             <span class="ready-tag" :class="{ 'is-ready': j.listo }">
-              {{ j.listo ? 'A punt' : 'No a punt' }}
+              {{ j.listo ? 'Llest' : 'No llest' }}
             </span>
           </li>
         </ul>
@@ -145,19 +132,19 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
       <ConfigDispositivos v-if="media.estat !== 'denegat'" />
 
       <p v-if="!miJugador?.skin" class="lobby-hint">
-        Tria un personatge abans de marcar-te com a preparat.
+        Tria un personatge abans de marcar-te com a llest.
       </p>
 
       <p v-if="errorPartida" class="lobby-alert" role="alert">{{ errorPartida }}</p>
       <footer class="lobby-actions">
-        <button class="lobby-button button-ready" data-sin-sonido :disabled="!miJugador?.skin"
+        <button class="lobby-button button-ready" :disabled="!miJugador?.skin"
           @click="store.cambiarEstadoListo(!miJugador.listo)">
-          {{ miJugador?.listo ? 'Desmarcar com a preparat' : 'Marcar com a preparat' }}
+          {{ miJugador?.listo ? 'Marca\'m com a no llest' : 'Marca\'m com a llest' }}
         </button>
         <button v-if="esAdmin" class="lobby-button button-start" :disabled="iniciando || !totsListos" @click="comenzar">
-          {{ iniciando ? 'Començant…' : 'Començar la partida' }}
+          {{ iniciando ? 'Començant…' : 'Comença la partida' }}
         </button>
-        <button class="lobby-button button-leave" @click="abandonar">Abandonar</button>
+        <button class="lobby-button button-leave" @click="abandonar">Abandona</button>
       </footer>
     </section>
   </main>

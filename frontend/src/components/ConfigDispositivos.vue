@@ -94,7 +94,7 @@ async function iniciarMic() {
     contexto.createMediaStreamSource(stream).connect(analizador)
     medirNivel()
   } catch (error) {
-    errorMic.value = 'No s\'ha pogut obrir el micròfon.'
+    errorMic.value = "No s'ha pogut obrir el micròfon."
     console.warn('Micrófono:', error?.name)
   }
 }
@@ -113,7 +113,7 @@ async function iniciarCam() {
     streamCam = stream
     if (video.value) video.value.srcObject = stream
   } catch (error) {
-    errorCam.value = 'No s\'ha pogut obrir la càmera.'
+    errorCam.value = "No s'ha pogut obrir la càmera."
     console.warn('Cámara:', error?.name)
   }
 }
@@ -190,7 +190,7 @@ onUnmounted(() => {
     <header class="config-header">
       <h2 id="config-title">Micròfon, altaveu i càmera</h2>
       <button type="button" class="config-toggle" :aria-expanded="abierto" @click="alternar">
-        {{ abierto ? 'Tancar' : 'Configurar' }}
+        {{ abierto ? 'Tanca' : 'Configura' }}
       </button>
     </header>
 
@@ -221,10 +221,10 @@ onUnmounted(() => {
             </option>
           </select>
           <button type="button" class="probar" :disabled="probando" @click="probarAltavoz">
-            {{ probando ? 'Sonant…' : 'Provar el so' }}
+            {{ probando ? 'Sonant…' : 'Prova el so' }}
           </button>
           <small v-if="!soportaSalida">
-            El teu navegador no permet triar la sortida: es farà servir la del sistema.
+            El navegador no permet triar la sortida: s'utilitzarà la del sistema.
           </small>
         </div>
 

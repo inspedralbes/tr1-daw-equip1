@@ -14,29 +14,20 @@ const tamanosPartida = [6, 8]
 const tipo = ref('publica')
 const codigo = String(Math.floor(1000 + Math.random() * 9000))
 const titulo = ref('')
-const errorCrear = ref('')
 
 const volverASalas = () => router.push('/salas')
 
 async function crearPartida() {
-  errorCrear.value = ''
-  if (!titulo.value.trim()) {
-    errorCrear.value = 'Posa un títol a la partida'
-    return
-  }
+  if (!titulo.value.trim()) return alert('Posa un títol a la partida')
   if (!tamanosPartida.includes(Number(maxPersonas.value))) {
-    errorCrear.value = 'Les partides han de ser de 6 o 8 jugadors'
-    return
+    return alert('Les partides han de tenir 6 o 8 jugadors')
   }
 
   const respuesta = await store.crear(
     { titulo: titulo.value.trim(), max: Number(maxPersonas.value), tipo: tipo.value, codigo },
     user.nom
   )
-  if (respuesta.error) {
-    errorCrear.value = respuesta.error
-    return
-  }
+  if (respuesta.error) return alert(respuesta.error)
 
   router.push('/lobby')
 }
@@ -46,28 +37,27 @@ async function crearPartida() {
   <main class="create-screen">
     <FondoPueblo />
     <section class="create-panel" aria-labelledby="create-title">
-      <nav class="create-nav" aria-label="Navegació de sales">
+      <nav class="create-nav" aria-label="Navegació de partides">
         <button class="create-back" type="button" @click="volverASalas">
           <span aria-hidden="true">←</span>
-          <span>Tornar a les sales</span>
+          <span>Torna a les partides</span>
         </button>
       </nav>
 
       <header class="create-heading">
         <p class="create-eyebrow">PLAÇA CENTRAL</p>
-        <h1 id="create-title">Crear una sala</h1>
+        <h1 id="create-title">Crea una partida</h1>
         <p>Prepara la partida i reuneix els teus veïns.</p>
       </header>
 
       <form class="create-form" @submit.prevent="crearPartida">
         <div class="create-field">
           <label for="titulo-partida">Títol de la partida</label>
-          <input id="titulo-partida" v-model="titulo" type="text" placeholder="Partida de la Joana"
-            :aria-invalid="Boolean(errorCrear)" @input="errorCrear = ''" />
+          <input id="titulo-partida" v-model="titulo" type="text" placeholder="Partida de la Laia" />
         </div>
 
         <div class="create-field">
-          <label for="max-personas">Màxim de persones:</label>
+          <label for="max-personas">Nombre màxim de jugadors:</label>
           <select id="max-personas" v-model.number="maxPersonas">
             <option v-for="tamano in tamanosPartida" :key="tamano" :value="tamano">
               {{ tamano }} jugadors
@@ -87,11 +77,7 @@ async function crearPartida() {
           <p>Codi de la partida: <strong>{{ codigo }}</strong></p>
         </div>
 
-        <p v-if="errorCrear" class="create-error" role="alert">
-          {{ errorCrear }}
-        </p>
-
-        <button class="create-submit" type="submit">Crear partida</button>
+        <button class="create-submit" type="submit">Crea la partida</button>
       </form>
     </section>
   </main>
@@ -137,17 +123,6 @@ async function crearPartida() {
     inset 0 0 0 7px var(--sand),
     0 7px 0 var(--ink),
     0 18px 42px rgba(27, 33, 59, 0.4);
-}
-
-/* Mismo estilo que el error de unirse a una partida (.rooms-error en SalasView) */
-.create-error {
-  margin: 0;
-  padding: 10px 12px;
-  border: 3px solid #bf2a23;
-  background: #f7f5ec;
-  color: #76251e;
-  text-align: center;
-  text-shadow: none;
 }
 
 .create-heading {

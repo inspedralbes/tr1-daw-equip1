@@ -7,7 +7,7 @@ import { useChatStore } from "@/stores/chat";
 
 export function useRealtime() {
   const tiempo = ref(null); // { segundos, duracion, esDeNoche, dia }: llega cada segundo
-  const estadoRed = ref("Sin conectar"); // texto que se muestra en el panel
+  const estadoRed = ref("Sense connexió"); // text que es mostra al tauler
   const errorEntrada = ref(null);
   const miId = ref(null);
   const miCasa = ref(null); // número de casa, de 0 a 7
@@ -147,7 +147,7 @@ export function useRealtime() {
     const alRechazarEntrada = () => {
       estadoRed.value = "No s'ha pogut recuperar la partida";
       errorEntrada.value =
-        "S'ha perdut l'accés a la partida. Torna a les sales i intenta entrar de nou.";
+        "S'ha perdut l'accés a la partida. Torna a les partides i prova d'entrar-hi de nou.";
     };
 
     manejadores = {

@@ -20,13 +20,12 @@ import { useUserStore } from "@/stores/user";
 import PanelLobos from "@/components/PanelLobos.vue";
 import { CASAS } from "@/game/constantes.js";
 import { dialogoPozoEnSilencio, dialogoPozoDeOtro, dialogoPozoConPista } from '@/game/textos.js';
-import { reproducirSonido } from '@/sonidosUI.js';
 
 // Mi nombre, guardado en el login
 const usuario = useUserStore();
 let miNombre = usuario.nom;
 if (miNombre === "") {
-  miNombre = "Anònim"; // si se entra en la página sin pasar por el login
+  miNombre = "Anònim"; // si s'entra a la pàgina sense passar pel login
 }
 
 // Conexión con el servidor
@@ -65,7 +64,6 @@ const {
   videoVisible,
   videoLocal,
   videosRemotos,
-  hablando,
 } = useVoice(
   miId,
   jugadoresRemotos,
@@ -155,7 +153,7 @@ watch(amanecer, (datos) => {
   if (datos.porVotacion) {
     return;
   }
-  let texto = 'Clareja · Dia ' + tiempo.value.dia + '\n';
+  let texto = 'Es fa de dia · Dia ' + tiempo.value.dia + '\n';
 
   if (datos.muerto === null) {
     texto = texto + "Aquesta nit no ha mort ningú";
@@ -194,6 +192,23 @@ const dialogo = ref(null); // ventana abierta, o null
 const mostrarRol = ref(false);
 let temporizadorRol = null;
 
+const zonaEnCatalan = computed(() => {
+  if (zona.value === "plaza") {
+    return "Plaça";
+  }
+  if (zona.value.startsWith("casa_personaje")) {
+    return zona.value.replace("casa_personaje", "Casa del personatge ");
+  }
+  return zona.value === "exterior" ? "Exterior" : zona.value;
+});
+
+const formaEnCatalan = computed(() => {
+  if (forma.value === "aldeano") return "Vilatà";
+  if (forma.value === "lobo") return "Llop";
+  if (forma.value === "fantasma") return "Fantasma";
+  return forma.value;
+});
+
 // Panel de información de la derecha
 const panelAbierto = ref(false);
 
@@ -207,7 +222,7 @@ const momentoDelDia = computed(() => {
 
 const nombreDeMiRol = computed(() => {
   if (miRol.value === null) {
-    return "Esperant assignació";
+    return "Esperant el rol";
   }
   return miRol.value.rol === "lobo" ? "Llop" : "Vilatà";
 });
@@ -234,7 +249,7 @@ const nombreDeMiCasa = computed(() => {
   if (miCasa.value === null) {
     return "-";
   }
-  return miCasa.value + " (" + CASAS[miCasa.value] + ")";
+  return miCasa.value + " (" + CASAS[miCasa.value].replace("personaje", "Personatge ") + ")";
 });
 
 const numeroDeJugadores = computed(() => {
@@ -243,9 +258,6 @@ const numeroDeJugadores = computed(() => {
 
 function abrirOCerrarPanel(evento) {
   panelAbierto.value = !panelAbierto.value;
-  if (panelAbierto.value) {
-    reproducirSonido('open-hud');
-  }
   // Se quita el foco del botón para que el Enter del juego no lo vuelva a pulsar
   evento.currentTarget.blur();
 }
@@ -283,14 +295,9 @@ watch(jugadoresRemotos, (jugadores) => {
   lienzo.value.enviarJugadores(jugadores);
 });
 
-// Solo los lobos reciben del servidor los IDs de sus compañeros
+// Solo los licántropos reciben del servidor los IDs de sus compañeros
 watch(companerosLobo, (ids) => {
   lienzo.value.enviarCompanerosLobo(ids);
-});
-
-// Quién está hablando: Phaser anima el altavoz junto a su nombre
-watch(hablando, (ids) => {
-  lienzo.value?.enviarHablando(ids);
 });
 
 // Me he movido: lo envío al servidor
@@ -305,13 +312,6 @@ function alActualizarPosicionLocal(posicion) {
 function alAbrirDialogo(datos) {
   dialogo.value = datos;
 }
-
-// Suena al abrirse la ventana del tablón o del pozo (no cuando solo cambia su texto)
-watch(dialogo, (nuevo, anterior) => {
-  if (nuevo !== null && anterior === null) {
-    reproducirSonido('open-hud');
-  }
-});
 
 // Me he asomado al pozo
 function alMirarElPozo() {
@@ -383,7 +383,7 @@ onBeforeUnmount(() => {
       <div class="error-partida-caja">
         <h2>Partida no disponible</h2>
         <p>{{ errorEntrada }}</p>
-        <button type="button" autofocus @click="volverALasSalas">Tornar a les sales</button>
+        <button type="button" autofocus @click="volverALasSalas">Torna a les partides</button>
       </div>
     </div>
 
@@ -420,11 +420,11 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <button type="button" @click="volverALasSalas">Tornar a les sales</button>
+        <button type="button" @click="volverALasSalas">Torna a les partides</button>
       </div>
     </div>
     <p v-if="aviso && !dialogo" class="aviso">
-    <img v-if="aviso.startsWith('Atacar')" src="@/assets/icons/colmillos.svg" alt="" class="icona-aviso" />
+    <img v-if="aviso.startsWith('Ataca')" src="@/assets/icons/colmillos.svg" alt="" class="icona-aviso" />
       [E] {{ aviso }}
     </p>
     <DialogoPueblo v-if="dialogo" :dialogo="dialogo" @cerrar="alCerrarDialogo" />
@@ -441,28 +441,28 @@ onBeforeUnmount(() => {
 
     <!-- Aviso de modo tester y sus teclas (solo para quien ha entrado como tester) -->
     <p v-if="usuario.esTester" class="badge-tester" :class="{ 'con-panel': panelAbierto }">
-      <strong>MODE TESTER</strong>
+      <strong>MODE DE PROVA</strong>
       <span>N: fase · M: morir · V: votació</span>
     </p>
 
     <!-- Botón para abrir y cerrar el panel -->
     <button type="button" class="boton-panel" :class="{ 'con-panel': panelAbierto }" @click="abrirOCerrarPanel">
-      <span v-if="panelAbierto">Tancar ▶</span>
+      <span v-if="panelAbierto">Tanca ▶</span>
       <span v-else>◀ Partida</span>
     </button>
 
     <!-- Panel con la información de la partida -->
     <aside class="panel" :class="{ abierto: panelAbierto }">
-      <h1>El Poble Dorm</h1>
+      <h1>El poble dorm</h1>
 
       <section>
         <h2>Tu</h2>
         <p><strong>Nom:</strong> {{ miNombre }}</p>
         <p><strong>Casa:</strong> {{ nombreDeMiCasa }}</p>
-        <p><strong>Zona:</strong> {{ zona }}</p>
+        <p><strong>Zona:</strong> {{ zonaEnCatalan }}</p>
         <p><strong>Rol:</strong> {{ nombreDeMiRol }}</p>
         <p><strong>Estat:</strong> {{ miEstado }}</p>
-        <p><strong>Forma:</strong> {{ forma === 'lobo' ? 'llop' : 'vilatà' }}</p>
+        <p><strong>Forma:</strong> {{ formaEnCatalan }}</p>
       </section>
 
       <section>
@@ -488,14 +488,14 @@ onBeforeUnmount(() => {
         <p class="controles">
           WASD / fletxes: caminar<br />
           E: fer servir el tauler o el pou<br />
-          E de nit, sent llop, al costat d'un llit: atacar<br />
+          E de nit, com a llop, al costat d'un llit: atacar<br />
           De nit: els llops surten a la plaça i els vilatans dormen
         </p>
       </section>
 
       <button type="button" class="boton-abandonar" @click="solicitarAbandono">
       <img src="@/assets/icons/salir.svg" alt="" class="icona-pixel" />
-        Abandonar la partida
+        Abandona la partida
       </button>
     </aside>
 
@@ -509,7 +509,7 @@ onBeforeUnmount(() => {
       <p class="dialogo-abandono-eyebrow">SORTIR DE LA PARTIDA</p>
       <h2 id="titulo-dialogo-abandono">Vols abandonar la partida?</h2>
       <p id="texto-dialogo-abandono">
-        Tornaràs a la llista de sales i deixaràs aquesta partida.
+        Tornaràs a la llista de partides i deixaràs aquesta partida.
       </p>
       <div class="dialogo-abandono-acciones">
         <button
@@ -518,14 +518,14 @@ onBeforeUnmount(() => {
           autofocus
           @click="cancelarAbandono"
         >
-          Continuar jugant
+          Continua jugant
         </button>
         <button
           type="button"
           class="dialogo-abandono-confirmar"
           @click="confirmarAbandono"
         >
-          Sí, abandonar
+          Sí, abandona-la
         </button>
       </div>
     </dialog>
@@ -618,7 +618,7 @@ onBeforeUnmount(() => {
   color: #ff8a7a;
 }
 
-/* Etiqueta de "Has guanyat!" o "Has perdido" */
+/* Etiqueta de "¡Has ganado!" o "Has perdido" */
 .mi-resultado {
   display: inline-block;
   margin: 0 0 14px;

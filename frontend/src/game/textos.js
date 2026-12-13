@@ -1,33 +1,33 @@
-// Textos del tablón y del pozo.
+// Textos del tauler d'anuncis i del pou.
 // Cada página es { subtitulo, texto }. "\n" es un salto de línea.
 
-// Páginas del tablón con el número de jugadores y de lobos de la partida
+// Pàgines del tauler amb el nombre de jugadors i de llops de la partida
 export function comoJugar(numeroDeJugadores, numeroDeLobos) {
-    // Plural: "se esconden 2 LOBOS"
+    // Plural: «s'hi amaguen 2 LLOPS»
     let lobos = numeroDeLobos + ' LLOPS';
-    let verbo = 's\'amaguen';
+    let verbo = "s'hi amaguen";
 
-    // Singular: "se esconde 1 LOBO"
+    // Singular: «s'hi amaga 1 LLOP»
     if (numeroDeLobos === 1) {
         lobos = '1 LLOP';
-        verbo = 's\'amaga';
+        verbo = "s'hi amaga";
     }
 
     return [{
             subtitulo: 'De què va?',
-            texto: 'Sou ' + numeroDeJugadores + ' veïns del poble.\nEntre vosaltres ' + verbo + ' ' + lobos + '.\n\nEls vilatans han de descobrir qui són abans que sigui massa tard.',
+            texto: 'Sou ' + numeroDeJugadores + ' veïns del poble.\nEntre vosaltres ' + verbo + ' ' + lobos + '.\n\nEls vilatans han de descobrir qui són abans no sigui massa tard.',
         },
         {
             subtitulo: 'El dia',
-            texto: 'Passegeu pel poble, parleu i us fixeu en tot.\n\nLes cases no tenen sostre: el que passa a dins es veu des de fora.\n\nCada nit el POU de la plaça tria algú i li xiuxiueja una pista certa sobre els llops. L\'explicarà tal qual... o mentirà?',
+            texto: 'Passegeu pel poble, parleu i us fixeu en tot.\n\nLes cases no tenen sostre: el que passa a dins es veu des de fora.\n\nCada nit, el POU de la plaça tria algú i li xiuxiueja una pista certa sobre els llops. La dirà tal com és... o mentirà?',
         },
         {
             subtitulo: 'La nit',
-            texto: 'Els vilatans tornen a casa seva i dormen.\n\nEls llops surten, es reuneixen a la plaça i poden eliminar 1 vilatà (o ningú).',
+            texto: 'Els vilatans tornen a casa i dormen.\n\nEls llops surten, es reuneixen a la plaça i poden eliminar un vilatà (o ningú).',
         },
         {
             subtitulo: 'La votació',
-            texto: 'A trenc d\'alba es descobreix què ha passat i es debat.\n\nDesprés, tothom vota. Si algú treu majoria, queda expulsat.',
+            texto: 'A trenc d’alba es descobreix què ha passat i se’n debat.\n\nDesprés, tothom vota. Si algú obté la majoria, queda expulsat.',
         },
         {
             subtitulo: 'Qui guanya?',
@@ -36,54 +36,54 @@ export function comoJugar(numeroDeJugadores, numeroDeLobos) {
     ];
 }
 
-// Ventana del tablón: { titulo, icono, paginas }
+// Finestra del tauler: { titol, icona, pagines }
 export function dialogoDelTablon(numeroDeJugadores, numeroDeLobos) {
     return {
-        titulo: 'Tauler d\'anuncis',
+        titulo: "Tauler d'anuncis",
         icono: 'icono_tablon',
         paginas: comoJugar(numeroDeJugadores, numeroDeLobos),
     };
 }
 
-// ----- Ventanas del pozo -----
-// Cada noche el pozo elige a una persona. Solo ella oye la pista, y decide si la cuenta o miente.
+// ----- Finestres del pou -----
+// Cada nit el pou tria una persona. Només ella sent la pista i decideix si l'explica o menteix.
 
-// Antes de la primera noche el pozo no dice nada
+// Abans de la primera nit, el pou no diu res
 export function dialogoPozoEnSilencio() {
     return {
         titulo: 'El pou',
         icono: 'icono_pozo',
         paginas: [{
             subtitulo: 'Silenci',
-            texto: 'Treus el cap al pou, però només se sent l\'aigua.\n\nCada nit el pou tria algú i li xiuxiueja un secret sobre els llops.',
+            texto: 'T\'aboques al pou, però només se sent l’aigua.\n\nCada nit, el pou tria algú i li xiuxiueja un secret sobre els llops.',
         }],
     };
 }
 
-// Hoy el pozo ha elegido a otra persona
+// Avui el pou ha triat una altra persona
 export function dialogoPozoDeOtro(nombreDelElegido) {
     return {
         titulo: 'El pou',
         icono: 'icono_pozo',
         paginas: [{
             subtitulo: 'No és el teu torn',
-            texto: 'L\'eco no et contesta.\n\nAvui el pou només parla amb ' + nombreDelElegido + '.\nPregunta-li què ha sentit... i decideix si te\'l creus.',
+            texto: 'L’eco no et respon.\n\nAvui el pou només parla amb ' + nombreDelElegido + '.\nPregunta-li què ha sentit... i decideix si te’l creus.',
         }],
     };
 }
 
-// Hoy el pozo me ha elegido a mí: mi pista secreta
+// Avui el pou m’ha triat: la meva pista secreta
 export function dialogoPozoConPista(dia, pista) {
     return {
         titulo: 'El pou',
         icono: 'icono_pozo',
         paginas: [{
-                subtitulo: 'El pou t\'ha triat (dia ' + dia + ')',
-                texto: 'Treus el cap i l\'eco et xiuxiueja:\n\n«' + pista + '»',
+                subtitulo: 'El pou t’ha triat (dia ' + dia + ')',
+                texto: 'T’hi aboques i l’eco et xiuxiueja:\n\n«' + pista + '»',
             },
             {
                 subtitulo: 'Només tu ho has sentit',
-                texto: 'Ningú més pot escoltar el pou avui.\n\nPots explicar-ho tal qual... o mentir.\nEl pou no menteix mai. Tu, potser sí.',
+                texto: 'Avui ningú més no pot sentir el pou.\n\nPots explicar-ho tal com és... o mentir.\nEl pou mai no menteix. Tu, potser sí.',
             },
         ],
     };

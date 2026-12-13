@@ -106,7 +106,7 @@ test('eventos de partidas', async (t) => {
     const socket = conectar(io, 'tamano')
 
     assert.deepEqual(crear(socket, { titulo: 'Inválida', max: 5, tipo: 'publica' }), {
-      error: 'Les partides han de ser de 6 o 8 jugadors',
+      error: 'Les partides han de tenir 6 o 8 jugadors',
     })
     assert.equal(socket.data.partidaId, undefined)
     assert.deepEqual(io.events, [])
@@ -204,7 +204,7 @@ test('eventos de partidas', async (t) => {
         { id: sala.id },
         ' laia   gARCia ',
       ),
-      { error: 'Aquest nom ja està en ús en aquesta partida. Tria’n un altre.' },
+      { error: "Aquest nom ja s'utilitza en aquesta partida. Tria'n un altre." },
     )
     assert.deepEqual(sala.jugadores.map((jugador) => jugador.nom), ['Laia Garcia'])
     assert.equal(repetido.data.partidaId, undefined)
@@ -353,14 +353,14 @@ test('eventos de partidas', async (t) => {
     )
     assert.deepEqual(
       emitirRespuesta(visitante, 'partidas:elegirSkin', 'personaje1'),
-      { error: 'No ets a cap sala' },
+      { error: 'No ets en cap sala' },
     )
 
     emitirRespuesta(visitante, 'partidas:unirse', { id: sala.id }, 'Visitante')
     assert.equal(emitirRespuesta(anfitrion, 'partidas:elegirSkin', 'personaje1').sala.jugadores[0].skin, 'personaje1')
     assert.deepEqual(
       emitirRespuesta(visitante, 'partidas:elegirSkin', 'personaje1'),
-      { error: 'Un altre jugador ja ha triat aquest personatge' },
+      { error: 'Un altre jugador ja ha triat aquesta aparença' },
     )
     assert.equal(
       emitirRespuesta(visitante, 'partidas:elegirSkin', 'personaje2').sala.jugadores[1].skin,
@@ -382,7 +382,7 @@ test('eventos de partidas', async (t) => {
     anfitrion.trigger('partidas:estadoListo', true)
     assert.deepEqual(
       emitirRespuesta(anfitrion, 'partidas:comenzar'),
-      { error: 'Tots els jugadors han de triar personatge i estar preparats' },
+      { error: 'Tots els jugadors han de triar un personatge i estar llestos' },
     )
 
     emitirRespuesta(anfitrion, 'partidas:elegirSkin', 'personaje1')
