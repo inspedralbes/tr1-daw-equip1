@@ -177,7 +177,7 @@ test('una votación que elimina al último lobo termina la partida y detiene sus
     room === partidaId &&
     event === 'chat:mensaje' &&
     args[0].tipo === 'sistema' &&
-    args[0].text === 'Jugador 0 ha sido expulsado por votación',
+    args[0].text === 'Jugador 0 ha estat expulsat per votació',
   ))
 
   const fasesAntesDeAvanzar = io.events.filter(({ event }) => event === 'votacion:fase').length
@@ -453,7 +453,7 @@ test('el chat separa vivos y muertos y anuncia eliminaciones y salidas', (t) => 
     room === partidaId &&
     event === 'chat:mensaje' &&
     args[0].tipo === 'sistema' &&
-    args[0].text === 'Jugador 2 ha muerto',
+    args[0].text === 'Jugador 2 ha mort',
   ))
 
   jugadores[2].trigger('chat:enviar', 'mensaje para muertos')
@@ -468,7 +468,7 @@ test('el chat separa vivos y muertos y anuncia eliminaciones y salidas', (t) => 
     room === partidaId &&
     event === 'chat:mensaje' &&
     args[0].tipo === 'sistema' &&
-    args[0].text === 'Jugador 5 ha abandonado la partida',
+    args[0].text === 'Jugador 5 ha abandonat la partida',
   ))
 
   for (const jugador of jugadores.slice(0, 5)) {
@@ -507,7 +507,7 @@ test('un jugador normal no puede usar las teclas de tester (N, M y V)', () => {
 
   assert.equal(io.events.length, eventosAntes)
   assert.ok(!io.events.some(({ event, args }) =>
-    event === 'chat:mensaje' && args[0]?.text === 'Jugador 2 ha muerto',
+    event === 'chat:mensaje' && args[0]?.text === 'Jugador 2 ha mort',
   ))
 
   for (const jugador of jugadores) jugador.trigger('disconnect')

@@ -106,7 +106,7 @@ test('eventos de partidas', async (t) => {
     const socket = conectar(io, 'tamano')
 
     assert.deepEqual(crear(socket, { titulo: 'Inválida', max: 5, tipo: 'publica' }), {
-      error: 'Las partidas deben ser de 6 u 8 jugadores',
+      error: 'Les partides han de ser de 6 o 8 jugadors',
     })
     assert.equal(socket.data.partidaId, undefined)
     assert.deepEqual(io.events, [])
@@ -189,13 +189,13 @@ test('eventos de partidas', async (t) => {
         { titulo: 'Inválida', max: 6, tipo: 'publica' },
         '  ',
       ),
-      { error: 'El nombre debe tener entre 2 y 15 caracteres' },
+      { error: 'El nom ha de tenir entre 2 i 15 caràcters' },
     )
     assert.equal(invalido.data.partidaId, undefined)
 
     assert.deepEqual(
       emitirRespuesta(repetido, 'partidas:unirse', { id: sala.id }, 'x'),
-      { error: 'El nombre debe tener entre 2 y 15 caracteres' },
+      { error: 'El nom ha de tenir entre 2 i 15 caràcters' },
     )
     assert.deepEqual(
       emitirRespuesta(
@@ -204,7 +204,7 @@ test('eventos de partidas', async (t) => {
         { id: sala.id },
         ' laia   gARCia ',
       ),
-      { error: 'Ese nombre ya está en uso en esta partida. Elige otro.' },
+      { error: 'Aquest nom ja està en ús en aquesta partida. Tria’n un altre.' },
     )
     assert.deepEqual(sala.jugadores.map((jugador) => jugador.nom), ['Laia Garcia'])
     assert.equal(repetido.data.partidaId, undefined)
@@ -267,11 +267,11 @@ test('eventos de partidas', async (t) => {
 
     assert.deepEqual(
       emitirRespuesta(visitante, 'partidas:unirse', { id: sala.id }, 'Visitante'),
-      { error: 'El código de la partida no es correcto' },
+      { error: 'El codi de la partida no és correcte' },
     )
     assert.deepEqual(
       emitirRespuesta(visitante, 'partidas:unirse', { id: sala.id, codigo: '9999' }, 'Visitante'),
-      { error: 'El código de la partida no es correcto' },
+      { error: 'El codi de la partida no és correcte' },
     )
     assert.deepEqual(
       emitirRespuesta(visitante, 'partidas:unirse', { id: sala.id, codigo: '1234' }, 'Visitante'),
@@ -349,18 +349,18 @@ test('eventos de partidas', async (t) => {
 
     assert.deepEqual(
       emitirRespuesta(visitante, 'partidas:unirse', { id: -1 }, 'Visitante'),
-      { error: 'La partida no existe' },
+      { error: 'La partida no existeix' },
     )
     assert.deepEqual(
       emitirRespuesta(visitante, 'partidas:elegirSkin', 'personaje1'),
-      { error: 'No estás en una sala' },
+      { error: 'No ets a cap sala' },
     )
 
     emitirRespuesta(visitante, 'partidas:unirse', { id: sala.id }, 'Visitante')
     assert.equal(emitirRespuesta(anfitrion, 'partidas:elegirSkin', 'personaje1').sala.jugadores[0].skin, 'personaje1')
     assert.deepEqual(
       emitirRespuesta(visitante, 'partidas:elegirSkin', 'personaje1'),
-      { error: 'La skin ya está elegida por otro jugador' },
+      { error: 'Un altre jugador ja ha triat aquest personatge' },
     )
     assert.equal(
       emitirRespuesta(visitante, 'partidas:elegirSkin', 'personaje2').sala.jugadores[1].skin,
@@ -382,7 +382,7 @@ test('eventos de partidas', async (t) => {
     anfitrion.trigger('partidas:estadoListo', true)
     assert.deepEqual(
       emitirRespuesta(anfitrion, 'partidas:comenzar'),
-      { error: 'Todos los jugadores deben elegir personaje y estar listos' },
+      { error: 'Tots els jugadors han de triar personatge i estar preparats' },
     )
 
     emitirRespuesta(anfitrion, 'partidas:elegirSkin', 'personaje1')
@@ -392,7 +392,7 @@ test('eventos de partidas', async (t) => {
 
     assert.deepEqual(
       emitirRespuesta(visitante, 'partidas:comenzar'),
-      { error: 'Solo el anfitrión puede comenzar la partida' },
+      { error: "Només l'amfitrió pot començar la partida" },
     )
     assert.deepEqual(emitirRespuesta(anfitrion, 'partidas:comenzar'), { ok: true })
     assert.equal(anfitrion.data.partidaEmpezada, true)
@@ -415,7 +415,7 @@ test('eventos de partidas', async (t) => {
         { id: sala.id },
         'Espectador',
       ),
-      { error: 'La partida ya ha comenzado' },
+      { error: 'La partida ja ha començat' },
     )
     const asignaciones = io.events.filter(
       (event) => event.event === 'partida:rolAsignado',
@@ -468,13 +468,13 @@ test('separación entre testers y jugadores normales', async (t) => {
     const publica = crear(tester, { titulo: 'Pública', max: 6, tipo: 'publica' }, 'Tester')
     assert.deepEqual(
       emitirRespuesta(normal, 'partidas:unirse', { id: publica.id }, 'Normal'),
-      { error: 'La partida no existe' },
+      { error: 'La partida no existeix' },
     )
 
     const privada = crear(tester, { titulo: 'Privada', max: 6, tipo: 'privada', codigo: '9999' }, 'Tester')
     assert.deepEqual(
       emitirRespuesta(normal, 'partidas:unirse', { codigo: privada.codigo }, 'Normal'),
-      { error: 'La partida no existe' },
+      { error: 'La partida no existeix' },
     )
     assert.equal(normal.data.partidaId, undefined)
 

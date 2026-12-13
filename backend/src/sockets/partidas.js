@@ -2,8 +2,8 @@ const partidas = []
 const SKINS_DISPONIBLES = require('../state/skins')
 const TAMANOS_PARTIDA = [6, 8]
 const MODOS = ["normal", "tester"]
-const ERROR_NOMBRE_INVALIDO = 'El nombre debe tener entre 2 y 15 caracteres'
-const ERROR_NOMBRE_REPETIDO = 'Ese nombre ya está en uso en esta partida. Elige otro.'
+const ERROR_NOMBRE_INVALIDO = 'El nom ha de tenir entre 2 i 15 caràcters'
+const ERROR_NOMBRE_REPETIDO = 'Aquest nom ja està en ús en aquesta partida. Tria’n un altre.'
 let ultimoIdPartida = 0
 
 function generarIdPartida() {
@@ -145,7 +145,7 @@ function registrarPartidas(socket, io) {
 
         const max = Number(datos?.max) || 6
         if (!TAMANOS_PARTIDA.includes(max)) {
-            return responder({ error: "Las partidas deben ser de 6 u 8 jugadores" })
+            return responder({ error: "Les partides han de ser de 6 o 8 jugadors" })
         }
 
         quitar(socket, io)
@@ -191,18 +191,18 @@ function registrarPartidas(socket, io) {
             (id ? p.id === Number(id) : p.codigo === codigo)
         )
 
-        if (!partida) return responder({ error: "La partida no existe" })
+        if (!partida) return responder({ error: "La partida no existeix" })
         if (partida.tipo === "privada" && String(codigo ?? "") !== String(partida.codigo ?? "")) {
-            return responder({ error: "El código de la partida no es correcto" })
+            return responder({ error: "El codi de la partida no és correcte" })
         }
-        if (partida.empezada) return responder({ error: "La partida ya ha comenzado" })
+        if (partida.empezada) return responder({ error: "La partida ja ha començat" })
 
         if (socket.data.partidaId === partida.id) {
             return responder({ sala: partida })
         }
 
         if (partida.jugadores.length >= partida.max) {
-            return responder({ error: "La partida está llena" })
+            return responder({ error: "La partida és plena" })
         }
         if (nombreRepetido(partida, nombre, socket.id)) {
             return responder({ error: ERROR_NOMBRE_REPETIDO })
@@ -230,19 +230,19 @@ function registrarPartidas(socket, io) {
             if (typeof cb === "function") cb(respuesta)
         }
 
-        if (!partida) return responder({ error: "No estás en una sala" })
-        if (partida.empezada) return responder({ error: "La partida ya ha comenzado" })
+        if (!partida) return responder({ error: "No ets a cap sala" })
+        if (partida.empezada) return responder({ error: "La partida ja ha començat" })
         if (!SKINS_DISPONIBLES.includes(skin)) {
-            return responder({ error: "La skin seleccionada no existe" })
+            return responder({ error: "El personatge seleccionat no existeix" })
         }
 
         const jugador = partida.jugadores.find(j => j.id === socket.id)
-        if (!jugador) return responder({ error: "No formas parte de esta sala" })
+        if (!jugador) return responder({ error: "No formes part d'aquesta sala" })
 
         const ocupada = partida.jugadores.some(
             otro => otro.id !== socket.id && otro.skin === skin
         )
-        if (ocupada) return responder({ error: "La skin ya está elegida por otro jugador" })
+        if (ocupada) return responder({ error: "Un altre jugador ja ha triat aquest personatge" })
 
         if (jugador.skin !== skin) jugador.listo = false
         jugador.skin = skin
@@ -271,10 +271,10 @@ function registrarPartidas(socket, io) {
         }
         const partida = partidas.find(p => p.admin === socket.id)
 
-        if (!partida) return responder({ error: "Solo el anfitrión puede comenzar la partida" })
-        if (partida.empezada) return responder({ error: "La partida ya ha comenzado" })
+        if (!partida) return responder({ error: "Només l'amfitrió pot començar la partida" })
+        if (partida.empezada) return responder({ error: "La partida ja ha començat" })
         if (!partida.jugadores.every(jugador => jugador.skin && jugador.listo)) {
-            return responder({ error: "Todos los jugadores deben elegir personaje y estar listos" })
+            return responder({ error: "Tots els jugadors han de triar personatge i estar preparats" })
         }
 
         repartirRoles(partida, io)

@@ -27,7 +27,7 @@ Los demás tienen que abrir `http://IP_DE_TU_ORDENADOR:5173/plaza`. El juego se 
 |---|---|
 | WASD / flechas | Moverse |
 | E | Usar el tablón (cómo jugar) o el pozo (pista del día) |
-| N | Cambiar entre día y noche. De noche, solo los jugadores con rol de licántropo se transforman |
+| N | Cambiar entre día y noche. De noche, solo los jugadores con rol de lobo se transforman |
 | C | Ir a tu cama (te tumbas a dormir) / volver a tu puerta |
 
 ## Voz por proximidad
@@ -52,7 +52,7 @@ durante el desarrollo.
 
 Son los **Pixel Citizens** de Craftpix (dibujos de 48×48), en `frontend/public/assets/pueblo/personajes/`: una carpeta por aldeano (`tu`, `marta`, `pol`, `laia`, `iker`, `nora`, `alex`, `julia`) y otra para el `lobo`. Cada una tiene `D_` (de frente), `S_` (de lado: los aldeanos miran a la izquierda y el lobo a la derecha; para el otro lado se voltean) y `U_` (de espaldas), en `Idle` y `Walk`, más `Sleep` para la cama. La licencia está en `personajes/LICENCIA_craftpix.txt`.
 
-Al comenzar una partida, cada jugador recibe en privado su rol: con 6 jugadores hay 1 licántropo y con 8 hay 2. La tarjeta del rol aparece al entrar al mapa y desaparece a los dos segundos. De noche, solo los jugadores con rol de licántropo se transforman.
+Al comenzar una partida, cada jugador recibe en privado su rol: con 6 jugadores hay 1 lobo y con 8 hay 2. La tarjeta del rol aparece al entrar al mapa y desaparece a los dos segundos. De noche, solo los jugadores con rol de lobo se transforman.
 
 ## Carpetas (solo lo del juego)
 

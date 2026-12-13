@@ -66,11 +66,11 @@ function alRecibirResultado(datos) {
   clearTimeout(temporizadorResultado);
 
   if (datos.eliminado === null) {
-    resultado.value = 'Nadie ha sido eliminado.';
+    resultado.value = 'No s\'ha eliminat ningú.';
   } else if (datos.eliminado.id === socket.id) {
-    resultado.value = 'Has sido eliminado.';
+    resultado.value = 'Has estat eliminat.';
   } else {
-    resultado.value = datos.eliminado.nom + ' ha sido eliminado.';
+    resultado.value = datos.eliminado.nom + ' ha estat eliminat.';
   }
 
   temporizadorResultado = setTimeout(() => {
@@ -109,29 +109,29 @@ onBeforeUnmount(() => {
 <template>
   <!-- Aviso pequeño de 10 segundos -->
   <div v-if="fase === 'aviso'" class="aviso-plaza">
-    Serás redirigido a la plaza en <strong>{{ segundos }}</strong>
+    Seràs redirigit a la plaça en <strong>{{ segundos }}</strong>
   </div>
 
   <!-- Contador discreto del debate en la plaza -->
   <div v-else-if="fase === 'debate'" class="debate">
-    Reunión · {{ tiempo }}
+    Reunió · {{ tiempo }}
   </div>
 
   <!-- Desplegable para votar -->
   <div v-else-if="fase === 'votando'" class="votacion">
-    <h2>¿Quién debe ser eliminado?</h2>
+    <h2>Qui ha de ser eliminat?</h2>
     <p class="contador">{{ tiempo }}</p>
 
-    <p v-if="!estoyVivo">Estás muerto: no puedes votar.</p>
-    <p v-else-if="meHeAbstenido">Te has abstenido. Esperando al resto…</p>
-    <p v-else-if="yaHeVotado">Voto enviado. Esperando al resto…</p>
+    <p v-if="!estoyVivo">Estàs mort: no pots votar.</p>
+    <p v-else-if="meHeAbstenido">T'has abstingut. Esperant la resta…</p>
+    <p v-else-if="yaHeVotado">Vot enviat. Esperant la resta…</p>
     <div v-else>
       <select v-model="votoElegido">
-        <option value="" disabled>Elige una opción</option>
+        <option value="" disabled>Tria una opció</option>
         <option v-for="candidato in candidatos" :key="candidato.id" :value="candidato.id">
           {{ candidato.nom }}
         </option>
-        <option :value="ABSTENCION">Abstenerme (no votar)</option>
+        <option :value="ABSTENCION">Abstenir-me (no votar)</option>
       </select>
       <button type="button" @click="votar">Votar</button>
     </div>

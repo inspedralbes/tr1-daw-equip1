@@ -2717,7 +2717,7 @@
     <property name="icono" value="icono_tablon"/>
     <property name="objeto" value="tablon_informacion"/>
     <property name="radio" type="int" value="44"/>
-    <property name="texto_boton" value="Leer el tablón"/>
+    <property name="texto_boton" value="Llegir el tauler"/>
     <property name="tipo" value="como_jugar"/>
    </properties>
    <point/>
@@ -2727,7 +2727,7 @@
     <property name="icono" value="icono_pozo"/>
     <property name="objeto" value="pozo"/>
     <property name="radio" type="int" value="46"/>
-    <property name="texto_boton" value="Asomarse al pozo"/>
+    <property name="texto_boton" value="Treure el cap al pou"/>
     <property name="tipo" value="pistas"/>
    </properties>
    <point/>

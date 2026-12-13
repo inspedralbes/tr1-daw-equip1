@@ -10836,7 +10836,7 @@
                         {
                          "name":"texto_boton",
                          "type":"string",
-                         "value":"Leer el tabl\u00f3n"
+                         "value":"Llegir el tauler"
                         }, 
                         {
                          "name":"tipo",
@@ -10875,7 +10875,7 @@
                         {
                          "name":"texto_boton",
                          "type":"string",
-                         "value":"Asomarse al pozo"
+                         "value":"Treure el cap al pou"
                         }, 
                         {
                          "name":"tipo",

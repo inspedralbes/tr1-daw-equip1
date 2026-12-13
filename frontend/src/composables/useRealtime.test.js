@@ -34,14 +34,14 @@ describe('useRealtime', () => {
 
     eventHandlers.get('connect')()
 
-    expect(realtime.estadoRed.value).toBe('Recuperando partida…')
+    expect(realtime.estadoRed.value).toBe('Recuperant la partida…')
     expect(realtime.errorEntrada.value).toBeNull()
     expect(socketMock.emit).toHaveBeenCalledWith('player:join')
 
     eventHandlers.get('entradaRechazada')({ motivo: 'partida-no-disponible' })
 
-    expect(realtime.estadoRed.value).toBe('No se pudo recuperar la partida')
-    expect(realtime.errorEntrada.value).toContain('Vuelve a las salas')
+    expect(realtime.estadoRed.value).toBe("No s'ha pogut recuperar la partida")
+    expect(realtime.errorEntrada.value).toContain('Torna a les sales')
 
     eventHandlers.get('bienvenida')({
       miId: 'jugador-1',
@@ -51,7 +51,7 @@ describe('useRealtime', () => {
       jugadores: [],
     })
 
-    expect(realtime.estadoRed.value).toBe('Conectado')
+    expect(realtime.estadoRed.value).toBe('Connectat')
     expect(realtime.errorEntrada.value).toBeNull()
   })
 

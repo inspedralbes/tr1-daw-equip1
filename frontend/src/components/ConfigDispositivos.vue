@@ -94,7 +94,7 @@ async function iniciarMic() {
     contexto.createMediaStreamSource(stream).connect(analizador)
     medirNivel()
   } catch (error) {
-    errorMic.value = 'No se ha podido abrir el micrófono.'
+    errorMic.value = 'No s\'ha pogut obrir el micròfon.'
     console.warn('Micrófono:', error?.name)
   }
 }
@@ -113,7 +113,7 @@ async function iniciarCam() {
     streamCam = stream
     if (video.value) video.value.srcObject = stream
   } catch (error) {
-    errorCam.value = 'No se ha podido abrir la cámara.'
+    errorCam.value = 'No s\'ha pogut obrir la càmera.'
     console.warn('Cámara:', error?.name)
   }
 }
@@ -188,52 +188,52 @@ onUnmounted(() => {
 <template>
   <section class="config" aria-labelledby="config-title">
     <header class="config-header">
-      <h2 id="config-title">Micrófono, altavoz y cámara</h2>
+      <h2 id="config-title">Micròfon, altaveu i càmera</h2>
       <button type="button" class="config-toggle" :aria-expanded="abierto" @click="alternar">
-        {{ abierto ? 'Cerrar' : 'Configurar' }}
+        {{ abierto ? 'Tancar' : 'Configurar' }}
       </button>
     </header>
 
     <div v-if="abierto" class="config-body">
       <div class="config-fields">
         <div class="campo">
-          <label for="cfg-mic">Entrada de audio (micrófono)</label>
+          <label for="cfg-mic">Entrada d'àudio (micròfon)</label>
           <select id="cfg-mic" :value="media.microfono" @change="media.elegirMicrofono($event.target.value)">
-            <option value="">Por defecto del sistema</option>
+            <option value="">Per defecte del sistema</option>
             <option v-for="(d, i) in microfonos" :key="d.deviceId" :value="d.deviceId">
-              {{ etiqueta(d, i, 'Micrófono') }}
+              {{ etiqueta(d, i, 'Micròfon') }}
             </option>
           </select>
           <span class="medidor" aria-hidden="true">
             <span class="medidor-barra" :style="{ width: nivelPorcentaje }"></span>
           </span>
           <small v-if="errorMic" class="error">{{ errorMic }}</small>
-          <small v-else>Habla para comprobar que la barra se mueve.</small>
+          <small v-else>Parla per comprovar que la barra es mou.</small>
         </div>
 
         <div class="campo">
-          <label for="cfg-out">Salida de audio (altavoz)</label>
+          <label for="cfg-out">Sortida d'àudio (altaveu)</label>
           <select id="cfg-out" :value="media.altavoz" :disabled="!soportaSalida"
             @change="media.elegirAltavoz($event.target.value)">
-            <option value="">Por defecto del sistema</option>
+            <option value="">Per defecte del sistema</option>
             <option v-for="(d, i) in altavoces" :key="d.deviceId" :value="d.deviceId">
-              {{ etiqueta(d, i, 'Altavoz') }}
+              {{ etiqueta(d, i, 'Altaveu') }}
             </option>
           </select>
           <button type="button" class="probar" :disabled="probando" @click="probarAltavoz">
-            {{ probando ? 'Sonando…' : 'Probar sonido' }}
+            {{ probando ? 'Sonant…' : 'Provar el so' }}
           </button>
           <small v-if="!soportaSalida">
-            Tu navegador no permite elegir la salida: se usará la del sistema.
+            El teu navegador no permet triar la sortida: es farà servir la del sistema.
           </small>
         </div>
 
         <div class="campo">
-          <label for="cfg-cam">Cámara</label>
+          <label for="cfg-cam">Càmera</label>
           <select id="cfg-cam" :value="media.camara" @change="media.elegirCamara($event.target.value)">
-            <option value="">Por defecto del sistema</option>
+            <option value="">Per defecte del sistema</option>
             <option v-for="(d, i) in camaras" :key="d.deviceId" :value="d.deviceId">
-              {{ etiqueta(d, i, 'Cámara') }}
+              {{ etiqueta(d, i, 'Càmera') }}
             </option>
           </select>
           <small v-if="errorCam" class="error">{{ errorCam }}</small>
@@ -242,7 +242,7 @@ onUnmounted(() => {
 
       <div class="preview">
         <video ref="video" autoplay muted playsinline></video>
-        <span v-if="errorCam" class="preview-vacio">Sin cámara</span>
+        <span v-if="errorCam" class="preview-vacio">Sense càmera</span>
       </div>
     </div>
   </section>
