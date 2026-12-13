@@ -65,6 +65,38 @@ function crearTexturaAltavoz(escena) {
   });
 }
 
+// Crea el sprite del altavoz (callado). Se usa para los demás y para mi jugador (PuebloScene).
+export function crearAltavoz(escena) {
+  crearTexturaAltavoz(escena);
+  const altavoz = escena.add.sprite(0, 0, ALTAVOZ, FOTOGRAMAS_ALTAVOZ[0]);
+  altavoz.setOrigin(0, 0.5); // se coloca por su borde izquierdo: va a la derecha del nombre
+  altavoz.setTint(COLOR_ALTAVOZ_CALLADO);
+  return altavoz;
+}
+
+// Posición del altavoz: pegado a la derecha del nombre, a media altura.
+// El nombre tiene el origen abajo en el centro (0.5, 1) en (nombreX, nombreY).
+export function colocarAltavoz(altavoz, nombre, nombreX, nombreY) {
+  altavoz.setPosition(
+    nombreX + nombre.displayWidth / 2 + 1,
+    nombreY - nombre.displayHeight / 2,
+  );
+}
+
+// Si habla: altavoz del color del nombre con las ondas animadas. Si calla: gris y sin ondas.
+export function pintarAltavoz(altavoz, habla, colorDelNombre) {
+  if (habla) {
+    altavoz.setTint(Number.parseInt(colorDelNombre.slice(1), 16));
+    if (!altavoz.anims.isPlaying) {
+      altavoz.play(ANIMACION_HABLANDO);
+    }
+  } else {
+    altavoz.setTint(COLOR_ALTAVOZ_CALLADO);
+    altavoz.stop();
+    altavoz.setFrame(FOTOGRAMAS_ALTAVOZ[0]);
+  }
+}
+
 export class Multijugador {
   constructor(escena, mapa) {
     this.escena = escena;
@@ -146,9 +178,8 @@ export class Multijugador {
     nombre.setResolution(ZOOM_EN_CAMA); // se dibuja con más detalle para que con el zoom se vea nítido
     nombre.setScale(0.5); // letra grande reducida a la mitad: con el zoom queda fina
 
-    // Altavoz a la izquierda del nombre: se anima cuando el jugador habla
-    const altavoz = this.escena.add.sprite(0, 0, ALTAVOZ, FOTOGRAMAS_ALTAVOZ[0]);
-    altavoz.setOrigin(1, 0.5);
+    // Altavoz a la derecha del nombre: se anima cuando el jugador habla
+    const altavoz = crearAltavoz(this.escena);
 
     // Si todavía no se ha movido (x es null), aparece en la puerta de su casa
     let posicion = datos;
@@ -169,11 +200,8 @@ export class Multijugador {
   actualizar(remoto, datos) {
     remoto.nombre.setText(datos.nom);
     this.aplicarColorNombre(remoto, datos.id);
-    // El altavoz se pega al borde izquierdo del nombre, a media altura
-    remoto.altavoz.setPosition(
-      -remoto.nombre.displayWidth / 2,
-      ALTURA_DEL_NOMBRE - remoto.nombre.displayHeight / 2,
-    );
+    // El altavoz se pega al borde derecho del nombre, a media altura
+    colocarAltavoz(remoto.altavoz, remoto.nombre, 0, ALTURA_DEL_NOMBRE);
 
     // Si ha cambiado de sitio, se mueve poco a poco con un tween en lugar de saltar
     const haCambiadoDeSitio =
@@ -246,18 +274,8 @@ export class Multijugador {
     this.aplicarAltavoz(remoto, id);
   }
 
-  // Si habla: altavoz del color del nombre con las ondas animadas. Si calla: gris y sin ondas.
   aplicarAltavoz(remoto, id) {
-    if (this.hablando.has(id)) {
-      remoto.altavoz.setTint(Number.parseInt(remoto.nombre.style.color.slice(1), 16));
-      if (!remoto.altavoz.anims.isPlaying) {
-        remoto.altavoz.play(ANIMACION_HABLANDO);
-      }
-    } else {
-      remoto.altavoz.setTint(COLOR_ALTAVOZ_CALLADO);
-      remoto.altavoz.stop();
-      remoto.altavoz.setFrame(FOTOGRAMAS_ALTAVOZ[0]);
-    }
+    pintarAltavoz(remoto.altavoz, this.hablando.has(id), remoto.nombre.style.color);
   }
 
   // Enseña u oculta los nombres de todos los demás. De noche no se ven.

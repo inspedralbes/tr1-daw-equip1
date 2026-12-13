@@ -1,9 +1,10 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { usePartidasStore } from '@/stores/partidas'
 import { useMediaStore } from '@/stores/media'
 import { socket } from '@/socket'
+import { reproducirSonido } from '@/sonidosUI.js'
 import FondoPueblo from '@/components/FondoPueblo.vue';
 import ConfigDispositivos from '@/components/ConfigDispositivos.vue'
 
@@ -23,6 +24,9 @@ const totsListos = computed(() =>
   Boolean(store.salaActual?.jugadores.length) &&
   store.salaActual.jugadores.every((j) => j.skin && j.listo)
 )
+watch(totsListos, (listos, abans) => {
+  if (listos && !abans) reproducirSonido('all-ready')
+})
 const irAPlaza = () => router.push('/plaza')
 
 function jugadorConSkin(skin) {
@@ -182,7 +186,7 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 .lobby-content {
   position: relative;
   z-index: 0;
-  width: min(100%, 980px);
+  width: min(100%, 1280px);
 }
 
 .lobby-heading {
@@ -279,7 +283,7 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 
 .skins {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
   gap: 12px;
   margin: 1rem 0;
 }
@@ -341,13 +345,13 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 .skin-state {
   display: block;
   width: 100%;
-  overflow-wrap: anywhere;
   text-align: center;
   line-height: 1.2;
 }
 
 .skin-name {
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .skin-state {
@@ -388,6 +392,7 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 
 .player-card {
   display: flex;
+  flex-wrap: wrap;
   min-width: 0;
   align-items: center;
   gap: 7px;
@@ -399,12 +404,11 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 }
 
 .player-name {
-  overflow: hidden;
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--ink);
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .player-skin,
@@ -415,6 +419,10 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
   border: 1px solid var(--wood);
   background: var(--cream);
   font-size: 12px;
+}
+
+.player-skin {
+  color: var(--ink);
 }
 
 .host-tag {

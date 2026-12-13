@@ -33,7 +33,12 @@ import {
 } from "./Personajes.js";
 import { Interactuables } from "./Interactuables.js";
 import { Noche } from "./Noche.js";
-import { Multijugador } from "./Multijugador.js";
+import {
+    Multijugador,
+    crearAltavoz,
+    colocarAltavoz,
+    pintarAltavoz,
+} from "./Multijugador.js";
 import { dialogoDelTablon } from './textos.js';
 import { Votacion } from "./Votacion.js";
 
@@ -63,6 +68,8 @@ export class PuebloScene extends Phaser.Scene {
         // Estado de mi jugador
         this.jugador = null; // se crea cuando el servidor me da casa
         this.etiqueta = null; // mi nombre encima de la cabeza
+        this.altavoz = null; // altavoz a la derecha de mi nombre: se ilumina cuando hablo
+        this.estadoDelAltavoz = ""; // para repintarlo solo cuando cambia
         this.miCasa = null; // número de casa, de 0 a 7
         this.miRol = null; // 'lobo' o 'aldeano'. Lo dice el servidor la primera noche
         this.numeroDeLobo = -1; // si soy lobo: 0, 1... para saber en qué punto de la plaza salgo
@@ -281,6 +288,7 @@ export class PuebloScene extends Phaser.Scene {
         this.etiqueta.setOrigin(0.5, 1);
         this.etiqueta.setResolution(ZOOM_EN_CAMA); // se dibuja con más detalle para que con el zoom se vea nítido
         this.etiqueta.setScale(0.5); // letra grande reducida a la mitad: con el zoom queda fina
+        this.altavoz = crearAltavoz(this);
 
         // 1: la cámara va pegada al jugador (con menos de 1 tiembla al moverse)
         this.cameras.main.startFollow(this.jugador, true, 1, 1);
@@ -301,6 +309,7 @@ export class PuebloScene extends Phaser.Scene {
         this.multijugador.detectarCambioLocal(this.jugador, this.enCama);
 
         this.moverMiJugador();
+        this.actualizarMiAltavoz();
         this.comprobarInteractuables();
         this.comprobarZona();
     }
@@ -382,6 +391,24 @@ export class PuebloScene extends Phaser.Scene {
         // El nombre va encima de la cabeza
         this.etiqueta.setPosition(jugador.x, jugador.y - 34);
         this.etiqueta.setDepth(jugador.y + 1);
+    }
+
+    // Mi altavoz sigue a mi nombre: misma visibilidad, transparencia y profundidad.
+    // Se ilumina cuando el detector de voz (useVoice) dice que estoy hablando.
+    actualizarMiAltavoz() {
+        const etiqueta = this.etiqueta;
+        colocarAltavoz(this.altavoz, etiqueta, etiqueta.x, etiqueta.y);
+        this.altavoz.setVisible(etiqueta.visible);
+        this.altavoz.setAlpha(etiqueta.alpha);
+        this.altavoz.setDepth(etiqueta.depth);
+
+        const hablo = this.multijugador.hablando.has(socket.id);
+        const color = this.colorDeMiNombre();
+        const estado = hablo + color;
+        if (estado !== this.estadoDelAltavoz) {
+            this.estadoDelAltavoz = estado;
+            pintarAltavoz(this.altavoz, hablo, color);
+        }
     }
 
     // Resalta el tablón o el pozo si estoy cerca y avisa a Vue del texto del aviso
