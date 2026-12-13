@@ -422,7 +422,7 @@ function registrarPueblo(
         responder({ iceServers });
       } catch (error) {
         console.error('No se pudo crear la configuración ICE:', error.message);
-        responder({ error: 'configuracion-ice-no-valida', mensaje: error.message });
+        responder({ error: "No s'ha pogut configurar la connexió de veu." });
       }
     });
 

@@ -75,7 +75,7 @@ export function useVoice(
                     return;
                 }
                 if (respuesta?.error) {
-                    reject(new Error(respuesta.mensaje || "El servidor no ha pogut configurar STUN/TURN."));
+                    reject(new Error(respuesta.error || "No s'ha pogut configurar la connexió de veu."));
                     return;
                 }
                 if (!Array.isArray(respuesta?.iceServers)) {
