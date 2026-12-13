@@ -67,7 +67,9 @@ de reenviar els ports relay conservant el mateix número de port.
 
 ## Proves
 
-Executa `npm test` des de `frontend/` per provar el store de sales.
+Executa `npm test` des de `frontend/` per executar totes les proves de la carpeta
+`src/tests/`. Aquestes proves inclouen els stores, el router, els composables i els
+mòduls del joc.
 
 ## Veu per proximitat
 
