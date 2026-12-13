@@ -1,86 +1,127 @@
-# El Pueblo Duerme
+# Funcionament del joc
 
-Mapa de Tiled + Phaser 4 + Vue 3 + servidor Socket.IO. Cada jugador que entra aparece en su propia casa.
-La casa se asigna al azar entre las que están libres y dentro del límite de jugadores de la partida; no depende del personaje elegido.
+## Premissa
 
-## Cómo verlo
+Els jugadors viuen en un poble 2D i són vilatans o llops. Els vilatans guanyen
+si eliminen tots els llops. Els llops guanyen quan els seus vius són igual o més
+que els vilatans vius.
 
-Se arranca como el resto del proyecto, con Docker (mira el `README` de la raíz):
+## Estat inicial
 
-```bash
-docker compose -f compose.dev.yaml up --build
-```
+- Els usuaris entren amb nom o tester.
+- Es creen o s'uneixen a una sala de 6 o 8 persones.
+- Trien una skin única i marquen que estan llestos.
+- L'amfitrió comença només quan tots compleixen les dues condicions.
 
-> La primera vez después de este merge hace falta `--build` (y, si ya tenías los volúmenes creados, `docker compose -f compose.dev.yaml down -v` antes), porque el frontend tiene dependencias nuevas: `phaser` y `socket.io-client`.
+## Repartiment
 
-Luego abre en el navegador `http://localhost:5173/plaza` (o entra por el login → **Unirse**, que lleva a `/partida`: es la misma vista).
+- 6 jugadors: 1 llop.
+- 8 jugadors: 2 llops.
+- Sales incompletes: almenys 1 llop i proporció segons els nombres reals.
+- El rol es guarda al socket i s'envia només en privat.
+- Els altres jugadors reben formes i posicions, mai el rol en text públic.
 
-Abre **otra pestaña** con la misma dirección y verás un segundo jugador en otra casa. Puedes abrir hasta 8.
+## Entrada al mapa
 
-### Acceso desde otros ordenadores
+El backend assigna una casa lliure i una skin validada. El jugador rep:
 
-La configuración de desarrollo publica la web solo en `localhost`; no se puede abrir desde otro ordenador de la red.
+- la seva posició d'inici
+- el nom i personatge
+- els altres jugadors
+- si és dia o nit
+- si ja estava mort
 
-## Controles
+El mapa té col·lisions, zones de casa, plaça i exterior, parets i objectes
+interactius. La càmera segueix el personatge local.
 
-| Tecla | Qué hace |
-|---|---|
-| WASD / flechas | Moverse |
-| E | Usar el tablón (cómo jugar) o el pozo (pista del día) |
-| N | Cambiar entre día y noche. De noche, solo los jugadores con rol de lobo se transforman |
-| C | Ir a tu cama (te tumbas a dormir) / volver a tu puerta |
+## Dia
 
-## Voz por proximidad
+El primer dia dura 120 segons i els següents 180.
 
-Al entrar en la partida, el micrófono se activa automáticamente y no hay un
-control para silenciarlo. El volumen de cada jugador remoto depende de su
-distancia en el mapa: el radio máximo inicial es de 200 píxeles y el volumen es
-completo a 40 píxeles o menos. Se pueden ajustar ambos valores en
-`frontend/src/game/constantes.js`.
+Durant el dia els jugadors poden:
 
-El audio se transmite entre navegadores con WebRTC; Socket.IO intercambia la
-señalización y entrega la configuración ICE. El lobby comprueba los permisos,
-pero detiene esas pistas; el flujo real de audio se obtiene al entrar en la
-partida. Para conexiones entre redes diferentes configura `TURN_ICE_SERVERS`
-con URL STUN/TURN en el `.env` del servidor; consulta `frontend/README.md`.
-El backend genera credenciales TURN temporales a partir de `TURN_SHARED_SECRET`,
-por lo que no incluyas credenciales en esa lista. El micrófono necesita HTTPS en
-producción o al acceder desde otro ordenador; `localhost` suele estar permitido
-durante el desarrollo.
+- moure's
+- parlar en el canal de vius
+- consultar el tauler
+- visitar el pozo si els ha estat assignat
+- debatre i votar quan arriba la fase
 
-## Personajes
+De nit, els vilatans vius estan als llits i no poden moure's.
 
-Son los **Pixel Citizens** de Craftpix (dibujos de 48×48), en `frontend/public/assets/pueblo/personajes/`: una carpeta por aldeano (`tu`, `marta`, `pol`, `laia`, `iker`, `nora`, `alex`, `julia`) y otra para el `lobo`. Cada una tiene `D_` (de frente), `S_` (de lado: los aldeanos miran a la izquierda y el lobo a la derecha; para el otro lado se voltean) y `U_` (de espaldas), en `Idle` y `Walk`, más `Sleep` para la cama. La licencia está en `personajes/LICENCIA_craftpix.txt`.
+## La nit
 
-Al comenzar una partida, cada jugador recibe en privado su rol: con 6 jugadores hay 1 lobo y con 8 hay 2. La tarjeta del rol aparece al entrar al mapa y desaparece a los dos segundos. De noche, solo los jugadores con rol de lobo se transforman.
+La nit dura 30 segons.
 
-## Carpetas (solo lo del juego)
+- Només els llops poden triar víctima.
+- Els llops premien E al costat de la porta d'un jugador.
+- Els llops poden usar el panell per veure les decisions i abstindre-se.
+- Tots els llops vius han de votar a la mateixa víctima.
+- Si falta un vot, n'hi ha una abstenció o les víctimes difereixen: no mor ningú.
 
-```
-tr1-daw-equip1/
-├── backend/
-│   ├── server.js            ← servidor del equipo: llama a registrarPueblo(io)
-│   └── pueblo.js            ← la sala del pueblo: reparte las casas y reenvía posiciones
-├── frontend/
-│   ├── src/
-│   │   ├── views/PlazaView.vue  ← la vista que enseña el juego (rutas /plaza y /partida)
-│   │   └── juego/
-│   │       ├── JuegoPueblo.vue  ← componente que monta Phaser
-│   │       ├── crearJuego.js    ← configuración de Phaser
-│   │       ├── PuebloScene.js   ← la escena: mapa, jugador, colisiones, interactuables, noche…
-│   │       └── textos.js        ← lo que dicen el tablón y el pozo
-│   └── public/assets/pueblo/
-│       ├── pueblo.tmx       ← el mapa para EDITAR en Tiled
-│       ├── pueblo.tmj       ← el mapa que LEE Phaser (se exporta desde Tiled)
-│       └── tilesets/ casas/ interior/ objetos/ personajes/ ui/
-└── doc/
-    ├── juego-pueblo.md      ← este archivo
-    └── GUIA_TILED.md        ← cómo editar el mapa en Tiled (spawns, colisiones, exportar…)
-```
+Quan passa a dia, el backend aplica la víctima i emet `amanecer`.
 
-## Editar el mapa
+## Votació diürna
 
-1. Abre `frontend/public/assets/pueblo/pueblo.tmx` con Tiled.
-2. Cambia lo que quieras (está explicado en `GUIA_TILED.md`).
-3. Exporta con **Ctrl+E** (la primera vez: `File → Export As…` → `pueblo.tmj` en la misma carpeta).
-4. Recarga el navegador.
+Quan queden 70 segons del dia:
+
+1. Avís de 10 segons.
+2. Quan queden 60: els jugadors vius queden ordenats i teleportats a la plaça.
+3. Durant 40 segons hi ha debat.
+4. Quan queden 20: s'obre el desplegable de votació durant 20 segons.
+5. El backend compta els vots.
+
+Resultats:
+
+- més votades sense empat: aquell jugador queda mort per votació
+- empat: ningú mor
+- cap vot: ningú mor
+
+Els jugadors morts no voten i no poden veure el canal dels vius.
+
+## El pozo
+
+Cada amanecer el servidor tria aleatòriament un jugador viu que encara no hagi
+tingut el torn. El circuit reinicia quan tots els vius n'han tingut.
+
+- Tot el poble veu qui té el torn.
+- Només el jugador seleccionat pot demanar la pista.
+- La pista no es publica a tota la sala.
+
+## Xat i morts
+
+- `vivos`: només el reben els jugadors vius.
+- `muertos`: només el reben els jugadors morts.
+- Els missatges de sistema sobre eliminacions i sortides van a tota la partida.
+- Un missatge es limita a 200 caràcters i es pot mantenir fins a 100 entrades al store.
+
+## Fi de partida
+
+Els vilatans guanyen quan `lobosVivos === 0`.
+
+Els llops guanyen quan `lobosVivos >= aldeanosVivos`.
+
+Quan acaba:
+
+- s'atura el rellotge
+- s'envia `finDePartida`
+- s'ensenya el vencedor i els noms dels llops
+- la partida es marca com acabada
+
+## Veu per proximitat
+
+La veu es basa en WebRTC i la distància 2D entre jugadors:
+
+- fins a 40 píxels: volum complet
+- fins a 200 píxels: es baixa progressivament
+- més enllà de 200 píxels: normalment no es percep
+
+Socket.IO només intercanvia SDP i ICE. Coturn retransmet les connexions quan
+els navegadors no poden connectar directament.
+
+## Recuperació i sortida
+
+Una desconnexió temporal pot recuperar el jugador si torna dins de 2 minuts.
+La recuperació utilitza l'estat del procés i es pot perdre si el backend reinicia.
+
+Una sortida explícita o una desconnexió superior a 2 minuts elimina la unitat
+del mapa i allibera la seva casa.
