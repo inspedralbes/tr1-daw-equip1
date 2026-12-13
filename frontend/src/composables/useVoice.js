@@ -220,7 +220,9 @@ export function useVoice(
     }
 
     function emitirErrorConexion() {
-        errorVoz.value = "No s'ha pogut connectar l'àudio. Comprova la connexió i la configuració STUN/TURN.";
+        if (import.meta.env.DEV) {
+            console.warn("No s'ha pogut connectar l'àudio. Comprova la connexió i la configuració STUN/TURN.");
+        }
     }
 
     function actualizarSilencioNoche() {
