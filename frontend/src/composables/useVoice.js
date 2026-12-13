@@ -5,6 +5,10 @@ import { aplicarSalidaAudio, restriccionDispositivo, useMediaStore } from '@/sto
 
 const MSG_AUTOPLAY_BLOQUEADO = "El navegador ha blocat la reproducció d'àudio. Interactua amb el joc per sentir la resta.";
 const INTERVALO_GANANCIAS_MS = 150;
+// Detector de quién habla
+const INTERVALO_HABLANDO_MS = 100;
+const UMBRAL_HABLANDO = 0.025; // volumen (RMS de 0 a 1) a partir del cual se cuenta como voz
+const MS_SIGUE_HABLANDO = 350; // tras callarse, el altavoz sigue encendido un momento para que no parpadee entre palabras
 const REINTENTO_OFERTA_MS = 4000;
 const MAX_REINTENTOS_OFERTA = 3;
 const RESTRICCIONES_VIDEO = {
@@ -43,6 +47,7 @@ export function useVoice(
     const videoVisible = ref(false);
     const videoLocal = ref(null);
     const videosRemotos = ref({});
+    const hablando = ref([]); // ids de los jugadores que están hablando ahora
     const pares = new Map();
     let streamLocal = null;
     let streamVideo = null;
@@ -104,6 +109,87 @@ export function useVoice(
     function reanudarAudio() {
         for (const par of pares.values()) {
             reproducirAudioRemoto(par);
+        }
+        void contextoNivel?.resume();
+    }
+
+    // ----- Quién está hablando -----
+    // Un solo AudioContext para todos y un analizador por cada audio (el mío y el de cada jugador).
+    // Cada 100 ms se mide el volumen y se actualiza "hablando" con los ids que superan el umbral.
+    let contextoNivel = null;
+    const analizadores = new Map(); // clave (id del jugador, o 'yo') -> { stream, fuente, analizador, datos }
+    const ultimaVezHablando = new Map(); // id -> momento (ms) en que se le oyó por última vez
+    let intervaloHablando = null;
+
+    function analizadorDe(clave, stream) {
+        const actual = analizadores.get(clave);
+        if (actual && actual.stream === stream) return actual;
+        quitarAnalizador(clave);
+        if (typeof AudioContext === 'undefined') return null;
+        if (contextoNivel === null) contextoNivel = new AudioContext();
+        if (contextoNivel.state === 'suspended') void contextoNivel.resume();
+
+        const fuente = contextoNivel.createMediaStreamSource(stream);
+        const analizador = contextoNivel.createAnalyser();
+        analizador.fftSize = 512;
+        fuente.connect(analizador); // no se conecta a los altavoces: solo se mide
+        const nuevo = { stream, fuente, analizador, datos: new Uint8Array(analizador.fftSize) };
+        analizadores.set(clave, nuevo);
+        return nuevo;
+    }
+
+    function quitarAnalizador(clave) {
+        const actual = analizadores.get(clave);
+        if (!actual) return;
+        actual.fuente.disconnect();
+        analizadores.delete(clave);
+    }
+
+    // Volumen (RMS) de 0 a 1 de lo que suena ahora en ese audio
+    function volumenDe(nodo) {
+        nodo.analizador.getByteTimeDomainData(nodo.datos);
+        let suma = 0;
+        for (const valor of nodo.datos) {
+            const muestra = (valor - 128) / 128;
+            suma += muestra * muestra;
+        }
+        return Math.sqrt(suma / nodo.datos.length);
+    }
+
+    function detectarQuienHabla() {
+        const ahora = Date.now();
+
+        // Los demás
+        for (const [id, par] of pares) {
+            if (!par.streamRemoto || par.pistaRemota?.readyState !== 'live') {
+                quitarAnalizador(id);
+                continue;
+            }
+            const nodo = analizadorDe(id, par.streamRemoto);
+            if (nodo && volumenDe(nodo) > UMBRAL_HABLANDO) ultimaVezHablando.set(id, ahora);
+        }
+        for (const clave of analizadores.keys()) {
+            if (clave !== 'yo' && !pares.has(clave)) quitarAnalizador(clave);
+        }
+
+        // Yo: solo si mi micrófono está encendido (de noche se apaga)
+        const miPista = streamLocal?.getAudioTracks()[0];
+        if (miPista && miPista.enabled && miPista.readyState === 'live' && miId.value) {
+            const nodo = analizadorDe('yo', streamLocal);
+            if (nodo && volumenDe(nodo) > UMBRAL_HABLANDO) ultimaVezHablando.set(miId.value, ahora);
+        } else {
+            quitarAnalizador('yo');
+        }
+
+        const ids = [];
+        for (const [id, momento] of ultimaVezHablando) {
+            if (ahora - momento <= MS_SIGUE_HABLANDO) ids.push(id);
+            else ultimaVezHablando.delete(id);
+        }
+        ids.sort();
+        // Solo se cambia la lista si es distinta, para no avisar a Phaser 10 veces por segundo
+        if (ids.join(',') !== hablando.value.join(',')) {
+            hablando.value = ids;
         }
     }
 
@@ -669,6 +755,12 @@ export function useVoice(
         pararVigilancia.forEach((parar) => parar());
         clearInterval(intervaloGanancias);
         intervaloGanancias = null;
+        clearInterval(intervaloHablando);
+        intervaloHablando = null;
+        for (const clave of [...analizadores.keys()]) quitarAnalizador(clave);
+        void contextoNivel?.close();
+        contextoNivel = null;
+        hablando.value = [];
         socket.off('voice:offer', recibirOferta);
         socket.off('voice:answer', recibirRespuesta);
         socket.off('voice:ice-candidate', recibirCandidato);
@@ -726,6 +818,7 @@ export function useVoice(
     // El volumen depende de posiciones que cambian por mutación o por eventos
     // que no disparan los watch, así que lo recalculamos periódicamente.
     intervaloGanancias = setInterval(actualizarGanancias, INTERVALO_GANANCIAS_MS);
+    intervaloHablando = setInterval(detectarQuienHabla, INTERVALO_HABLANDO_MS);
 
     watch([miId, jugadoresRemotos], sincronizarJugadores, { immediate: true });
     watch(estoyMuerto, (muerto) => {
@@ -750,6 +843,7 @@ export function useVoice(
         videoVisible,
         videoLocal,
         videosRemotos,
+        hablando,
         diagnostico,
     };
 }
