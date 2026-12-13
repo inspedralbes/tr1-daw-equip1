@@ -1,160 +1,232 @@
-# Frontend
+# Frontend de Pixel Plaza
 
-Client del joc fet amb **Vue 3**, **Phaser 4** i **Socket.IO** (amb Vite).
+## Resum
 
-## Execució
+El frontend és una aplicació Vue 3 creada amb Vite. Combina interfícies HTML,
+Pinia i Vue Router amb un joc 2D Phaser. Socket.IO gestiona el servidor i
+WebRTC gestiona la veu.
 
-Amb Docker, des de l'arrel del projecte:
+## Arrencada
 
 ```bash
-docker compose -f compose.dev.yaml up
+cd frontend
+npm install
+npm run dev
+npm test
+npm run build
 ```
 
-La web queda a `http://localhost:5173`. Per jugar, posa un nom, crea una partida
-o uneix-te a una sala, tria un personatge i marca't com a llest. Per provar el
-multijugador, obre una altra pestanya amb un altre nom.
+Amb Docker des de l'arrel:
 
-En desenvolupament amb Docker, el client es connecta a la URL de
-`DEV_VITE_SOCKET_URL` definida al `.env`. En producció, fa servir el mateix
-origen que la web; configura `VITE_SOCKET_URL` al fitxer `.env` només si
-Socket.IO és en un altre origen. `VITE_SOCKET_URL` és públic i es fixa en
-compilar el frontend:
-
-```sh
-docker compose -f compose.prod.yaml build frontend-build
+```bash
+docker compose -f compose.dev.yaml up --build frontend
 ```
 
-### Servidor TURN (producció)
+## Tecnologies
 
-El desplegament de producció inclou Coturn per fer de relay de connexions WebRTC
-quan els usuaris no poden connectar-se directament. Configura aquestes variables
-al `.env` de l'arrel del projecte (no pugis el secret al repositori):
-
-| Variable | Descripció |
+| Tecnologia | Ús |
 |---|---|
-| `TURN_SHARED_SECRET` | Secret llarg i aleatori compartit entre el backend i Coturn |
-| `TURN_ICE_SERVERS` | Llista JSON amb les URL STUN/TURN accessibles als clients |
-| `TURN_EXTERNAL_IP` | Mapeig d'IP pública i IP privada del contenidor Coturn (`PUBLIC_IPV4/CONTAINER_IPV4`) |
+| Vue 3 | Components i reactivitat |
+| Vue Router 5 | Navegació i guards |
+| Pinia 4 | Stores globals |
+| Vite 8 | Servidor, compilació i HMR |
+| Phaser 4 | Escena, mapa, física i càmera |
+| Socket.IO Client | Comunicació amb el backend |
+| WebRTC | Veu peer-to-peer |
+| Vitest | Proves del frontend |
 
-Genera'l amb `openssl rand -hex 32`. Afegeix-lo al `.env` de desplegament i
-substitueix el valor d'exemple de `.env.prod.example`; si ja tens un `.env`,
-integra'l sense sobreescriure'n la resta. No exposis el secret al frontend ni el
-facis servir com a valor `VITE_*`.
+## Rutes
 
-Coturn escolta al port `3478` per UDP i TCP, i utilitza el rang UDP
-`49160-49359` per retransmetre els mitjans. Obre aquests ports al tallafoc del
-servidor i de la xarxa. Per iniciar només el servei:
+| Ruta | Vista | Requisits |
+|---|---|---|
+| `/` | `InicioView` | Cap |
+| `/login` | `LoginView` | Cap |
+| `/salas` | `SalasView` | Nom vàlid |
+| `/crear` | `CrearSalaView` | Nom vàlid |
+| `/lobby` | `LobbyView` | Nom i sala |
+| `/plaza` i `/partida` | `PlazaView` | Nom i sala |
 
-```sh
-docker compose -f compose.prod.yaml up -d coturn
+El guard redirigeix a `/login` si falta el nom i a `/salas` si falta una sala.
+
+## Stores Pinia
+
+### `user`
+
+Conserva nom i token tester al `localStorage`.
+
+- `guardarUsuari`
+- `guardarTester`
+- `limpiarNom`
+- `esTester`
+
+### `partidas`
+
+Conserva la llista pública i la sala actual.
+
+- `cargarLista`
+- `crear`
+- `unirse`
+- `elegirSkin`
+- `cambiarEstadoListo`
+- `comenzar`
+- `abandonar`
+
+Escolta `partidas:lista`, `sala:actualizada` i `partida:rolAsignado`.
+
+### `chat`
+
+Manté fins a 100 missatges i esborra el historial en abandonar `/plaza`.
+
+### `media`
+
+Registra permisos i selecció de càmera i dispositiu d'àudio.
+
+## Flux de Vue i Socket.IO
+
+Un sol socket està exportat des de `src/socket.js`. Configura la URL amb
+`VITE_SOCKET_URL` i envia el token tester actual al handshake.
+
+`reconectarConToken` actualitza el handshake i reconecta quan un usuari canvia
+entre mode normal i tester.
+
+`useRealtime()` registra els events del joc i exposa refs:
+
+- `miId`, `miCasa`, `miPersonaje`, `miRol`
+- `esDeNoche`, `tiempo`, `estoyMuerto`
+- `jugadoresRemotos`, `companerosLobo`, `votosDeLosLobos`
+- `pozo`, `amanecer`, `finDePartida`
+- `estadoRed`, `errorEntrada`
+
+També permet enviar moviment, chat, votació lòbica i accions de prova.
+
+## Flux Phaser
+
+```text
+PuebloScene
+   ↑↓ game.events
+PhaserCanvas.vue
+   ↑↓ emits i props
+PlazaView.vue
+   ↑↓ useRealtime
+Socket.IO
 ```
 
-Configura `TURN_ICE_SERVERS` amb les adreces accessibles des dels ordinadors dels
-jugadors. Per exemple:
+Phaser no inicia Socket.IO directament. Només `useRealtime` conversa amb el
+servidor i passa l'estat a Phaser mitjançant `PhaserCanvas`.
 
-```env
-TURN_ICE_SERVERS=[{"urls":"stun:turn.example.net:3478"},{"urls":["turn:turn.example.net:3478?transport=udp","turn:turn.example.net:3478?transport=tcp"]}]
-```
+Els noms dels events Vue ↔ Phaser estan centralitzats a `src/game/eventos.js`.
 
-El backend genera credencials temporals per a les URL `turn:` i les entrega al
-client només quan el jugador està en una partida activa. No incloguis
-`username` ni `credential` a `TURN_ICE_SERVERS`. Si Docker està darrere d'un
-NAT, configura `TURN_EXTERNAL_IP` amb la IP pública del servidor i la IP privada
-actual del contenidor Coturn, separades per `/` (per exemple,
-`203.0.113.10/172.18.0.2`). La IP privada ha de coincidir amb la del contenidor
-i mantenir-se estable; si canvia, actualitza el mapeig. El NAT i el tallafoc han
-de reenviar els ports relay conservant el mateix número de port.
+### `PuebloScene`
 
-## Proves
+Responsabilitats principals:
 
-Executa `npm test` des de `frontend/` per executar totes les proves de la carpeta
-`src/tests/`. Aquestes proves inclouen els stores, el router, els composables i els
-mòduls del joc.
-
-## Veu per proximitat
-
-A l'entrar a la partida, el micròfon s'activa automàticament i no hi ha cap
-control per silenciar-lo. Les veus remotes s'atenuen segons la distància al
-mapa: el radi màxim inicial és de 200 píxels i, a 40 píxels o menys, el volum
-és complet. Aquests valors es poden ajustar a `src/game/constantes.js`.
-
-El lobby comprova abans els permisos de càmera i micròfon, però atura les pistes
-de seguida. El flux real d'àudio s'obre automàticament quan el jugador entra a
-la partida.
-
-WebRTC intenta primer establir connexions directes. Per a connexions entre
-xarxes diferents, configura `TURN_ICE_SERVERS` al `.env` del servidor amb URL
-STUN/TURN. El backend afegeix credencials TURN temporals abans d'enviar la
-configuració al navegador. Per exemple:
-
-```json
-[{"urls":"stun:turn.example.net:3478"},{"urls":["turn:turn.example.net:3478?transport=udp","turn:turn.example.net:3478?transport=tcp"]}]
-```
-
-No incloguis credencials en aquesta variable. El navegador rep credencials
-temporals generades pel backend, que comparteix `TURN_SHARED_SECRET` amb
-Coturn. Si s'accedeix des d'un altre ordinador, la web ha d'estar servida per
-HTTPS perquè el navegador permeti accedir al micròfon (`localhost` és una
-excepció habitual).
+- crear el mapa i les col·lisions
+- crear el jugador local
+- aplicar moviment i animacions
+- mostrar altres jugadors i fantasmes
+- aplicar dia/nit i foscor
+- gestionar zones i interaccions E
+- transformar l'aldeà en llop només de nit
+- actualitzar noms i altaveus
+- dirigir la càmera i el zoom
 
 ## Controls
 
-| Tecla | Què fa |
+| Tecla | Acció |
 |---|---|
-| WASD / fletxes | Caminar |
-| E | Llegir el tauler o mirar al pou |
-| N | Fer de nit o de dia (per a tothom) |
+| WASD/fletxes | Moure |
+| E | Usar interactuable o votar atacant |
+| C | Casa/cama |
+| N | Prova: dia/nit (tester) |
+| M | Prova: morir (tester) |
+| V | Prova: saltar a votació (tester) |
 
-De nit, els llops surten a la plaça i els aldeans dormen al seu llit sense poder-se moure.
+## Veu per proximitat
 
-## Estructura
+`useVoice` inicia el micròfon quan entra al mapa i crea una connexió RTCPeer
+Connection per a cada jugador.
 
-```
-src/
-├── views/PlazaView.vue           pantalla del joc: uneix Phaser, la xarxa i el diàleg
-├── components/PhaserCanvas.vue   pont entre Vue i Phaser
-├── components/DialogoPueblo.vue  finestra del tauler i del pou
-├── composables/useRealtime.js    tota la connexió amb el servidor (Socket.IO)
-└── game/                         tot el que és de Phaser
-    ├── PuebloScene.js            escena principal: crea les peces i mou el jugador
-    ├── Mapa.js                   mapa de Tiled: terra, objectes, parets, spawns i zones
-    ├── Personajes.js             fulls de sprites, animacions i quin dibuix toca
-    ├── Interactuables.js         tauler i pou (contorn i icona)
-    ├── Noche.js                  foscor i fanals
-    ├── Multijugador.js           personatges dels altres jugadors
-    ├── textos.js                 textos del tauler i del pou
-    ├── constantes.js             valors fixos (velocitat, zoom...)
-    ├── eventos.js                noms dels missatges entre Phaser i Vue
-    └── tiled.js                  funcions per llegir dades de Tiled
-```
+Com funciona:
 
-Els recursos (mapa, imatges i personatges) són a `public/assets/pueblo/`.
+1. Demana configuració ICE al backend.
+2. Crea una connexió per peer.
+3. Envia `voice:offer`, `voice:answer` i candidats via Socket.IO.
+4. Estableix la connexió WebRTC.
+5. Mesura distància amb les coordenades del mapa.
+6. Aplica el volum: complet fins a 40 px i baixada/fade fins a 200 px.
+7. Apaga el micròfon de nit per als vilatans, segons la lògica del joc.
 
-## Com es comuniquen les peces
+Els valors s'ajusten a `src/game/constantes.js`:
 
-```
-Phaser  ⇄  PhaserCanvas.vue  ⇄  PlazaView.vue  ⇄  useRealtime.js  ⇄  servidor
-```
+- `DISTANCIA_VOZ_NORMAL = 40`
+- `DISTANCIA_VOZ_MAXIMA = 200`
 
-- **Phaser no fa servir Socket.IO.** Tot el que ve del servidor passa per `useRealtime.js`.
-- Phaser i Vue es parlen amb `game.events` (`emit` per enviar, `on` per escoltar). Els noms dels missatges són a `game/eventos.js`.
-- Els esdeveniments de Socket.IO estan documentats a [`doc/README.md`](../doc/README.md).
+El lobby pot provar permisos però atura les pistes. L'àudio real només s'obre
+després d'entrar al mapa.
 
-## On canviar coses
+### STUN/TURN
 
-| Vull canviar... | Arxiu |
+Una xarxa normal pot necessitar només STUN. En xarxes NAT/Tallafocs, configura
+Coturn i `TURN_ICE_SERVERS`. El backend no comparteix el secret; afegeix
+username i credential temporal a cada URL TURN.
+
+El HTTPS és necessari fora de localhost perquè el navegador permeti micròfon i càmera.
+
+## Interfícies principals
+
+| Component | Responsabilitat |
 |---|---|
-| La velocitat, el zoom o el zoom del llit | `src/game/constantes.js` |
-| Els textos del tauler o les pistes del pou | `src/game/textos.js` |
-| El mapa (parets, spawns, zones, llums) | `public/assets/pueblo/pueblo.tmx` amb Tiled i exportar a `pueblo.tmj` (vegeu [`doc/GUIA_TILED.md`](../doc/GUIA_TILED.md)) |
-| El panell de la dreta | `src/views/PlazaView.vue` |
+| `PhaserCanvas` | Crear/destruir Phaser i adaptar events |
+| `DialogoPueblo` | Tabló i pozo |
+| `VotacionUI` | Fases diürnes i votació |
+| `PanelLobos` | Decisió nocturna dels llops |
+| `ChatPanel` | Missatges segons canal |
+| `VideosDebate` | Vídeo local/remot |
+| `RelojDelDia` | Comptador i estat dia/nit |
+| `ConfigDispositivos` | Permisos i dispositius |
 
-## Depurar
+## Recursos i mapa
 
-En mode desenvolupament, el joc es pot consultar des de la consola del navegador (F12):
+Els recursos estan a `public/assets/pueblo/`:
+
+```text
+pueblo.tmj             Mapa consumit per Phaser
+pueblo.tmx             Fitxer editable amb Tiled
+casas/                 Imatges de les cases
+objetos/               Decoració i interacció
+personajes/            Sprites i animacions
+sonidos/               Música i efectes
+ui/                    Rellotge i panells
+tilesets/              Tilesets de sòl i mapa
+```
+
+## Proves
+
+```bash
+npm test
+```
+
+Vitest executa `src/tests/*.test.js` i cobreix router, stores, Socket.IO,
+votació i veu.
+
+## Construcció i variables
+
+```bash
+npm run build
+```
+
+`VITE_SOCKET_URL` es fixa en temps de compilació i no pot canviar sense construir
+el frontend de nou.
+
+En desenvolupament Docker, `DOCKER_DEV=true` i `VITE_SOCKET_URL` venen de la
+clau `DEV_VITE_SOCKET_URL` del `.env`.
+
+## Depuració
+
+- Mostra les col·lisions posant `debug: true` a la configuració Arcade de Phaser.
+- En desenvolupament, `window.juego` i `window.diagnostico` es publiquen al navegador.
+- Exemple:
 
 ```js
 juego.scene.getScene('PuebloScene').jugador.x
 ```
-
-Per veure les caixes de col·lisió, posar `debug: true` a `src/components/PhaserCanvas.vue`.
