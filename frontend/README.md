@@ -48,6 +48,65 @@ docker compose -f compose.dev.yaml up --build frontend
 
 El guard redirigeix a `/login` si falta el nom i a `/salas` si falta una sala.
 
+## Flux UX i wireframes
+
+```mermaid
+flowchart LR
+    Entrada -->|Login normal o tester| Sales
+    Sales -->|Crear| Lobby
+    Sales -->|Unir-se| Lobby
+    Lobby -->|Skin i llest| Espera
+    Espera -->|Amfitrió inicia| Espai
+    Espai -->|Dia i nit| Espai
+    Espai -->|Fi o abandonar| Resultat
+    Resultat --> Sales
+```
+
+### Wireframes de les vistes principals
+
+```text
+[ Entrada ]
++--------------------------------------------------+
+| Nom o credencials tester                         |
+| [ Usuari ] [ Contrasenya ]                       |
+|                                                  |
+| [ Entrar ]                   [ Continuar tester ]|
++--------------------------------------------------+
+
+[ Lobby ]
++--------------------------------------------------+
+| Sala: Nom                     Codi: 1234          |
+|                                                  |
+| [Skin 1] [Skin 2] [Skin 3] [Skin 4]              |
+|                                                  |
+| Jugadors: 3 / 6  |  Personatge  |  Estat         |
+| Amfitrió: Sí     |  Skin        |  Llest         |
+|                                                  |
+| [ Llest ] [ Comença ] [ Abandona ]               |
++--------------------------------------------------+
+
+[ Espai ]
++--------------------------------------------------+
+| Rellotge | Rol  |  Converses  |  Configuració    |
+|                                                  |
+|             MAPA PHASER 2D                      |
+|          Cases · plaça · exterior · pozo         |
+|                                                  |
+| [ Chat ] [ Vídeo ] [ Votació ] [ Sortir ]        |
++--------------------------------------------------+
+```
+
+Les pantalles presenten les següents dades i accions:
+
+| Vista | Informació | Accions |
+|---|---|---|
+| Entrada | Nom o credencials, estat de validació | Entrar, triar mode |
+| Sales | Sala, tipus, capacitat i estat | Crear, unir-se, actualitzar |
+| Lobby | Jugadors, amfitrió, skin i estat llest | Triar skin, dispositius, llest, començar i sortir |
+| Espai | Mapa, rellotge, rol, chat i veïns | Moure, parlar, usar, votar i configurar veu |
+| Trucada | Vídeos i distancia entre jugadors | Activar veu/vídeo i parlar |
+| Fi | Bàndol guanyador i llops | Tornar a sales |
+
 ## Stores Pinia
 
 ### `user`
@@ -129,6 +188,41 @@ Responsabilitats principals:
 - transformar l'aldeà en llop només de nit
 - actualitzar noms i altaveus
 - dirigir la càmera i el zoom
+
+## Esbós i zones del mapa
+
+El mapa visual prové de `public/assets/pueblo/pueblo.tmj`, exportat des de Tiled.
+La classe `Mapa` separa cada funció perquè Vue no depengui directament de
+les dades de Tiled.
+
+| Element Tiled | Ús en el joc |
+|---|---|
+| `suelo` i `detalles_suelo` | Renderitzat visual |
+| `interior` i `objetos` | Decoració i profunditats |
+| `colisiones` | Pareds i límits físics |
+| `spawns` | Cases, cama i punts dels llops |
+| `zonas` | Cases i canvi de zona |
+| `luces` | Il·luminació i efectes nocturns |
+| `interactuables` | Tabló i pozo |
+
+```text
++----------------------------------------------------------+
+| Cas 1              Exterior / carrers            Cas 2   |
+|                                                          |
+| Cas 8          [ Plaça central ]               Cas 3     |
+|                     Tabló / votació                      |
+|                                                          |
+| Cas 7              [ Pozo ]                    Cas 4     |
+|                                                          |
+| Cas 6              Exterior                 Cas 5        |
++----------------------------------------------------------+
+```
+
+- Les cases tenen zona, cama i punt d'aparició.
+- La plaça concentra els llops de nit i la teletransportació per votar de dia.
+- El exterior és la zona per defecte i permet explorar i comunicar-se.
+- El tabló i el pozo són objectes interactius que requereixen aproximació i `E`.
+- Les parets i els objectes bloquejants provenen de la capa `colisiones`.
 
 ## Controls
 

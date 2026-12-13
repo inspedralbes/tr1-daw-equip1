@@ -4,12 +4,79 @@ Aquest document descriu els esdeveniments de Socket.IO entre el navegador i el
 backend. Els medis WebRTC viatgen directament o via Coturn; Socket.IO només
 intercanvia senyalització.
 
+## Arquitectura de desplegament
+
+```mermaid
+flowchart LR
+    Browser1[Navegador jugadora 1]
+    Browser2[Navegador jugadora 2]
+    Proxy[Proxy HTTPS invers]
+
+    subgraph Docker Compose
+        Frontend[Frontend-build<br/>Vite]
+        Backend[Backend<br/>Express + Socket.IO]
+        Coturn[Coturn<br/>STUN/TURN]
+    end
+
+    Browser1 -->|Assets i WebSocket| Proxy
+    Browser2 -->|Assets i WebSocket| Proxy
+    Proxy --> Backend
+    Frontend -->|Genera frontend/dist| Backend
+    Browser1 <-->|Àudio WebRTC| Coturn
+    Browser2 <-->|Àudio WebRTC| Coturn
+    Browser1 <-->|Senyalització SDP i ICE| Backend
+    Browser2 <-->|Senyalització SDP i ICE| Backend
+```
+
+En desenvolupament, Docker Compose executa els contenidors `frontend` i
+`backend` amb ports separats. En producció, `frontend-build` genera els assets
+estàtics i `backend` els serveix juntament amb Socket.IO i les credencials TURN.
+Coturn proporciona STUN/TURN quan una xarxa impedeix una connexió P2P directa.
+
+## Integració Vue i Phaser
+
+L'aplicació separa la interfície Reactiva i el motor de joc:
+
+```mermaid
+flowchart LR
+    Vue[Vistes i components Vue]
+    Pinia[Stores Pinia]
+    Realtime[useRealtime]
+    Socket[Client Socket.IO]
+    PhaserCanvas[Adaptador PhaserCanvas]
+    GameEvents[Bus game.events]
+    Scene[PuebloScene]
+
+    Vue --> Pinia
+    Vue --> Realtime
+    Realtime --> Socket
+    Vue --> PhaserCanvas
+    PhaserCanvas --> GameEvents
+    GameEvents --> Scene
+    Scene --> GameEvents
+    GameEvents --> PhaserCanvas
+    PhaserCanvas --> Vue
+```
+
+- `useRealtime` gestiona els esdeveniments Socket.IO i exposa refs a Vue.
+- Pinia gestiona el nom, la sala, el chat i les preferències de medis.
+- `PhaserCanvas` crea i destrueix el motor i actua com a adaptador.
+- `PuebloScene` genera i gestiona el món, però no obre el socket directament.
+- `game.events` i `src/game/eventos.js` centralitzen els events entre Vue i
+  Phaser: entrada al mapa, rol, moment dia/nit, mort, votació i zona.
+
 ## Convencions
 
 - `client -> servidor`: el navegador envia una dada o acció.
 - `servidor -> client`: un socket o una sala rep una actualització.
 - Els callbacks de Socket.IO són respostes immediates i no substitueixen l'event
   de sala publicat després.
+- Les operacions amb callback retornen els errors amb `{ error: "Missatge en català" }`.
+- Els missatges d'error són per mostrar a l'usuari; no s'han d'utilitzar per
+  decidir lògica ni per comparar cadenes al client.
+- Els errors tècnics es registren al servidor, però no s'envien al navegador.
+- Els esdeveniments d'error existents, com `entradaRechazada` i `voice:error`,
+  mantenen el seu payload actual per compatibilitat.
 - Les dades anteriors als noms poden conservar `nom` en català/espanyol segons
   l'històric del projecte. Es considera el nom del jugador.
 
@@ -156,7 +223,7 @@ arriben a tota la partida.
 
 | Esdeveniment | Direcció | Payload | Descripció |
 |---|---|---|---|
-| `voice:ice-servers` | C → S + callback | — | Configuració ICE amb credencials TURN temporals |
+| `voice:ice-servers` | C → S + callback | — | Retorna `{ iceServers }` o `{ error }` amb un missatge segur en català |
 | `voice:offer` | C → S → destinatari | `{ to, description }` | Oferta SDP |
 | `voice:answer` | C → S → destinatari | `{ to, description }` | Resposta SDP |
 | `voice:ice-candidate` | C → S → destinatari | `{ to, candidate }` | Candidat ICE |
