@@ -14,7 +14,7 @@ const { eventHandlers, socketMock } = vi.hoisted(() => {
 
 vi.mock('@/socket', () => ({ socket: socketMock }))
 
-import { usePartidasStore } from './partidas'
+import { usePartidasStore } from '@/stores/partidas'
 
 describe('usePartidasStore', () => {
   beforeEach(() => {

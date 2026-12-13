@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { usePartidasStore } from '@/stores/partidas'
 import { useUserStore } from '@/stores/user'
-import { validarAcceso } from './guards'
+import { validarAcceso } from '@/router/guards'
 
 vi.mock('@/socket', () => ({
   socket: {
