@@ -1,92 +1,167 @@
-# Backend
+# Backend de Pixel Plaza
 
-Servidor amb Node.js i Socket.IO.
+## Resum
 
-## Execució
+El backend és un servidor Node.js sense base de dades. Utilitza Express 5 per
+al servidor HTTP i Socket.IO 4.8 per al lobby, el mapa, la votació i la
+senyalització WebRTC.
+
+## Arrencada
 
 ```bash
+cd backend
 npm install
-npm start
+npm run dev
 ```
 
-En desenvolupament, executa `npm run dev`. El servidor escolta al port `3000` per defecte; es pot canviar amb la variable d'entorn `PORT`.
+El port per defecte és `3000`. Amb Docker arrel:
 
-En producció, defineix `CORS_ORIGIN` al `.env` amb els orígens del frontend
-separats per comes (per exemple, `https://thevillage.daw.inspedralbes.cat`).
-En desenvolupament amb Docker, configura `DEV_CORS_ORIGIN` al `.env`; el servidor
-accepta qualsevol origen només quan s'executa en mode de desenvolupament sense
-`CORS_ORIGIN`.
+```bash
+docker compose -f compose.dev.yaml up --build backend
+```
 
-## Proves
+## Entrades i sortides
 
-Executa `npm test` des de `backend/` per provar els esdeveniments de les partides
-i l'estat dels jugadors i de la nit.
+El servidor crea un socket per navegador i valida el mode en el handshake.
+Un token `auth.token` vàlid el converteix en tester; sense token vàlid és normal.
 
-## Selecció de skins al lobby
-
-Cada sala publica `skinsDisponibles` amb les skins `personaje1`, `personaje2`,
-`personaje3`, `personaje4`, `personaje5`, `personaje6`, `personaje7` i
-`personaje8`. Cada jugador té un camp `skin`, que comença amb
-`null`. El client pot comparar els camps `skin` dels jugadors per
-mostrar quines estan ocupades.
-
-- El client selecciona una skin amb `partidas:elegirSkin`, enviant el nom
-  de la skin i una funció de retorn. La resposta conté `{ sala }` si s'accepta o
-  `{ error }` si ja està ocupada, no és vàlida o la partida ja ha començat.
-- En acceptar una selecció, el servidor emet `sala:actualizada` a tots els
-  integrants de la sala.
-- En abandonar o desconnectar-se un jugador, se'l elimina de la sala i la seva
-  skin queda lliure a l'actualització següent.
-
-## Noms de jugador
-
-El servidor accepta noms d'entre 2 i 15 caràcters i els retalla abans de
-guardar-los. Quan un jugador s'hi uneix, compara els noms sense distingir majúscules
-i minúscules i tractant diversos espais consecutius com si fossin un de sol. La
-unicitat és per sala; el mateix nom es pot fer servir en partides diferents.
-
-`partidas:crear` i `partidas:unirse` responen amb `{ error }` si el nom no
-és vàlid (`El nombre debe tener entre 2 y 15 caracteres`) o ja està ocupat
-en aquesta partida (`Ese nombre ya está en uso en esta partida. Elige otro.`).
-
-## Rols de la partida
-
-Quan comença una partida, el servidor assigna els rols de manera aleatòria: les
-partides completes de 6 jugadors reben 1 llop i les de 8 en reben 2. A les sales
-incompletes s'assigna almenys un llop i el nombre escala segons la mida de la
-sala. Cada jugador rep en privat `partida:rolAsignado` amb `{ partidaId,
-rol }` (`persona` o `lobo`); el rol no es publica a les dades compartides de la
-sala.
-
-En entrar al mapa, el servidor torna a comunicar el rol privat mitjançant
-`tuRol` (`aldeano` o `lobo`, juntament amb `numeroDeLobo`) perquè el client pugui
-mostrar la targeta inicial i situar els llops als seus punts d'aparició nocturns.
-El canvi de dia i nit utilitza l'assignació de l'inici i no torna a sortejar els
-rols. A més, cada llop rep en privat `companerosLobo` amb `{ ids }`, que
-conté els identificadors dels altres llops connectats a aquesta partida. La llista
-s'actualitza quan un jugador entra o surt; els esdeveniments públics de jugadors
-no inclouen els rols.
-
-## Personatge durant la partida
-
-Quan comença una partida, el client utilitza la mateixa connexió Socket.IO de la
-sala i envia `player:join`. El servidor valida la skin escollida al lobby i
-assigna una casa lliure per a la posició d'aparició. El personatge queda inclòs
-a `bienvenida`, `jugadorNuevo` i `jugadorMovido`; `casa` continua indicant on
-apareix el jugador i `forma` si es veu com a aldeà o llop. Les cases, els jugadors
-i els rols es mantenen separats per partida.
-
-## Recuperació de la connexió
-
-Socket.IO conserva la sessió durant un màxim de dos minuts després d'una
-desconnexió temporal. Durant aquesta finestra, el servidor ajorna l'eliminació del
-jugador; si la connexió es recupera, `player:join` reutilitza el seu estat existent,
-incloses la casa i la posició. Una sortida explícita l'elimina immediatament.
-La recuperació depèn de l'estat en memòria del mateix procés i no cobreix
-reinicis del servidor ni desconnexions superiors a dos minuts.
+No hi ha REST útil per al joc: gairebé tota la comunicació usa esdeveniments
+Socket.IO. Hi ha senyalització HTTP implícita via Express per als processos i CORS.
 
 ## Estructura
 
-- `src/server.js`: crea el servidor i registra els mòduls de Socket.IO.
-- `src/sockets/`: gestiona els esdeveniments de les partides i del poble.
-- `src/state/`: manté en memòria l'estat dels jugadors connectats.
+```text
+src/server.js             Creació HTTP/Socket.IO i registre de mòduls
+src/auth.js               Credencials i tokens HMAC dels testers
+src/turnCredentials.js    Generació temporal de credencials TURN
+src/sockets/partidas.js   Lobby, sales, skins i rols
+src/sockets/pueblo.js     Poble, moviments, nit, pozo i WebRTC
+src/sockets/votacion.js   Fases i recompte de votacions diürnes
+src/state/jugadores.js    Jugadors, cases i posicions
+src/state/noche.js        Dia/nit, rols i votacions dels llops
+src/state/pistas.js       Generació de pistes del pozo
+src/state/skins.js        Llista de personatges
+src/tests/               Proves Node
+```
+
+## Estat en memòria
+
+### Lobby
+
+`partidas` és un array global del mòdul `partidas.js`. Cada partida conté:
+
+- `id`, `titulo`, `tipo`, `codigo`, `modo`
+- `max`, `admin`, `empezada`, `terminada`
+- `jugadores`: id de socket, nom, skin i estat llest
+- `skinsDisponibles`
+
+### Poble
+
+`estado.jugadores` utilitza `Map` per partida. Cada jugador té id, nom, casa,
+personatge, posició, direcció, estat andant/dormint i estat mort.
+
+Les cases disponibles i ocupades es conserven per partida. La casa és aleatòria
+entre les que queden lliures i dins del màxim de la sala.
+
+### Temps i rols
+
+Cada partida té un `crearEstadoNoche` amb:
+
+- primer dia: 120 segons
+- altres dies: 180 segons
+- nit: 30 segons
+- mapa de rols per socket
+- votacions de cada llop
+
+Hi ha un `setInterval` per partida i es para quan acaba o buida.
+
+## Regles del lobby
+
+- El nom té entre 2 i 15 caràcters i es normalitza.
+- Els noms es comparen per sala ignorant majúscules i espais múltiples.
+- Només hi ha partides de 6 o 8 jugadors.
+- Una partida privada requereix el codi exacte.
+- Les partides normals i tester no es barregen ni apareixen a l'altre lobby.
+- Les skins han de pertànyer a `skins.js` i no es poden repetir.
+- Canviar de skin treu l'estat llest.
+- L'amfitrió és l'únic que pot començar i tots han de tenir skin i estar llestos.
+- Les partides completes de 6 tenen 1 llop i les de 8 tenen 2. Les sales
+  incompletes tenen almenys 1 llop i una proporció arrodonida segons la mida.
+
+## Cicle d'una partida
+
+1. `partidas:comenzar` reparteix rols i marca la partida com a iniciada.
+2. Cada navegador emet `player:join` per entrar al mapa.
+3. El backend valida socket, rol i skin i assigna jugador/casa.
+4. Comença el rellotge després del primer jugador.
+5. `votacion.js` deriva les fases diürnes del rellotge central.
+6. Les decisions dels llops es validen i es resolen al canvi a dia.
+7. La victòria para el rellotge i marca la partida com acabada.
+
+## Proves i victòria
+
+- No queden llops vius: guanyen els vilatans.
+- Els llops vius igualen o superen els vilatans vius: guanyen els llops.
+- Quan guanya un bàndol, s'emet `finDePartida`, el rellotge s'atura i la sala
+  queda marcada com acabada.
+
+## Autenticació de testers
+
+`TESTERS` conté `usuari:contrasenya,usuari2:contrasenya2`.
+`TESTER_SECRET` firma un token HMAC amb validesa de 24 hores.
+
+El token conté usuari codificat, caducitat i firma. Qualsevol usuari eliminat
+dels tests fa que els tokens anteriors deixin de ser vàlids.
+
+Els testers poden accedir a:
+
+- lobby i partides separats
+- tecla N per avançar fase
+- tecla M per marcar-se mort
+- tecla V per portar el dia a la fase de votació
+
+Els noms i dades reals no s'han de gravar al codi ni al repositori.
+
+## WebRTC i TURN
+
+El backend no reenvia els medis; només valida i reenvia:
+
+- `voice:offer`
+- `voice:answer`
+- `voice:ice-candidate`
+
+Només es permet la senyalització entre sockets actius de la mateixa partida
+iniciada. `voice:ice-servers` genera una configuració temporal d'ICE amb
+`TURN_SHARED_SECRET`; els usuaris no reben el secret.
+
+## Persistència i escalat
+
+L'estat és volàtil i local al procés. Aquests casos eliminen o trenquen la partida:
+
+- reiniciar el backend
+- executar múltiples processos sense un adaptador compartit
+- passar el WebSocket a un procés diferent sense sticky sessions
+
+Una implementació persistent necessitaria Redis o una base de dades i sincronitzar
+els rellotges i els sockets entre nodes.
+
+## Variables d'entorn
+
+| Variable | Descripció |
+|---|---|
+| `PORT` | Port del servidor |
+| `NODE_ENV` | `development` o `production` |
+| `CORS_ORIGIN` | Orígens separats per comes; obligatori en producció |
+| `TESTERS` | Llista de credencials de tester |
+| `TESTER_SECRET` | Secret dels tokens |
+| `TURN_SHARED_SECRET` | Secret compartit Coturn |
+| `TURN_ICE_SERVERS` | JSON amb servidors ICE |
+
+## Proves
+
+```bash
+npm test
+```
+
+Les proves estan a `src/tests/*.test.js` i cobriren autenticació, timers/nit,
+llistes i relació de rols, jugadors i votacions.
