@@ -401,6 +401,7 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 
 .player-card {
   display: flex;
+  flex-wrap: wrap;
   min-width: 0;
   align-items: center;
   gap: 7px;
@@ -413,7 +414,7 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 
 .player-name {
   overflow: hidden;
-  flex: 1;
+  flex: 1 1 100%;
   color: var(--ink);
   font-weight: 600;
   text-overflow: ellipsis;
@@ -428,6 +429,10 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
   border: 1px solid var(--wood);
   background: var(--cream);
   font-size: 12px;
+}
+
+.player-skin {
+  color: var(--ink);
 }
 
 .host-tag {
