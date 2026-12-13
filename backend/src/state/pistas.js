@@ -82,7 +82,7 @@ function pistaDeBandos(lobos, inocentes) {
 }
 
 function pistaDeInocente(inocentes) {
-  return alAzar(inocentes).nom + ' no es un lobo.';
+  return alAzar(inocentes).nom + ' no és un llop.';
 }
 
 // Crea la pista de una noche.

@@ -392,6 +392,7 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 
 .player-card {
   display: flex;
+  flex-wrap: wrap;
   min-width: 0;
   align-items: center;
   gap: 7px;
