@@ -16,18 +16,18 @@ const emit = defineEmits(['abstenerse']);
 // Texto de lo que ha decidido un lobo
 function textoDeLaDecision(voto) {
     if (voto.decision === 'pensando') {
-        return 'pensando...';
+        return 'pensant...'
     }
     if (voto.decision == 'abstenerse') { 
-        return 'se abstiene';
+        return "s'absté"
     }
-    return 'ataca a ' + voto.victima;
+    return 'ataca ' + voto.victima
 }
 
 // Nombre que se enseña: "Tú" para mí y el nombre para los demás
 function nombreDelLobo(voto) {
   if (voto.id === props.miId) {
-    return 'Tú';
+    return 'Tu';
   }
   return voto.nom;
 }
@@ -65,10 +65,10 @@ function abstenerme(evento) {
       </li>
     </ul>
 
-    <p v-if="victimaAcordada" class="acuerdo">{{ victimaAcordada }} morirá al amanecer</p>
-    <p v-else class="ayuda">Ve a la casa de un aldeano y pulsa E encima de el. Si no elegís todos al mismo, no muere nadie.</p>
+    <p v-if="victimaAcordada" class="acuerdo">{{ victimaAcordada }} morirà a trenc d’alba</p>
+    <p v-else class="ayuda">Ves a casa d’un vilatà i prem E al seu costat. Si no trieu tots el mateix, no morirà ningú.</p>
 
-    <button type="button" @click="abstenerme">Abstenerse</button>
+    <button type="button" @click="abstenerme">Abstenir-me</button>
   </aside>
 </template>
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="70" height="48" tilewidth="16" tileheight="16" infinite="0" nextlayerid="10" nextobjectid="643">
  <properties>
-  <property name="nombre" value="El Pueblo Duerme"/>
+  <property name="nombre" value="El poble dorm"/>
  </properties>
  <tileset firstgid="1" name="suelo_base" tilewidth="16" tileheight="16" tilecount="3360" columns="70">
   <image source="tilesets/suelo_base.png" width="1120" height="768"/>
@@ -2717,7 +2717,7 @@
     <property name="icono" value="icono_tablon"/>
     <property name="objeto" value="tablon_informacion"/>
     <property name="radio" type="int" value="44"/>
-    <property name="texto_boton" value="Leer el tablón"/>
+    <property name="texto_boton" value="Llegeix el tauler"/>
     <property name="tipo" value="como_jugar"/>
    </properties>
    <point/>
@@ -2727,7 +2727,7 @@
     <property name="icono" value="icono_pozo"/>
     <property name="objeto" value="pozo"/>
     <property name="radio" type="int" value="46"/>
-    <property name="texto_boton" value="Asomarse al pozo"/>
+    <property name="texto_boton" value="Aboca't al pou"/>
     <property name="tipo" value="pistas"/>
    </properties>
    <point/>
