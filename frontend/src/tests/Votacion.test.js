@@ -12,12 +12,12 @@ const { eventHandlers, socketMock } = vi.hoisted(() => {
   }
 })
 
-vi.mock('../socket.js', () => ({ socket: socketMock }))
-vi.mock('./Personajes.js', () => ({ ponerAspecto: vi.fn() }))
+vi.mock('@/socket', () => ({ socket: socketMock }))
+vi.mock('@/game/Personajes.js', () => ({ ponerAspecto: vi.fn() }))
 
-import { Votacion } from './Votacion.js'
-import { ponerAspecto } from './Personajes.js'
-import { EVENTOS } from './eventos.js'
+import { Votacion } from '@/game/Votacion.js'
+import { ponerAspecto } from '@/game/Personajes.js'
+import { EVENTOS } from '@/game/eventos.js'
 
 function crearEscena() {
   return {

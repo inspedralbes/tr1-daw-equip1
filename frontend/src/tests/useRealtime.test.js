@@ -16,7 +16,7 @@ const { eventHandlers, socketMock } = vi.hoisted(() => {
 
 vi.mock('@/socket', () => ({ socket: socketMock }))
 
-import { useRealtime } from './useRealtime.js'
+import { useRealtime } from '@/composables/useRealtime.js'
 
 describe('useRealtime', () => {
   beforeEach(() => {
