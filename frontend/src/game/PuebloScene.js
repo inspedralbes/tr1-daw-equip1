@@ -397,7 +397,7 @@ export class PuebloScene extends Phaser.Scene {
             // El lobo no usa el tablón ni el pozo: ataca casas
             const victima = this.victimaCercana();
             if (victima !== null) {
-                aviso = "Atacar a " + victima.nom;
+                aviso = "Ataca " + victima.nom;
             }
         } else {
             const puedoUsarlo =
