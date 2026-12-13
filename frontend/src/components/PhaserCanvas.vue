@@ -130,6 +130,11 @@ function enviarCompanerosLobo(ids) {
     game.events.emit(EVENTOS.COMPANEROS_LOBO, ids);
 }
 
+// IDs de los jugadores que están hablando: se les anima el altavoz
+function enviarHablando(ids) {
+    game.events.emit(EVENTOS.HABLANDO, ids);
+}
+
 function ponerMiRol(datos) {
     game.events.emit(EVENTOS.MI_ROL, datos);
 }
@@ -166,6 +171,7 @@ defineExpose({
     ponerMiCasa,
     enviarJugadores,
     enviarCompanerosLobo,
+    enviarHablando,
     ponerMiRol,
     ponerMomento,
     avisarDialogoCerrado,
