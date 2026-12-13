@@ -7,6 +7,11 @@ const MSG_AUTOPLAY_BLOQUEADO = "El navegador ha blocat la reproducció d'àudio.
 const INTERVALO_GANANCIAS_MS = 150;
 const REINTENTO_OFERTA_MS = 4000;
 const MAX_REINTENTOS_OFERTA = 3;
+const RESTRICCIONES_VIDEO = {
+    width: { ideal: 640, max: 640 },
+    height: { ideal: 360, max: 360 },
+    frameRate: { ideal: 15, max: 15 },
+};
 
 function describirError(error) {
     if (error?.name === 'NotAllowedError' || error?.name === 'SecurityError') {
@@ -502,7 +507,7 @@ export function useVoice(
         if (streamVideo || estoyMuerto.value) return;
         try {
             const stream = await navigator.mediaDevices.getUserMedia({
-                video: restriccionDispositivo(media.camara),
+                video: restriccionDispositivo(media.camara, RESTRICCIONES_VIDEO),
             });
             if (terminado || !videoVisible.value || estoyMuerto.value) {
                 stream.getTracks().forEach((pista) => pista.stop());
