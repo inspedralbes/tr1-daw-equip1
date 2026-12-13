@@ -65,7 +65,7 @@ function entrarTester() {
         return
       }
       if (!res?.token) {
-        error.value = res?.error || 'Usuari o contrasenya incorrectes'
+        error.value = res?.error || "L'usuari o la contrasenya són incorrectes"
         return
       }
 
@@ -83,10 +83,10 @@ function entrarTester() {
     <FondoPueblo />
     <section class="login-panel" aria-labelledby="login-title">
       <header class="login-heading">
-        <p class="login-eyebrow">PLAZA CENTRAL</p>
+        <p class="login-eyebrow">PLAÇA CENTRAL</p>
         <h1 id="login-title">Benvingut al poble</h1>
         <p class="login-intro">
-          {{ modoTester ? 'Entra amb el teu compte de tester' : 'Tria un nom i entra a la partida' }}
+          {{ modoTester ? 'Entra amb el teu compte de proves' : 'Tria un nom i entra a la partida' }}
         </p>
       </header>
 
@@ -99,8 +99,8 @@ function entrarTester() {
         </template>
 
         <template v-else>
-          <label class="visually-hidden" for="tester-user">Usuari tester</label>
-          <input id="tester-user" v-model="usuario" type="text" name="username" placeholder="Usuari tester"
+          <label class="visually-hidden" for="tester-user">Usuari de proves</label>
+          <input id="tester-user" v-model="usuario" type="text" name="username" placeholder="Usuari de proves"
             autocomplete="username" maxlength="15" :aria-invalid="Boolean(error)"
             :aria-describedby="error ? 'login-error' : undefined" />
 
@@ -119,7 +119,7 @@ function entrarTester() {
         </button>
 
         <button class="login-tester" type="button" @click="canviarMode">
-          {{ modoTester ? 'Tornar a jugador normal' : 'Entrar com a tester' }}
+          {{ modoTester ? 'Torna al mode normal' : 'Entra al mode de proves' }}
         </button>
       </form>
     </section>

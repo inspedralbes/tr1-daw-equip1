@@ -24,66 +24,66 @@ i l'estat dels jugadors i de la nit.
 
 ## Selecció de skins al lobby
 
-Cada sala publica `skinsDisponibles` con las skins `personaje1`, `personaje2`,
-`personaje3`, `personaje4`, `personaje5`, `personaje6`, `personaje7` y
-`personaje8`. Cada jugador tiene un campo `skin`, que empieza
-en `null`. El cliente puede comparar los campos `skin` de los jugadores para
-mostrar cuáles están ocupadas.
+Cada sala publica `skinsDisponibles` amb les skins `personaje1`, `personaje2`,
+`personaje3`, `personaje4`, `personaje5`, `personaje6`, `personaje7` i
+`personaje8`. Cada jugador té un camp `skin`, que comença amb
+`null`. El client pot comparar els camps `skin` dels jugadors per
+mostrar quines estan ocupades.
 
-- El cliente selecciona una skin con `partidas:elegirSkin`, enviando el nombre
-  de la skin y un callback. La respuesta contiene `{ sala }` si se acepta o
-  `{ error }` si ya está ocupada, no es válida o la partida ya comenzó.
-- Al aceptar una selección, el servidor emite `sala:actualizada` a todos los
-  integrantes de la sala.
-- Al abandonar o desconectarse un jugador, se elimina de la sala y su skin queda
-  libre en la actualización siguiente.
+- El client selecciona una skin amb `partidas:elegirSkin`, enviant el nom
+  de la skin i una funció de retorn. La resposta conté `{ sala }` si s'accepta o
+  `{ error }` si ja està ocupada, no és vàlida o la partida ja ha començat.
+- En acceptar una selecció, el servidor emet `sala:actualizada` a tots els
+  integrants de la sala.
+- En abandonar o desconnectar-se un jugador, se'l elimina de la sala i la seva
+  skin queda lliure a l'actualització següent.
 
-## Nombres de jugador
+## Noms de jugador
 
-El servidor acepta nombres de entre 2 y 15 caracteres y los recorta antes de
-guardarlos. Al unirse, compara los nombres sin distinguir mayúsculas/minúsculas
-y tratando varios espacios consecutivos como uno. La unicidad es por sala; el
-mismo nombre se puede usar en partidas distintas.
+El servidor accepta noms d'entre 2 i 15 caràcters i els retalla abans de
+guardar-los. Quan un jugador s'hi uneix, compara els noms sense distingir majúscules
+i minúscules i tractant diversos espais consecutius com si fossin un de sol. La
+unicitat és per sala; el mateix nom es pot fer servir en partides diferents.
 
-`partidas:crear` y `partidas:unirse` responden con `{ error }` si el nombre no
-es válido (`El nombre debe tener entre 2 y 15 caracteres`) o ya está ocupado
-en esa partida (`Ese nombre ya está en uso en esta partida. Elige otro.`).
+`partidas:crear` i `partidas:unirse` responen amb `{ error }` si el nom no
+és vàlid (`El nombre debe tener entre 2 y 15 caracteres`) o ja està ocupat
+en aquesta partida (`Ese nombre ya está en uso en esta partida. Elige otro.`).
 
-## Roles de la partida
+## Rols de la partida
 
-Al comenzar una partida, el servidor asigna los roles de forma aleatoria: las
-partidas completas de 6 jugadores reciben 1 lobo y las de 8 reciben 2. En las
-salas incompletas se asigna al menos un lobo, escalando según el tamaño de la
-sala. Cada jugador recibe en privado `partida:rolAsignado` con `{ partidaId,
-rol }` (`persona` o `lobo`); el rol no se publica en los datos compartidos de la
+Quan comença una partida, el servidor assigna els rols de manera aleatòria: les
+partides completes de 6 jugadors reben 1 llop i les de 8 en reben 2. A les sales
+incompletes s'assigna almenys un llop i el nombre escala segons la mida de la
+sala. Cada jugador rep en privat `partida:rolAsignado` amb `{ partidaId,
+rol }` (`persona` o `lobo`); el rol no es publica a les dades compartides de la
 sala.
 
-Al entrar en el mapa, el servidor vuelve a comunicar el rol privado mediante
-`tuRol` (`aldeano` o `lobo`, junto con `numeroDeLobo`) para que el cliente pueda
-mostrar la tarjeta inicial y ubicar a los lobos en sus spawns nocturnos. El
-cambio de día/noche usa la asignación del inicio y no vuelve a sortear roles.
-Además, cada licántropo recibe en privado `companerosLobo` con `{ ids }`, que
-contiene los IDs de los demás licántropos conectados a esa partida. La lista se
-actualiza cuando un jugador entra o sale; no se incluyen roles en los eventos
-públicos de jugadores.
+En entrar al mapa, el servidor torna a comunicar el rol privat mitjançant
+`tuRol` (`aldeano` o `lobo`, juntament amb `numeroDeLobo`) perquè el client pugui
+mostrar la targeta inicial i situar els llops als seus punts d'aparició nocturns.
+El canvi de dia i nit utilitza l'assignació de l'inici i no torna a sortejar els
+rols. A més, cada llop rep en privat `companerosLobo` amb `{ ids }`, que
+conté els identificadors dels altres llops connectats a aquesta partida. La llista
+s'actualitza quan un jugador entra o surt; els esdeveniments públics de jugadors
+no inclouen els rols.
 
-## Personaje en el juego
+## Personatge durant la partida
 
-Al empezar una partida, el cliente usa la misma conexión Socket.IO de la sala y
-envía `player:join`. El servidor valida la skin elegida en el lobby y asigna una
-casa libre para la posición de aparición. El personaje queda incluido en
-`bienvenida`, `jugadorNuevo` y `jugadorMovido`; `casa` sigue indicando dónde
-aparece el jugador y `forma` si se ve como aldeano o lobo. Las casas, jugadores
-y roles se mantienen separados por partida.
+Quan comença una partida, el client utilitza la mateixa connexió Socket.IO de la
+sala i envia `player:join`. El servidor valida la skin escollida al lobby i
+assigna una casa lliure per a la posició d'aparició. El personatge queda inclòs
+a `bienvenida`, `jugadorNuevo` i `jugadorMovido`; `casa` continua indicant on
+apareix el jugador i `forma` si es veu com a aldeà o llop. Les cases, els jugadors
+i els rols es mantenen separats per partida.
 
-## Recuperación de conexión
+## Recuperació de la connexió
 
-Socket.IO conserva la sesión durante un máximo de dos minutos tras una
-desconexión temporal. Durante esa ventana, el servidor aplaza la eliminación del
-jugador; si la conexión se recupera, `player:join` reutiliza su estado existente,
-incluidas su casa y posición. Una salida explícita sigue eliminándolo de
-inmediato. La recuperación depende del estado en memoria del mismo proceso y no
-cubre reinicios del servidor ni desconexiones superiores a dos minutos.
+Socket.IO conserva la sessió durant un màxim de dos minuts després d'una
+desconnexió temporal. Durant aquesta finestra, el servidor ajorna l'eliminació del
+jugador; si la connexió es recupera, `player:join` reutilitza el seu estat existent,
+incloses la casa i la posició. Una sortida explícita l'elimina immediatament.
+La recuperació depèn de l'estat en memòria del mateix procés i no cobreix
+reinicis del servidor ni desconnexions superiors a dos minuts.
 
 ## Estructura
 

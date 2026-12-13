@@ -30,7 +30,7 @@ function jugadorConSkin(skin) {
 }
 
 function nombrePersonaje(skin) {
-  return skin.replace('personaje', 'Personaje ')
+  return skin.replace('personaje', 'Personatge ')
 }
 
 async function elegirSkin(skin) {
@@ -79,20 +79,20 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
     <FondoPueblo />
     <section class="lobby-content">
       <header class="lobby-heading">
-        <p class="lobby-eyebrow">PLAZA CENTRAL · SALA DE ESPERA</p>
+        <p class="lobby-eyebrow">PLAÇA CENTRAL · SALA D'ESPERA</p>
         <h1>{{ store.salaActual.titulo }}</h1>
         <p class="lobby-code">
-          Código de la partida
+          Codi de la partida
           <strong>{{ store.salaActual.codigo }}</strong>
         </p>
       </header>
       <p v-if="media.estat === 'denegat'" class="lobby-alert" role="alert">
-        No se ha podido acceder a la cámara ni al micrófono. Podrás seguir en la sala, pero no podrás usar esos
-        dispositivos.
+        No s'ha pogut accedir a la càmera ni al micròfon. Podràs continuar a la sala, però no podràs fer servir
+        aquests dispositius.
       </p>
 
-      <h2 class="skin-heading">Elige tu personaje</h2>
-      <p class="skin-description">Los personajes elegidos por otros jugadores no están disponibles.</p>
+      <h2 class="skin-heading">Tria el teu personatge</h2>
+      <p class="skin-description">Els personatges triats pels altres jugadors no estan disponibles.</p>
       <p v-if="errorSkin" class="lobby-alert" role="alert">{{ errorSkin }}</p>
       <div class="skins">
         <button v-for="skin in store.salaActual.skinsDisponibles" :key="skin" class="skin"
@@ -102,9 +102,9 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
             <img :src="`/assets/pueblo/personajes/${skin}/D_Idle.png`" :alt="nombrePersonaje(skin)" />
           </span>
           <span class="skin-name">{{ nombrePersonaje(skin) }}</span>
-          <small v-if="miJugador?.skin === skin" class="skin-state">Tu personaje</small>
+          <small v-if="miJugador?.skin === skin" class="skin-state">El teu personatge</small>
           <small v-else-if="jugadorConSkin(skin)" class="skin-state">
-            Elegido por {{ jugadorConSkin(skin).nom }}
+            Triat per {{ jugadorConSkin(skin).nom }}
           </small>
           <small v-else class="skin-state">Disponible</small>
         </button>
@@ -112,7 +112,7 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 
       <section class="players-section" aria-labelledby="players-title">
         <h2 id="players-title" class="players-heading">
-          Jugadores
+          Jugadors
           <span class="player-count">
             {{ store.salaActual.jugadores.length }} / {{ store.salaActual.max }}
           </span>
@@ -121,9 +121,9 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
           <li v-for="j in store.salaActual.jugadores" :key="j.id" class="player-card">
             <span class="player-name">{{ j.nom }}</span>
             <span v-if="j.skin" class="player-skin">{{ nombrePersonaje(j.skin) }}</span>
-            <span v-if="j.id === store.salaActual.admin" class="host-tag">Anfitrión</span>
+            <span v-if="j.id === store.salaActual.admin" class="host-tag">Amfitrió</span>
             <span class="ready-tag" :class="{ 'is-ready': j.listo }">
-              {{ j.listo ? 'Listo' : 'No listo' }}
+              {{ j.listo ? 'Llest' : 'No llest' }}
             </span>
           </li>
         </ul>
@@ -132,19 +132,19 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
       <ConfigDispositivos v-if="media.estat !== 'denegat'" />
 
       <p v-if="!miJugador?.skin" class="lobby-hint">
-        Elige un personaje antes de marcarte como listo.
+        Tria un personatge abans de marcar-te com a llest.
       </p>
 
       <p v-if="errorPartida" class="lobby-alert" role="alert">{{ errorPartida }}</p>
       <footer class="lobby-actions">
         <button class="lobby-button button-ready" :disabled="!miJugador?.skin"
           @click="store.cambiarEstadoListo(!miJugador.listo)">
-          {{ miJugador?.listo ? 'Marcar como no listo' : 'Marcar como listo' }}
+          {{ miJugador?.listo ? 'Marca\'m com a no llest' : 'Marca\'m com a llest' }}
         </button>
         <button v-if="esAdmin" class="lobby-button button-start" :disabled="iniciando || !totsListos" @click="comenzar">
-          {{ iniciando ? 'Comenzando…' : 'Comenzar partida' }}
+          {{ iniciando ? 'Començant…' : 'Comença la partida' }}
         </button>
-        <button class="lobby-button button-leave" @click="abandonar">Abandonar</button>
+        <button class="lobby-button button-leave" @click="abandonar">Abandona</button>
       </footer>
     </section>
   </main>

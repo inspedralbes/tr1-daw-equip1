@@ -23,14 +23,14 @@ const angulo = computed(() => {
     return grados;
 });
 
-// Texto debajo de la esfera, por ejemplo "Día 2 · 1:05"
+// Text sota l'esfera, per exemple «Dia 2 · 1:05»
 const texto = computed(() => {
     const minutos = Math.floor(props.tiempo.segundos / 60);
     let segundos = String(props.tiempo.segundos % 60);
     if (segundos.length === 1) {
         segundos = '0' + segundos;
     }
-    return 'Día ' + props.tiempo.dia + ' · ' + minutos + ':' + segundos;
+    return 'Dia ' + props.tiempo.dia + ' · ' + minutos + ':' + segundos;
 });
 </script>
 

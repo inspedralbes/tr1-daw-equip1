@@ -10836,7 +10836,7 @@
                         {
                          "name":"texto_boton",
                          "type":"string",
-                         "value":"Leer el tabl\u00f3n"
+                         "value":"Llegeix el tauler"
                         }, 
                         {
                          "name":"tipo",
@@ -10875,7 +10875,7 @@
                         {
                          "name":"texto_boton",
                          "type":"string",
-                         "value":"Asomarse al pozo"
+                         "value":"Aboca't al pou"
                         }, 
                         {
                          "name":"tipo",
@@ -11034,7 +11034,7 @@
         {
          "name":"nombre",
          "type":"string",
-         "value":"El Pueblo Duerme"
+         "value":"El poble dorm"
         }],
  "renderorder":"right-down",
  "tiledversion":"1.12.2",

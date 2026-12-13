@@ -14,7 +14,7 @@ const { eventHandlers, socketMock } = vi.hoisted(() => {
 
 vi.mock('@/socket', () => ({ socket: socketMock }))
 
-import { usePartidasStore } from './partidas'
+import { usePartidasStore } from '@/stores/partidas'
 
 describe('usePartidasStore', () => {
   beforeEach(() => {
@@ -54,7 +54,7 @@ describe('usePartidasStore', () => {
   it('no reemplaza la sala actual cuando el servidor rechaza unirse', async () => {
     const store = usePartidasStore()
     const salaActual = { id: 3, titulo: 'Sala actual' }
-    const error = { error: 'La partida no existe' }
+    const error = { error: 'La partida no existeix' }
     store.salaActual = salaActual
     socketMock.emit.mockImplementation((evento, datos, nom, callback) => {
       callback(error)
