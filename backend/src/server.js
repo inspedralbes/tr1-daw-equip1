@@ -47,7 +47,7 @@ io.on("connection", (socket) => {
     socket.on("auth:tester", (datos, cb) => {
         if (typeof cb !== "function") return
         const token = loginTester(datos?.usuario, datos?.contrasena)
-        cb(token ? { token } : { error: "L'usuari o la contrasenya són incorrectes" })
+        cb(token ? { token } : { error: "L'usuari o la contrasenya no són correctes" })
     })
 
     registrarPartidas(socket, io)

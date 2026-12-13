@@ -65,7 +65,7 @@ function entrarTester() {
         return
       }
       if (!res?.token) {
-        error.value = res?.error || "L'usuari o la contrasenya són incorrectes"
+        error.value = res?.error || "L'usuari o la contrasenya no són correctes"
         return
       }
 
