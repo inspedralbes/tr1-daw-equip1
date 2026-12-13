@@ -15,7 +15,7 @@ const nombreAlternativo = ref(user.nom)
 const mostrarCambioNombre = ref(false)
 const uniendo = ref(false)
 
-const ERROR_NOMBRE_REPETIDO = 'Aquest nom ja està en ús en aquesta partida. Tria’n un altre.'
+const ERROR_NOMBRE_REPETIDO = "Aquest nom ja s'utilitza en aquesta partida. Tria'n un altre."
 
 onMounted(() => store.cargarLista())
 
@@ -75,7 +75,7 @@ function guardarNombreAlternativo() {
 
   user.guardarUsuari(nombre)
   errorNombre.value = ''
-  errorPartida.value = 'Nom actualitzat. Torna a intentar unir-te a la partida.'
+  errorPartida.value = "Nom actualitzat. Torna a provar d'unir-te a la partida."
   mostrarCambioNombre.value = false
 }
 
@@ -83,7 +83,7 @@ const crear = () => router.push('/crear')
 
 function cambiarNombre() {
   user.limpiarNom()
-  router.push({ name: 'login' })
+  router.push('/')
 }
 </script>
 
@@ -96,13 +96,13 @@ function cambiarNombre() {
         <span>Canviar el nom</span>
       </button>
     </nav>
-    <p v-if="user.esTester" class="badge-tester" title="Només veus i jugues partides de testers">
-      MODE TESTER
+    <p v-if="user.esTester" class="badge-tester" title="Només veus i jugues partides de prova">
+      MODE DE PROVA
     </p>
     <section class="rooms-content" aria-labelledby="rooms-title">
       <header class="rooms-heading">
         <p class="rooms-eyebrow">PLAÇA CENTRAL</p>
-        <h1 id="rooms-title">Sales del poble</h1>
+        <h1 id="rooms-title">Partides del poble</h1>
         <p class="rooms-intro">Tria una partida i que comenci la història.</p>
       </header>
 
@@ -110,7 +110,7 @@ function cambiarNombre() {
         <label for="room-code">Tens un codi?</label>
         <div class="join-controls">
           <input id="room-code" v-model="codigo" placeholder="Escriu el codi" :disabled="uniendo" />
-          <button class="button button-green" type="submit" :disabled="uniendo">Unir-se</button>
+          <button class="button button-green" type="submit" :disabled="uniendo">Uneix-t'hi</button>
         </div>
       </form>
 
@@ -123,7 +123,7 @@ function cambiarNombre() {
         class="name-change-form"
         @submit.prevent="guardarNombreAlternativo"
       >
-        <label for="replacement-name">Prova amb un altre nom per a aquesta partida</label>
+        <label for="replacement-name">Prova un altre nom per a aquesta partida</label>
         <div class="join-controls">
           <input
             id="replacement-name"
@@ -134,13 +134,13 @@ function cambiarNombre() {
             :aria-invalid="Boolean(errorNombre)"
             :aria-describedby="errorNombre ? 'replacement-name-error' : undefined"
           />
-          <button class="button button-green" type="submit">Desar el nom</button>
+          <button class="button button-green" type="submit">Desa el nom</button>
         </div>
         <p v-if="errorNombre" id="replacement-name-error" class="name-error" role="alert">
           {{ errorNombre }}
         </p>
         <p class="name-change-help">
-          Després, torna a seleccionar la sala o prem «Unir-se» amb el codi.
+          Després, torna a seleccionar la partida o prem «Uneix-t'hi» amb el codi.
         </p>
       </form>
 
@@ -150,7 +150,7 @@ function cambiarNombre() {
       </h2>
 
       <p v-if="partidasPublicas.length === 0" class="empty-state">
-        No hi ha partides públiques disponibles
+        No hi ha cap partida pública disponible
       </p>
 
       <ul v-else class="room-list">
@@ -178,7 +178,7 @@ function cambiarNombre() {
                 <span class="room-capacity-label">jugadors</span>
               </span>
             </span>
-            <span v-if="p.empezada" class="room-status">EN JOC</span>
+            <span v-if="p.empezada" class="room-status">EN CURS</span>
           </button>
         </li>
       </ul>
@@ -186,7 +186,7 @@ function cambiarNombre() {
       <footer class="rooms-footer">
         <p>No trobes la teva partida?</p>
         <button class="button button-red" type="button" @click="crear">
-          Crear una sala
+          Crea una sala
         </button>
       </footer>
     </section>

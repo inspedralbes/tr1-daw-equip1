@@ -16,12 +16,12 @@ function crearServidoresIce({ configuration, secret, identity, now = Date.now() 
 
   const servidoresTurn = servers.map((server) => {
     if (!server || typeof server !== 'object' || Array.isArray(server)) {
-      throw new Error('Cada servidor ICE debe ser un objeto.')
+      throw new Error('Cada servidor ICE ha de ser un objecte.')
     }
 
     const urls = Array.isArray(server.urls) ? server.urls : [server.urls]
     if (urls.length === 0 || urls.some((url) => typeof url !== 'string')) {
-      throw new Error('Cada servidor ICE debe incluir una o más URL.')
+      throw new Error('Cada servidor ICE ha d’incloure una URL o més.')
     }
 
     return {

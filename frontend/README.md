@@ -42,7 +42,7 @@ integra'l sense sobreescriure'n la resta. No exposis el secret al frontend ni el
 facis servir com a valor `VITE_*`.
 
 Coturn escolta al port `3478` per UDP i TCP, i utilitza el rang UDP
-`49160-49200` per retransmetre els mitjans. Obre aquests ports al tallafoc del
+`49160-49359` per retransmetre els mitjans. Obre aquests ports al tallafoc del
 servidor i de la xarxa. Per iniciar només el servei:
 
 ```sh
@@ -67,7 +67,9 @@ de reenviar els ports relay conservant el mateix número de port.
 
 ## Proves
 
-Executa `npm test` des de `frontend/` per provar el store de sales.
+Executa `npm test` des de `frontend/` per executar totes les proves de la carpeta
+`src/tests/`. Aquestes proves inclouen els stores, el router, els composables i els
+mòduls del joc.
 
 ## Veu per proximitat
 

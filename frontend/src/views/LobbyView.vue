@@ -1,10 +1,10 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { reproducirSonido } from '@/sonidosUI.js'
 import { useRouter } from 'vue-router'
 import { usePartidasStore } from '@/stores/partidas'
 import { useMediaStore } from '@/stores/media'
 import { socket } from '@/socket'
+import { reproducirSonido } from '@/sonidosUI.js'
 import FondoPueblo from '@/components/FondoPueblo.vue';
 import ConfigDispositivos from '@/components/ConfigDispositivos.vue'
 
@@ -24,19 +24,10 @@ const totsListos = computed(() =>
   Boolean(store.salaActual?.jugadores.length) &&
   store.salaActual.jugadores.every((j) => j.skin && j.listo)
 )
+watch(totsListos, (listos, abans) => {
+  if (listos && !abans) reproducirSonido('all-ready')
+})
 const irAPlaza = () => router.push('/plaza')
-
-// Cuando el servidor confirma que me he marcado como listo suena "mark-ready";
-// al desmarcarme, el clic normal de los botones
-watch(() => miJugador.value?.listo, (listo, antes) => {
-  if (antes === undefined) return // acaba de cargar la sala: no es un cambio mío
-  reproducirSonido(listo ? 'mark-ready' : 'button')
-})
-
-// Todos acaban de quedar listos para empezar
-watch(totsListos, (listos, antes) => {
-  if (listos && !antes) reproducirSonido('all-ready')
-})
 
 function jugadorConSkin(skin) {
   return store.salaActual.jugadores.find(j => j.skin === skin)
@@ -105,7 +96,7 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
       </p>
 
       <h2 class="skin-heading">Tria el teu personatge</h2>
-      <p class="skin-description">Els personatges triats per altres jugadors no estan disponibles.</p>
+      <p class="skin-description">Els personatges triats pels altres jugadors no estan disponibles.</p>
       <p v-if="errorSkin" class="lobby-alert" role="alert">{{ errorSkin }}</p>
       <div class="skins">
         <button v-for="skin in store.salaActual.skinsDisponibles" :key="skin" class="skin"
@@ -136,7 +127,7 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
             <span v-if="j.skin" class="player-skin">{{ nombrePersonaje(j.skin) }}</span>
             <span v-if="j.id === store.salaActual.admin" class="host-tag">Amfitrió</span>
             <span class="ready-tag" :class="{ 'is-ready': j.listo }">
-              {{ j.listo ? 'A punt' : 'No a punt' }}
+              {{ j.listo ? 'Llest' : 'No llest' }}
             </span>
           </li>
         </ul>
@@ -145,19 +136,19 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
       <ConfigDispositivos v-if="media.estat !== 'denegat'" />
 
       <p v-if="!miJugador?.skin" class="lobby-hint">
-        Tria un personatge abans de marcar-te com a preparat.
+        Tria un personatge abans de marcar-te com a llest.
       </p>
 
       <p v-if="errorPartida" class="lobby-alert" role="alert">{{ errorPartida }}</p>
       <footer class="lobby-actions">
-        <button class="lobby-button button-ready" data-sin-sonido :disabled="!miJugador?.skin"
+        <button class="lobby-button button-ready" :disabled="!miJugador?.skin"
           @click="store.cambiarEstadoListo(!miJugador.listo)">
-          {{ miJugador?.listo ? 'Desmarcar com a preparat' : 'Marcar com a preparat' }}
+          {{ miJugador?.listo ? 'Marca\'m com a no llest' : 'Marca\'m com a llest' }}
         </button>
         <button v-if="esAdmin" class="lobby-button button-start" :disabled="iniciando || !totsListos" @click="comenzar">
-          {{ iniciando ? 'Començant…' : 'Començar la partida' }}
+          {{ iniciando ? 'Començant…' : 'Comença la partida' }}
         </button>
-        <button class="lobby-button button-leave" @click="abandonar">Abandonar</button>
+        <button class="lobby-button button-leave" @click="abandonar">Abandona</button>
       </footer>
     </section>
   </main>
@@ -195,7 +186,7 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 .lobby-content {
   position: relative;
   z-index: 0;
-  width: min(100%, 980px);
+  width: min(100%, 1280px);
 }
 
 .lobby-heading {
@@ -292,7 +283,7 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 
 .skins {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
   gap: 12px;
   margin: 1rem 0;
 }
@@ -354,13 +345,13 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 .skin-state {
   display: block;
   width: 100%;
-  overflow-wrap: anywhere;
   text-align: center;
   line-height: 1.2;
 }
 
 .skin-name {
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .skin-state {
@@ -413,12 +404,11 @@ onUnmounted(() => socket.off('sala:comenzada', irAPlaza))
 }
 
 .player-name {
-  overflow: hidden;
-  flex: 1 1 100%;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--ink);
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .player-skin,

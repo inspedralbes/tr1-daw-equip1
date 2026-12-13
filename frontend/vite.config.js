@@ -10,8 +10,11 @@ export default defineConfig({
     vue(),
     vueDevTools(),
   ],
+  test: {
+    include: ['src/tests/**/*.test.js'],
+  },
   server: {
-    host: '0.0.0.0',
+    host: process.env.DOCKER_DEV === 'true' ? true : 'localhost',
     strictPort: true,
     watch: {
       usePolling: process.env.DOCKER_DEV === 'true',

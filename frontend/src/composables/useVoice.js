@@ -3,24 +3,27 @@ import { socket } from '@/socket';
 import { calcularGananciaVoz, puedeTransmitirVoz } from '@/game/voz.js';
 import { aplicarSalidaAudio, restriccionDispositivo, useMediaStore } from '@/stores/media';
 
-const MSG_AUTOPLAY_BLOQUEADO = 'El navegador ha bloquejat la reproducció d\'àudio. Interactua amb el joc per sentir els altres.';
+const MSG_AUTOPLAY_BLOQUEADO = "El navegador ha blocat la reproducció d'àudio. Interactua amb el joc per sentir la resta.";
 const INTERVALO_GANANCIAS_MS = 150;
 const REINTENTO_OFERTA_MS = 4000;
 const MAX_REINTENTOS_OFERTA = 3;
-const UMBRAL_VOZ = 0.02; // volumen mínimo para considerar que alguien habla (0 a 1)
-const MS_SEGUIR_HABLANDO = 500; // tras la última palabra sigue "hablando" un rato, para que no parpadee
+const RESTRICCIONES_VIDEO = {
+    width: { ideal: 640, max: 640 },
+    height: { ideal: 360, max: 360 },
+    frameRate: { ideal: 15, max: 15 },
+};
 
 function describirError(error) {
     if (error?.name === 'NotAllowedError' || error?.name === 'SecurityError') {
-        return 'No s\'ha concedit permís per fer servir el micròfon.';
+        return "No s'ha concedit permís per fer servir el micròfon.";
     }
     if (error?.name === 'NotFoundError' || error?.name === 'DevicesNotFoundError') {
-        return 'No s\'ha trobat cap micròfon.';
+        return "No s'ha trobat cap micròfon.";
     }
     if (error?.name === 'NotReadableError' || error?.name === 'TrackStartError') {
-        return 'El micròfon no està disponible o l\'està fent servir una altra aplicació.';
+        return "El micròfon no està disponible o l'està fent servir una altra aplicació.";
     }
-    return error?.message || 'No s\'ha pogut iniciar la veu.';
+    return error?.message || "No s'ha pogut iniciar la veu.";
 }
 
 export function useVoice(
@@ -40,9 +43,7 @@ export function useVoice(
     const videoVisible = ref(false);
     const videoLocal = ref(null);
     const videosRemotos = ref({});
-    const hablando = ref([]); // IDs de los jugadores que están hablando ahora
     const pares = new Map();
-    let contextoAudio = null; // solo para medir el volumen de los demás
     let streamLocal = null;
     let streamVideo = null;
     let terminado = false;
@@ -59,21 +60,21 @@ export function useVoice(
 
         solicitudServidoresIce = new Promise((resolve, reject) => {
             if (!socket.connected) {
-                reject(new Error('No hi ha connexió amb el servidor per obtenir la configuració ICE.'));
+                reject(new Error("No hi ha connexió amb el servidor per obtenir la configuració ICE."));
                 return;
             }
 
             socket.timeout(5000).emit('voice:ice-servers', (error, respuesta) => {
                 if (error) {
-                    reject(new Error('El servidor no ha respost a la sol·licitud de configuració ICE.'));
+                    reject(new Error("El servidor no ha respost a la sol·licitud de configuració ICE."));
                     return;
                 }
                 if (respuesta?.error) {
-                    reject(new Error(respuesta.mensaje || 'El servidor no ha pogut configurar STUN/TURN.'));
+                    reject(new Error(respuesta.mensaje || "El servidor no ha pogut configurar STUN/TURN."));
                     return;
                 }
                 if (!Array.isArray(respuesta?.iceServers)) {
-                    reject(new Error('El servidor ha retornat una configuració ICE no vàlida.'));
+                    reject(new Error("El servidor ha retornat una configuració ICE no vàlida."));
                     return;
                 }
                 servidoresIce = respuesta.iceServers;
@@ -103,45 +104,6 @@ export function useVoice(
     function reanudarAudio() {
         for (const par of pares.values()) {
             reproducirAudioRemoto(par);
-        }
-        void contextoAudio?.resume();
-    }
-
-    // Conecta un analizador a la voz que llega de otro jugador para saber si habla
-    function crearAnalizador(par) {
-        if (typeof AudioContext === 'undefined') return;
-        contextoAudio ??= new AudioContext();
-        if (contextoAudio.state === 'suspended') escucharGestoParaAudio();
-        par.fuenteAudio = contextoAudio.createMediaStreamSource(par.streamRemoto);
-        par.analizador = contextoAudio.createAnalyser();
-        par.analizador.fftSize = 512;
-        par.fuenteAudio.connect(par.analizador);
-        par.muestras = new Uint8Array(par.analizador.fftSize);
-        par.ultimaVoz = 0;
-    }
-
-    // Volumen medio de la voz de un jugador ahora mismo (0 a 1)
-    function medirVolumen(par) {
-        par.analizador.getByteTimeDomainData(par.muestras);
-        let suma = 0;
-        for (const muestra of par.muestras) {
-            const valor = (muestra - 128) / 128;
-            suma += valor * valor;
-        }
-        return Math.sqrt(suma / par.muestras.length);
-    }
-
-    // Mira quién habla y solo cambia la lista si es distinta a la anterior
-    function actualizarHablando() {
-        const ahora = Date.now();
-        const ids = [];
-        for (const [id, par] of pares) {
-            if (!par.analizador) continue;
-            if (medirVolumen(par) > UMBRAL_VOZ) par.ultimaVoz = ahora;
-            if (ahora - par.ultimaVoz < MS_SEGUIR_HABLANDO) ids.push(id);
-        }
-        if (ids.join() !== hablando.value.join()) {
-            hablando.value = ids;
         }
     }
 
@@ -219,7 +181,6 @@ export function useVoice(
         audio.playsInline = true;
         audio.srcObject = par.streamRemoto;
         par.audio = audio;
-        crearAnalizador(par);
         void aplicarSalidaAudio(audio, media.altavoz);
         actualizarGanancias();
         reproducirAudioRemoto(par);
@@ -235,7 +196,7 @@ export function useVoice(
             }
             // Solo dejamos de escuchar el gesto si ya no queda ningún audio pausado.
             const quedanPausados = [...pares.values()].some((p) => p.audio && p.audio.paused);
-            if (!quedanPausados && contextoAudio?.state !== 'suspended') dejarDeEscucharGesto();
+            if (!quedanPausados) dejarDeEscucharGesto();
         }).catch((error) => {
             if (error?.name === 'NotAllowedError') {
                 errorVoz.value = MSG_AUTOPLAY_BLOQUEADO;
@@ -259,7 +220,9 @@ export function useVoice(
     }
 
     function emitirErrorConexion() {
-        errorVoz.value = 'No s\'ha pogut connectar l\'àudio. Comprova la connexió i la configuració STUN/TURN.';
+        if (import.meta.env.DEV) {
+            console.warn("No s'ha pogut connectar l'àudio. Comprova la connexió i la configuració STUN/TURN.");
+        }
     }
 
     function actualizarSilencioNoche() {
@@ -448,7 +411,7 @@ export function useVoice(
                 transceptor.receiver.track.kind === 'video' && transceptor.mid !== null
             )) ?? transceptores.find((transceptor) => transceptor.receiver.track.kind === 'video') ?? null;
             if (!par.transceptor || !par.transceptorVideo) {
-                throw new Error('L\'oferta de veu no inclou els transceptors d\'àudio i vídeo.');
+                throw new Error("L'oferta de veu no inclou els transceptors d'àudio i vídeo.");
             }
             par.transceptor.direction = 'sendrecv';
             par.transceptorVideo.direction = 'sendrecv';
@@ -512,7 +475,7 @@ export function useVoice(
     function alErrorSenal({ codigo } = {}) {
         errorVoz.value = codigo === 'senal-no-valida'
             ? 'El servidor ha rebutjat un senyal de veu no vàlid.'
-            : 'S\'ha produït un error en establir la veu.';
+            : 'S’ha produït un error en establir la veu.';
     }
 
     function sincronizarJugadores() {
@@ -546,7 +509,7 @@ export function useVoice(
         if (streamVideo || estoyMuerto.value) return;
         try {
             const stream = await navigator.mediaDevices.getUserMedia({
-                video: restriccionDispositivo(media.camara),
+                video: restriccionDispositivo(media.camara, RESTRICCIONES_VIDEO),
             });
             if (terminado || !videoVisible.value || estoyMuerto.value) {
                 stream.getTracks().forEach((pista) => pista.stop());
@@ -562,8 +525,8 @@ export function useVoice(
                 return par.trackVideoLista;
             }));
         } catch (error) {
-            console.warn('No se ha podido activar la cámara:', error?.name);
-            errorCamara.value = `No s'ha pogut enviar la càmera: ${describirError(error)}`;
+            console.warn('No s’ha pogut activar la càmera:', error?.name);
+            errorCamara.value = `No s’ha pogut enviar la càmera: ${describirError(error)}`;
         }
     }
 
@@ -605,7 +568,7 @@ export function useVoice(
 
         try {
             if (!navigator.mediaDevices?.getUserMedia) {
-                throw new Error('El micròfon necessita HTTPS o accedir des de localhost.');
+                throw new Error('El micròfon requereix HTTPS o accés des de localhost.');
             }
             streamLocal = await navigator.mediaDevices.getUserMedia({
                 audio: restriccionDispositivo(media.microfono, {
@@ -658,7 +621,6 @@ export function useVoice(
         }
         par.audio?.pause();
         if (par.audio) par.audio.srcObject = null;
-        par.fuenteAudio?.disconnect();
         par.pc.close();
     }
 
@@ -718,9 +680,6 @@ export function useVoice(
             destruirPar(par);
         }
         pares.clear();
-        void contextoAudio?.close();
-        contextoAudio = null;
-        hablando.value = [];
         dejarDeEscucharGesto();
         streamLocal?.getTracks().forEach((pista) => pista.stop());
         streamLocal = null;
@@ -766,10 +725,7 @@ export function useVoice(
 
     // El volumen depende de posiciones que cambian por mutación o por eventos
     // que no disparan los watch, así que lo recalculamos periódicamente.
-    intervaloGanancias = setInterval(() => {
-        actualizarGanancias();
-        actualizarHablando();
-    }, INTERVALO_GANANCIAS_MS);
+    intervaloGanancias = setInterval(actualizarGanancias, INTERVALO_GANANCIAS_MS);
 
     watch([miId, jugadoresRemotos], sincronizarJugadores, { immediate: true });
     watch(estoyMuerto, (muerto) => {
@@ -794,7 +750,6 @@ export function useVoice(
         videoVisible,
         videoLocal,
         videosRemotos,
-        hablando,
         diagnostico,
     };
 }

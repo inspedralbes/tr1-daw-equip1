@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { puedeTransmitirVoz } from './voz.js';
+import { puedeTransmitirVoz } from '@/game/voz.js';
 
 describe('puedeTransmitirVoz', () => {
   it('permite a jugadores vivos hablar con vivos y espectadores', () => {

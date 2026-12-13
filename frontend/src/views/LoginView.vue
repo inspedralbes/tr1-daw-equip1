@@ -65,7 +65,7 @@ function entrarTester() {
         return
       }
       if (!res?.token) {
-        error.value = res?.error || 'Usuari o contrasenya incorrectes'
+        error.value = res?.error || "L'usuari o la contrasenya són incorrectes"
         return
       }
 
@@ -81,18 +81,12 @@ function entrarTester() {
 <template>
   <main class="login-screen">
     <FondoPueblo />
-    <nav class="login-nav" aria-label="Navegació">
-      <button class="login-back" type="button" @click="router.push({ name: 'inicio' })">
-        <span aria-hidden="true">←</span>
-        <span>Tornar a l'inici</span>
-      </button>
-    </nav>
     <section class="login-panel" aria-labelledby="login-title">
       <header class="login-heading">
         <p class="login-eyebrow">PLAÇA CENTRAL</p>
-        <h1 id="login-title">Benvinguts al poble</h1>
+        <h1 id="login-title">Benvingut al poble</h1>
         <p class="login-intro">
-          {{ modoTester ? 'Entra amb el teu compte de tester' : 'Tria un nom i entra a la partida' }}
+          {{ modoTester ? 'Entra amb el teu compte de proves' : 'Tria un nom i entra a la partida' }}
         </p>
       </header>
 
@@ -105,8 +99,8 @@ function entrarTester() {
         </template>
 
         <template v-else>
-          <label class="visually-hidden" for="tester-user">Usuari tester</label>
-          <input id="tester-user" v-model="usuario" type="text" name="username" placeholder="Usuari tester"
+          <label class="visually-hidden" for="tester-user">Usuari de proves</label>
+          <input id="tester-user" v-model="usuario" type="text" name="username" placeholder="Usuari de proves"
             autocomplete="username" maxlength="15" :aria-invalid="Boolean(error)"
             :aria-describedby="error ? 'login-error' : undefined" />
 
@@ -125,7 +119,7 @@ function entrarTester() {
         </button>
 
         <button class="login-tester" type="button" @click="canviarMode">
-          {{ modoTester ? 'Tornar a jugador normal' : 'Entrar com a tester' }}
+          {{ modoTester ? 'Torna al mode normal' : 'Entra al mode de proves' }}
         </button>
       </form>
     </section>
@@ -159,52 +153,6 @@ function entrarTester() {
   inset: 0;
   background: rgba(27, 33, 59, 0.32);
   content: '';
-}
-
-/* Botón para volver a la pantalla inicial (igual que el de Salas) */
-.login-nav {
-  position: absolute;
-  z-index: 1;
-  top: 24px;
-  left: 24px;
-}
-
-.login-back {
-  display: inline-flex;
-  min-height: 40px;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border: 0;
-  background: transparent;
-  color: var(--sand);
-  cursor: pointer;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 600;
-  text-shadow: 1px 2px var(--ink);
-  transition: color 120ms ease, transform 120ms ease;
-}
-
-.login-back:hover {
-  color: var(--cream);
-  transform: translateX(-3px);
-}
-
-.login-back:active {
-  transform: translateX(-1px);
-}
-
-.login-back:focus-visible {
-  outline: 3px solid var(--sand);
-  outline-offset: 3px;
-}
-
-@media (max-width: 520px) {
-  .login-nav {
-    top: 12px;
-    left: 12px;
-  }
 }
 
 .login-panel {
@@ -399,8 +347,7 @@ function entrarTester() {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .login-submit,
-  .login-back {
+  .login-submit {
     transition: none;
   }
 }
