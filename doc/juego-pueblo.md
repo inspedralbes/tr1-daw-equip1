@@ -17,9 +17,9 @@ Luego abre en el navegador `http://localhost:5173/plaza` (o entra por el login �
 
 Abre **otra pestaña** con la misma dirección y verás un segundo jugador en otra casa. Puedes abrir hasta 8.
 
-### Jugar con otro ordenador de la misma red (por ejemplo, en clase)
+### Acceso desde otros ordenadores
 
-Los demás tienen que abrir `http://IP_DE_TU_ORDENADOR:5173/plaza`. El juego se conecta al backend en el **mismo ordenador, puerto 3000** (`SERVIDOR` en `PuebloScene.js`). Si cambias `BACKEND_HOST_PORT` en el `.env`, cambia también ese puerto. Si no conecta, puede que el cortafuegos esté bloqueando los puertos 3000 y 5173.
+La configuración de desarrollo publica la web solo en `localhost`; no se puede abrir desde otro ordenador de la red.
 
 ## Controles
 
