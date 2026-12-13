@@ -27,38 +27,38 @@ function juntarNombres(jugadores) {
     return nombres[0];
   }
   const ultimo = nombres.pop();
-  return nombres.join(', ') + ' y ' + ultimo;
+  return nombres.join(', ') + ' i ' + ultimo;
 }
 
 // ----- Pistas sobre cómo es un lobo (las más vagas) -----
 
 function pistaDeLetras(lobo) {
   if (lobo.nom.length % 2 === 0) {
-    return 'El nombre de uno de los lobos tiene un número PAR de letras.';
+    return 'El nom d\'un dels llops té un nombre PARELL de lletres.';
   }
-  return 'El nombre de uno de los lobos tiene un número IMPAR de letras.';
+  return 'El nom d\'un dels llops té un nombre SENAR de lletres.';
 }
 
 function pistaDeInicial(lobo) {
   const inicial = lobo.nom[0].toUpperCase();
   if (inicial <= 'M') {
-    return 'El nombre de uno de los lobos empieza por una letra de la A a la M.';
+    return 'El nom d\'un dels llops comença per una lletra de l\'A a la M.';
   }
-  return 'El nombre de uno de los lobos empieza por una letra de la N a la Z.';
+  return 'El nom d\'un dels llops comença per una lletra de la N a la Z.';
 }
 
 function pistaDeCasaPar(lobo) {
   if (lobo.casa % 2 === 0) {
-    return 'Uno de los lobos duerme en una casa con número PAR.';
+    return 'Un dels llops dorm en una casa amb número PARELL.';
   }
-  return 'Uno de los lobos duerme en una casa con número IMPAR.';
+  return 'Un dels llops dorm en una casa amb número SENAR.';
 }
 
 function pistaDeCasaMitad(lobo) {
   if (lobo.casa <= 3) {
-    return 'Uno de los lobos duerme en una de las casas del 0 al 3.';
+    return 'Un dels llops dorm en una de les cases de la 0 a la 3.';
   }
-  return 'Uno de los lobos duerme en una de las casas del 4 al 7.';
+  return 'Un dels llops dorm en una de les cases de la 4 a la 7.';
 }
 
 // ----- Pistas con nombres (más claras) -----
@@ -67,7 +67,7 @@ function pistaDeCasaMitad(lobo) {
 function pistaDeSospechosos(lobo, inocentes, cuantos) {
   const otros = desordenar(inocentes).slice(0, cuantos - 1);
   const grupo = desordenar([lobo, ...otros]);
-  return 'Entre ' + juntarNombres(grupo) + ' se esconde al menos un lobo.';
+  return 'Entre ' + juntarNombres(grupo) + ' s\'amaga almenys un llop.';
 }
 
 // Dos jugadores: si son del mismo bando o de bandos distintos
@@ -75,10 +75,10 @@ function pistaDeBandos(lobos, inocentes) {
   // La mitad de las veces se compara a un lobo con un inocente; la otra mitad, a dos inocentes
   if (inocentes.length >= 2 && Math.random() < 0.5) {
     const dos = desordenar(inocentes).slice(0, 2);
-    return dos[0].nom + ' y ' + dos[1].nom + ' son del MISMO bando.';
+    return dos[0].nom + ' i ' + dos[1].nom + ' són del MATEIX bàndol.';
   }
   const dos = desordenar([alAzar(lobos), alAzar(inocentes)]);
-  return dos[0].nom + ' y ' + dos[1].nom + ' son de bandos DISTINTOS.';
+  return dos[0].nom + ' i ' + dos[1].nom + ' són de bàndols DIFERENTS.';
 }
 
 function pistaDeInocente(inocentes) {
